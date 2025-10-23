@@ -1,0 +1,40 @@
+package com.xps.chat.controller;
+
+import java.util.List;
+
+import jakarta.validation.Valid;
+
+import org.springframework.web.bind.annotation.*;
+
+import com.xps.chat.dto.ApiResponse;
+import com.xps.chat.dto.request.ChatMessageRequest;
+import com.xps.chat.dto.response.ChatMessageResponse;
+import com.xps.chat.service.ChatMessageService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("messages")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class ChatMessageController {
+    ChatMessageService chatMessageService;
+
+    @PostMapping("/create")
+    ApiResponse<ChatMessageResponse> create(@RequestBody @Valid ChatMessageRequest request)
+            throws JsonProcessingException {
+        return ApiResponse.<ChatMessageResponse>builder()
+                .result(chatMessageService.create(request))
+                .build();
+    }
+
+    @GetMapping
+    ApiResponse<List<ChatMessageResponse>> getMessages(@RequestParam("conversationId") String conversationId) {
+        return ApiResponse.<List<ChatMessageResponse>>builder()
+                .result(chatMessageService.getMessages(conversationId))
+                .build();
+    }
+}
