@@ -1,21 +1,21 @@
 package com.xps.product.repository.httpClient;
 
-import com.xps.product.configuration.AuthenticationRequestInterceptor;
-import com.xps.product.dto.ApiResponse;
-import com.xps.product.dto.response.FileResponse;
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
+import com.xps.product.configuration.AuthenticationRequestInterceptor;
+import com.xps.product.dto.ApiResponse;
+import com.xps.product.dto.response.FileResponse;
 
 @FeignClient(
         name = "file-service",
         url = "${app.services.file.url}",
-        configuration = {AuthenticationRequestInterceptor.class}
-)
+        configuration = {AuthenticationRequestInterceptor.class})
 public interface FileClient {
 
     @PostMapping(value = "/media/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

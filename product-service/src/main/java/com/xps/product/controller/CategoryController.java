@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 import com.xps.product.dto.ApiResponse;
-import com.xps.product.dto.request.CategoryRequest;
 import com.xps.product.dto.response.CategoryResponse;
 import com.xps.product.service.CategoryService;
 
@@ -19,13 +18,6 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/categories")
 public class CategoryController {
     CategoryService categoryService;
-
-    @PostMapping
-    ApiResponse<CategoryResponse> create(@RequestBody CategoryRequest categoryRequest) {
-        return ApiResponse.<CategoryResponse>builder()
-                .result(categoryService.create(categoryRequest))
-                .build();
-    }
 
     @GetMapping
     ApiResponse<List<CategoryResponse>> getAll() {

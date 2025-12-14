@@ -1,11 +1,9 @@
 package com.xps.product.Entity;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
-import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.MongoId;
+import jakarta.persistence.*;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -16,16 +14,51 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Document(collection = "products")
+@Entity
+@Table(name = "products")
 public class Product {
-    @MongoId
-    String id;
 
-    String name;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    String productId;
+
+    String userId;
+
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    Category category;
+
+    @ManyToOne
+    @JoinColumn(name = "brand_id")
+    Brand brand;
+
+    String productName;
     String description;
-    BigDecimal price;
-    String SubCategoryId;
-    List<Image> images;
-    Instant createdAt;
-    Instant updatedAt;
+    String gtin;
+
+    String originCountry;
+    String warrantyType;
+    String warrantyPeriod;
+
+    LocalDate manufacturingDate;
+
+    @Enumerated(EnumType.STRING)
+    ProductStatus status;
+
+    Boolean isPreorder;
+    Integer preorderDays;
+
+    OffsetDateTime createdAt;
+    OffsetDateTime updatedAt;
+
+    @PrePersist
+    public void onCreate() {
+        createdAt = OffsetDateTime.now();
+        updatedAt = OffsetDateTime.now();
+    }
+
+    @PreUpdate
+    public void onUpdate() {
+        updatedAt = OffsetDateTime.now();
+    }
 }

@@ -1,0 +1,25 @@
+package com.xps.product.dto.response;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class ProductVariantResponse {
+    String variantId;
+    BigDecimal price;
+    Integer stockQuantity;
+    String sku;
+    String variantImage;
+    Boolean isActive;
+    List<VariantOptionResponse> options;
+    OffsetDateTime createdAt;
+    OffsetDateTime updatedAt;
+}

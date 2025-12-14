@@ -1,21 +1,20 @@
 package com.xps.product.dto.request;
 
-import com.xps.product.Entity.Image;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.util.List;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class ProductCreateRequest {
-    String name;
-    String description;
+public class ProductVariantRequest {
+    String sku;
     BigDecimal price;
-    String SubCategoryId;
-
+    Integer stockQuantity;
+    String variantImage;
+    List<VariantOptionRequest> options;
 }

@@ -1,14 +1,42 @@
 server:
+  tomcat:
+    max-swallow-size: 50MB
+    max-http-form-post-size: 50MB
   port: 8089
   servlet:
     context-path: /product
 spring:
   application:
     name: product-service
-  data:
-    mongodb:
-      uri: mongodb://root:root@localhost:27017/product-service?authSource=admin
-      auto-index-creation: true
+  datasource:
+    url: "jdbc:postgresql://localhost:5432/ecommerce_products"
+    driverClassName: "org.postgresql.Driver"
+    username: root
+    password: root
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9094
+    consumer:
+      group-id: product-service-group
+      auto-offset-reset: latest
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.type.mapping: >
+          attribute-task:com.xps.product.event.task.AttributeTask,
+          image-task:com.xps.product.event.task.ImageTask,
+          variant-task:com.xps.product.event.task.VariantTask,
+          shipping-task:com.xps.product.event.task.ShippingTask
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add-type-headers: true
+
 app:
   services:
     profile:

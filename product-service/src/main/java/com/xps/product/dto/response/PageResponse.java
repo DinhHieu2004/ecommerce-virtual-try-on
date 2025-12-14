@@ -1,12 +1,10 @@
 package com.xps.product.dto.response;
 
+import java.util.Collections;
+import java.util.List;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 @Data
 @Builder

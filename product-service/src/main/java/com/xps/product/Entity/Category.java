@@ -1,7 +1,9 @@
 package com.xps.product.Entity;
 
-import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.MongoId;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.*;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -12,12 +14,22 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Document(collection = "categories")
+@Entity
+@Table(name = "categories")
 public class Category {
-    @MongoId
-    String id;
 
-    String name;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    String categoryId;
 
-    String description;
+    String categoryName;
+    String categoryPath;
+    Integer level;
+
+    @ManyToOne
+    @JoinColumn(name = "parent_id")
+    Category parent;
+
+    @OneToMany(mappedBy = "parent")
+    List<Category> children = new ArrayList<>();
 }

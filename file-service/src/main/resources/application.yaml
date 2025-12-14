@@ -1,4 +1,7 @@
 server:
+  tomcat:
+    max-swallow-size: 50MB
+    max-http-form-post-size: 50MB
   port: 8084
   servlet:
     context-path: /file
@@ -10,8 +13,8 @@ spring:
       uri: mongodb://root:root@localhost:27017/file-service?authSource=admin
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 5MB
+      max-file-size: 10MB
+      max-request-size: 10MB
 app:
   file:
     storage-dir: N:/upload

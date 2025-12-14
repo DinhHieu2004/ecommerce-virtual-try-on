@@ -3,13 +3,14 @@ package com.xps.product.dto.request;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-@Data
+@Getter
+@Setter
 @Builder
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SubCategoryCreateRequest {
-    String name;
-    String description;
-    String categoryId;
+public class ClassificationOptionItemRequest {
+    String optionName;
+    String optionImage;
+    Integer displayOrder;
 }

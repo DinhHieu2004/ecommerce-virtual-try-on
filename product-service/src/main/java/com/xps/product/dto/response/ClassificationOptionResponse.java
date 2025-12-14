@@ -8,10 +8,9 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class SubCategoryResponse {
-    String id;
-    String name;
-    String description;
-    String categoryId;
-    String imageUrl;
+public class ClassificationOptionResponse {
+    String optionId;
+    String optionName;
+    String optionImage;
+    Integer displayOrder;
 }
