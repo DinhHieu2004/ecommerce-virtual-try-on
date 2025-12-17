@@ -3,6 +3,9 @@
   <component name="Encoding">
     <file url="file://$PROJECT_DIR$/api-gateway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/attribute-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/cart-serivice/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/cart-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/cart-service/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/chat-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/chat-service/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/file-service/src/main/java" charset="UTF-8" />
