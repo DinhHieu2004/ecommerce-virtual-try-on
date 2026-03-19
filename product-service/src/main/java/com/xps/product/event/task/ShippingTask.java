@@ -1,6 +1,5 @@
 package com.xps.product.event.task;
 
-import com.xps.product.Entity.Product;
 import com.xps.product.dto.request.ProductShippingRequest;
 
 import lombok.AccessLevel;

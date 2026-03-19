@@ -1,21 +1,21 @@
 package com.xps.product.repository;
 
-import com.xps.product.Entity.ClassificationOption;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
+import com.xps.product.entity.ClassificationOption;
 
 @Repository
 public interface ClassificationOptionRepository extends JpaRepository<ClassificationOption, String> {
 
     /**
      * Tra cứu ClassificationOption dựa trên:
-     * 1. Tên của ProductClassification (thông qua trường 'classification')
-     * 2. Tên của tùy chọn (thông qua trường 'optionName')
+     * 1. productId (thông qua relationship classification.product)
+     * 2. Tên của ProductClassification (thông qua trường 'classification')
+     * 3. Tên của tùy chọn (thông qua trường 'optionName')
      */
-    Optional<ClassificationOption> findByClassificationClassificationNameAndOptionName(
-            String classificationName,
-            String optionName
-    );
+    Optional<ClassificationOption> findByClassificationProductProductIdAndClassificationClassificationNameAndOptionName(
+            String productId, String classificationName, String optionName);
 }

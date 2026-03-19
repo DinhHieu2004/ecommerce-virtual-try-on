@@ -1,9 +1,10 @@
 package com.xps.product.mapper;
 
-import com.xps.product.Entity.ProductShipping;
+import org.mapstruct.Mapper;
+
 import com.xps.product.dto.request.ProductShippingRequest;
 import com.xps.product.dto.response.ProductShippingResponse;
-import org.mapstruct.Mapper;
+import com.xps.product.entity.ProductShipping;
 
 @Mapper(componentModel = "spring")
 public interface ProductShippingMapper {

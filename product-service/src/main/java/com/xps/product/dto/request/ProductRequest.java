@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ProductRequest {
 
+    String shopId;
     String categoryId;
     String brandId;
     String productName;
@@ -27,7 +28,7 @@ public class ProductRequest {
     Integer preorderDays;
 
     List<ProductAttributeRequest> attributes;
-    List<ProductImageRequest> images;
+    // List<ProductImageRequest> images;
     List<ProductClassificationRequest> classifications;
 
     List<ProductVariantRequest> variants;

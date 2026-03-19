@@ -1,19 +1,20 @@
 package com.xps.product.event.listener;
 
-import com.xps.product.service.ProductClassificationService;
-import lombok.AccessLevel;
-import lombok.experimental.FieldDefaults;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.xps.product.dto.request.ProductRequest;
 import com.xps.product.event.task.ImageTask;
 import com.xps.product.event.task.ProductCreationTask;
 import com.xps.product.event.task.ShippingTask;
-import com.xps.product.service.ClassificationService;
-import com.xps.product.service.ProductAttributeService;
 import com.xps.product.event.task.VariantTask;
+import com.xps.product.service.ProductAttributeService;
+import com.xps.product.service.ProductClassificationService;
+
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import lombok.experimental.FieldDefaults;
 
 @Component
 @RequiredArgsConstructor
@@ -65,8 +66,8 @@ public class ProductCreationOrchestrator {
         // -----------------------------------------------------------------
 
         // 4. Task Variants
-        kafkaTemplate.send("product-variants",
-                new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
+        kafkaTemplate.send(
+                "product-variants", new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
 
         // Lưu ý: Nếu bạn muốn Phase 2 và Phase 3 chắc chắn chạy trên các transaction khác nhau (để đảm bảo commit),
         // bạn có thể bắn thêm một Event trung gian sau Phase 2 để trigger Phase 3.

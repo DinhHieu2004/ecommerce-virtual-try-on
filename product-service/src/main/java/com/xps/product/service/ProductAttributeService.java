@@ -2,15 +2,15 @@ package com.xps.product.service;
 
 import java.util.List;
 
-import com.xps.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
-import com.xps.product.Entity.Product;
-import com.xps.product.Entity.ProductAttribute;
 import com.xps.product.dto.request.ProductAttributeRequest;
 import com.xps.product.dto.response.ProductAttributeResponse;
+import com.xps.product.entity.Product;
+import com.xps.product.entity.ProductAttribute;
 import com.xps.product.mapper.ProductAttributeMapper;
 import com.xps.product.repository.ProductAttributeRepository;
+import com.xps.product.repository.ProductRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

@@ -1,0 +1,14 @@
+package com.xps.cart.dto.request;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class CartItemRemoveRequest {
+    String productId;
+    String variantId;
+}

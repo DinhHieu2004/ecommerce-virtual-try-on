@@ -9,7 +9,7 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.xps</groupId>
-	<artifactId>attribute-value-service</artifactId>
+	<artifactId>chat-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>attribute-value-service</name>
 	<description>attribute-value service</description>

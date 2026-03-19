@@ -9,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class VariantOptionRequest {
+    String productId;
     String classificationName;
     String optionName;
 }

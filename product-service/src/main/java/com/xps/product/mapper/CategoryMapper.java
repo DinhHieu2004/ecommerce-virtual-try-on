@@ -2,9 +2,9 @@ package com.xps.product.mapper;
 
 import org.mapstruct.Mapper;
 
-import com.xps.product.Entity.Category;
 import com.xps.product.dto.request.CategoryRequest;
 import com.xps.product.dto.response.CategoryResponse;
+import com.xps.product.entity.Category;
 
 @Mapper(componentModel = "spring")
 public interface CategoryMapper {

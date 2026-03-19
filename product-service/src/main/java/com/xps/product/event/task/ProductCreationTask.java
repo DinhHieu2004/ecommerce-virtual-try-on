@@ -1,13 +1,14 @@
 package com.xps.product.event.task;
 
+import java.util.List;
+import java.util.Map;
+
 import com.xps.product.dto.request.ProductRequest;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
-import java.util.Map;
 
 @Getter
 @Builder

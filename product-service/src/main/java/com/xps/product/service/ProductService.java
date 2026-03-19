@@ -1,32 +1,53 @@
 package com.xps.product.service;
 
-import com.xps.product.Entity.Product;
-import com.xps.product.Entity.ProductProgress;
-import com.xps.product.Entity.ProductStatus;
-import com.xps.product.dto.ApiResponse;
-import com.xps.product.dto.request.ProductRequest;
-import com.xps.product.dto.response.FileResponse;
-import com.xps.product.event.EventPublisher;
-import com.xps.product.exception.AppException;
-import com.xps.product.exception.ErrorCode;
-import com.xps.product.mapper.ProductMapper;
-import com.xps.product.repository.ProductProgressRepository;
-import com.xps.product.repository.ProductRepository;
-import com.xps.product.repository.httpClient.FileClient;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.xps.product.dto.ApiResponse;
+import com.xps.product.dto.request.ProductRequest;
+import com.xps.product.dto.response.ClassificationOptionResponse;
+import com.xps.product.dto.response.FileResponse;
+import com.xps.product.dto.response.PageResponse;
+import com.xps.product.dto.response.ProductDisplayResponse;
+import com.xps.product.dto.response.ProductResponse;
+import com.xps.product.dto.response.VariantOptionResponse;
+import com.xps.product.entity.Product;
+import com.xps.product.entity.ProductImage;
+import com.xps.product.entity.ProductProgress;
+import com.xps.product.entity.ProductStatus;
+import com.xps.product.event.EventPublisher;
+import com.xps.product.exception.AppException;
+import com.xps.product.exception.ErrorCode;
+import com.xps.product.mapper.ProductAttributeMapper;
+import com.xps.product.mapper.ProductImageMapper;
+import com.xps.product.mapper.ProductMapper;
+import com.xps.product.mapper.ProductShippingMapper;
+import com.xps.product.mapper.ProductVariantMapper;
+import com.xps.product.repository.ProductAttributeRepository;
+import com.xps.product.repository.ProductClassificationRepository;
+import com.xps.product.repository.ProductImageRepository;
+import com.xps.product.repository.ProductProgressRepository;
+import com.xps.product.repository.ProductRepository;
+import com.xps.product.repository.ProductShippingRepository;
+import com.xps.product.repository.ProductVariantRepository;
+import com.xps.product.repository.httpClient.FileClient;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -37,18 +58,155 @@ public class ProductService {
     ProductRepository productRepository;
     ProductProgressRepository progressRepository;
     ProductMapper productMapper;
+    ProductImageRepository productImageRepository;
     FileClient fileClient;
     EventPublisher eventPublisher;
     ProductProgressService progressService;
+    ProductVariantRepository productVariantRepository;
 
+    // Repositories and mappers for related data
+    ProductAttributeRepository productAttributeRepository;
+    ProductClassificationRepository productClassificationRepository;
+    ProductShippingRepository productShippingRepository;
+
+    ProductImageMapper productImageMapper;
+    ProductVariantMapper productVariantMapper;
+    ProductAttributeMapper productAttributeMapper;
+    ProductShippingMapper productShippingMapper;
+
+    public ProductResponse getDetailProduct(String id) {
+        // Load product
+        Product product =
+                productRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+
+        // Map base product to response
+        ProductResponse response = productMapper.toProductResponse(product);
+
+        // Load images
+        List<ProductImage> images = productImageRepository.findByProduct_ProductIdOrderByDisplayOrderAsc(id);
+        List<com.xps.product.dto.response.ProductImageResponse> imageResponses =
+                images.stream().map(productImageMapper::toProductImageResponse).collect(Collectors.toList());
+        response.setImages(imageResponses);
+
+        // Load variants
+        List<com.xps.product.entity.ProductVariant> variants = productVariantRepository.findByProduct_ProductId(id);
+        List<com.xps.product.dto.response.ProductVariantResponse> variantResponses = variants.stream()
+                .map(productVariantMapper::toProductVariantResponse)
+                .collect(Collectors.toList());
+
+        // Map variant options (each ProductVariant -> ProductVariantResponse.options)
+        for (int i = 0; i < variants.size(); i++) {
+            com.xps.product.entity.ProductVariant variant = variants.get(i);
+            com.xps.product.dto.response.ProductVariantResponse vr = variantResponses.get(i);
+
+            List<VariantOptionResponse> optionResponses = variant.getVariantOptions() == null
+                    ? List.of()
+                    : variant.getVariantOptions().stream()
+                            .map(vo -> new VariantOptionResponse(
+                                    vo.getVariantOptionId(),
+                                    new ClassificationOptionResponse(
+                                            vo.getOption() == null
+                                                    ? null
+                                                    : vo.getOption().getOptionId(),
+                                            vo.getOption() == null
+                                                    ? null
+                                                    : vo.getOption().getOptionName(),
+                                            vo.getOption() == null
+                                                    ? null
+                                                    : vo.getOption().getOptionImage(),
+                                            vo.getOption() == null
+                                                    ? null
+                                                    : vo.getOption().getDisplayOrder())))
+                            .collect(Collectors.toList());
+
+            vr.setOptions(optionResponses);
+        }
+
+        response.setVariants(variantResponses);
+
+        // Load attributes
+        List<com.xps.product.entity.ProductAttribute> attributes =
+                productAttributeRepository.findByProduct_ProductId(id);
+        List<com.xps.product.dto.response.ProductAttributeResponse> attributeResponses = attributes.stream()
+                .map(productAttributeMapper::toProductAttributeResponse)
+                .collect(Collectors.toList());
+        response.setAttributes(attributeResponses);
+
+        // Load classifications
+        List<com.xps.product.entity.ProductClassification> classifications =
+                productClassificationRepository.findByProduct_ProductId(id);
+        List<com.xps.product.dto.response.ProductClassificationResponse> classificationResponses =
+                classifications.stream()
+                        .map(c -> {
+                            com.xps.product.dto.response.ProductClassificationResponse pr =
+                                    new com.xps.product.dto.response.ProductClassificationResponse();
+                            pr.setClassificationId(c.getClassificationId());
+                            pr.setClassificationName(c.getClassificationName());
+                            pr.setClassificationLevel(com.xps.product.dto.response.ClassificationLevelResponse.valueOf(
+                                    c.getClassificationLevel().name()));
+                            // map options
+                            List<com.xps.product.dto.response.ClassificationOptionResponse> opts = c.getOptions()
+                                            == null
+                                    ? List.of()
+                                    : c.getOptions().stream()
+                                            .map(o ->
+                                                    com.xps.product.dto.response.ClassificationOptionResponse.builder()
+                                                            .optionId(o.getOptionId())
+                                                            .optionName(o.getOptionName())
+                                                            .optionImage(o.getOptionImage())
+                                                            .displayOrder(o.getDisplayOrder())
+                                                            .build())
+                                            .collect(Collectors.toList());
+                            pr.setOptions(opts);
+                            return pr;
+                        })
+                        .collect(Collectors.toList());
+        response.setClassifications(classificationResponses);
+
+        // Load shipping
+        var shippingOpt = productShippingRepository.findByProduct_ProductId(id);
+        shippingOpt.ifPresent(
+                shipping -> response.setShipping(productShippingMapper.toProductShippingResponse(shipping)));
+
+        return response;
+    }
+
+    public PageResponse<ProductDisplayResponse> getAllProduct(int page, int size) {
+
+        Sort sort = Sort.by("createdAt").descending();
+        Pageable pageable = PageRequest.of(page - 1, size, sort);
+
+        var pageData = productRepository.findAll(pageable);
+
+        List<String> productIds =
+                pageData.getContent().stream().map(Product::getProductId).toList();
+
+        List<ProductImage> images = productImageRepository.findFirstImages(productIds);
+
+        Map<String, String> imageMap = images.stream()
+                .collect(Collectors.toMap(img -> img.getProduct().getProductId(), ProductImage::getImageUrl));
+        Map<String, BigDecimal> priceMap = productVariantRepository.findMinPriceByProductIds(productIds).stream()
+                .collect(Collectors.toMap(row -> (String) row[0], row -> (BigDecimal) row[1]));
+        List<ProductDisplayResponse> data = pageData.getContent().stream()
+                .map(p -> ProductDisplayResponse.builder()
+                        .productId(p.getProductId())
+                        .productName(p.getProductName())
+                        .imageUrl(imageMap.get(p.getProductId()))
+                        .priceFrom(priceMap.get(p.getProductId()))
+                        .build())
+                .toList();
+        return PageResponse.<ProductDisplayResponse>builder()
+                .currentPage(page)
+                .pageSize(pageData.getSize())
+                .totalPages(pageData.getTotalPages())
+                .totalElements(pageData.getTotalElements())
+                .data(data)
+                .build();
+    }
 
     @Transactional
-    public Product createProduct(
-            ProductRequest productRequest,
-            MultipartFile[] productImages,
-            Map<String, MultipartFile> variantImages
-    ) {
-
+    public ProductResponse createProduct(
+            ProductRequest productRequest, MultipartFile[] productImages, Map<String, MultipartFile> variantImages) {
 
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         String userId = authentication.getName();
@@ -58,9 +216,9 @@ public class ProductService {
         product.setUserId(userId);
         product = productRepository.save(product);
 
-        ProductProgress productProgress = ProductProgress.builder()
-                .productId(product.getProductId())
-                .build();
+        ProductProgress productProgress =
+                ProductProgress.builder().productId(product.getProductId()).build();
+        ProductProgress.builder().productId(product.getProductId()).build();
         progressRepository.save(productProgress);
 
         progressService.initProgress(product.getProductId());
@@ -70,13 +228,9 @@ public class ProductService {
         Map<String, String> uploadedVariantImages = uploadVariantImages(variantImages);
 
         eventPublisher.publishCreationTask(
-                productRequest,
-                product.getProductId(),
-                uploadedProductImages,
-                uploadedVariantImages
-        );
+                productRequest, product.getProductId(), uploadedProductImages, uploadedVariantImages);
 
-        return product;
+        return productMapper.toProductResponse(product);
     }
 
     private List<String> uploadProductImages(MultipartFile[] files) {
@@ -89,11 +243,10 @@ public class ProductService {
 
             return result.stream().map(FileResponse::getUrl).toList();
         } catch (Exception e) {
-           // log.error("Upload product images failed during creation. Rollbacking DB transaction.", e);
+            // log.error("Upload product images failed during creation. Rollbacking DB transaction.", e);
             throw new AppException(ErrorCode.LOAD_IMAGE_FAILED);
         }
     }
-
 
     private Map<String, String> uploadVariantImages(Map<String, MultipartFile> variantImages) {
         if (variantImages == null || variantImages.isEmpty()) return Collections.emptyMap();
@@ -109,9 +262,8 @@ public class ProductService {
             }
 
             String[] skus = variantImages.keySet().toArray(new String[0]);
-            return IntStream.range(0, result.size())
-                    .boxed()
-                    .collect(Collectors.toMap(i -> skus[i], i -> result.get(i).getUrl()));
+            return IntStream.range(0, result.size()).boxed().collect(Collectors.toMap(i -> skus[i], i -> result.get(i)
+                    .getUrl()));
 
         } catch (Exception e) {
             log.error("Upload variant images failed during creation. Rollbacking DB transaction.", e);

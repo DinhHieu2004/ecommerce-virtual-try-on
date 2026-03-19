@@ -1,13 +1,16 @@
 package com.xps.product.service;
 
-import com.xps.product.Entity.ClassificationOption;
-import com.xps.product.dto.request.VariantOptionRequest;
-import com.xps.product.repository.ClassificationOptionRepository;
 import jakarta.persistence.EntityNotFoundException;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
+
 import org.mapstruct.Named;
 import org.springframework.stereotype.Service;
+
+import com.xps.product.dto.request.VariantOptionRequest;
+import com.xps.product.entity.ClassificationOption;
+import com.xps.product.repository.ClassificationOptionRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Service
 @RequiredArgsConstructor
@@ -18,15 +21,16 @@ public class ClassificationService {
 
     @Named("mapOption")
     public ClassificationOption mapOption(VariantOptionRequest request) {
+        if (request == null) throw new EntityNotFoundException("Option request is null");
 
+        String productId = request.getProductId();
+        String classificationName = request.getClassificationName();
+        String optionName = request.getOptionName();
 
         return optionRepository
-                .findByClassificationClassificationNameAndOptionName(
-                        request.getClassificationName(),
-                        request.getOptionName()
-                )
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Option not found for: " + request.getClassificationName() + " / " + request.getOptionName())
-                );
+                .findByClassificationProductProductIdAndClassificationClassificationNameAndOptionName(
+                        productId, classificationName, optionName)
+                .orElseThrow(() -> new EntityNotFoundException("Option not found for: productId=" + productId + ", "
+                        + classificationName + " / " + optionName));
     }
 }

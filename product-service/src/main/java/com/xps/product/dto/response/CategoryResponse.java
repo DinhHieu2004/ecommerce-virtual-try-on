@@ -3,9 +3,7 @@ package com.xps.product.dto.response;
 import java.util.ArrayList;
 import java.util.List;
 
-import jakarta.persistence.*;
-
-import com.xps.product.Entity.Category;
+import com.xps.product.entity.Category;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;

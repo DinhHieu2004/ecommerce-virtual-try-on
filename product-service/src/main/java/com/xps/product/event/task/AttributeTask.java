@@ -2,7 +2,6 @@ package com.xps.product.event.task;
 
 import java.util.List;
 
-import com.xps.product.Entity.Product;
 import com.xps.product.dto.request.ProductAttributeRequest;
 
 import lombok.*;

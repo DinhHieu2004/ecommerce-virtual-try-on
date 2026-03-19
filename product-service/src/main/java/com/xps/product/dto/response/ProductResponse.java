@@ -14,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ProductResponse {
     String productId;
+    String shopId;
     String userId;
     CategoryResponse category;
     BrandResponse brand;

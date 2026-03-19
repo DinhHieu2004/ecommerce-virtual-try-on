@@ -8,7 +8,7 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-class VariantOptionResponse {
+public class VariantOptionResponse {
     String variantOptionId;
     ClassificationOptionResponse option;
 }

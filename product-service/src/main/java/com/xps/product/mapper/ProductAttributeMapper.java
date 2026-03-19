@@ -1,9 +1,10 @@
 package com.xps.product.mapper;
 
-import com.xps.product.Entity.ProductAttribute;
+import org.mapstruct.Mapper;
+
 import com.xps.product.dto.request.ProductAttributeRequest;
 import com.xps.product.dto.response.ProductAttributeResponse;
-import org.mapstruct.Mapper;
+import com.xps.product.entity.ProductAttribute;
 
 @Mapper(componentModel = "spring")
 public interface ProductAttributeMapper {

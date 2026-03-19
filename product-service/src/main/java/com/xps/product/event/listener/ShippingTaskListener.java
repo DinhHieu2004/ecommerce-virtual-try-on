@@ -1,16 +1,15 @@
 package com.xps.product.event.listener;
 
-import com.xps.product.event.task.ShippingTask;
-import com.xps.product.event.task.VariantTask;
-import com.xps.product.service.ProductProgressService;
-import com.xps.product.service.ProductShippingService;
-import com.xps.product.service.ProductVariantService;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import com.xps.product.event.task.ShippingTask;
+import com.xps.product.service.ProductProgressService;
+import com.xps.product.service.ProductShippingService;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Component
 @RequiredArgsConstructor

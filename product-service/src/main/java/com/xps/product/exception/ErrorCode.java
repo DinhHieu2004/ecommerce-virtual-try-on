@@ -16,8 +16,7 @@ public enum ErrorCode {
     LOAD_IMAGE_FAILED(2002, "Load image failed", HttpStatus.BAD_REQUEST),
     UPLOAD_IMAGE_FAILED(2003, "Upload image failed", HttpStatus.BAD_REQUEST),
     PRODUCT_NOT_FOUND(2004, "Product not found", HttpStatus.NOT_FOUND),
-    PROGRESS_NOT_FOUND(2005, "Product progress not found", HttpStatus.NOT_FOUND)
-    ;
+    PROGRESS_NOT_FOUND(2005, "Product progress not found", HttpStatus.NOT_FOUND);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

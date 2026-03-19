@@ -1,15 +1,17 @@
 package com.xps.product.service;
 
-import com.xps.product.Entity.Product;
-import com.xps.product.Entity.ProductProgress;
-import com.xps.product.Entity.ProductStatus;
+import org.springframework.stereotype.Service;
+
+import com.xps.product.entity.Product;
+import com.xps.product.entity.ProductProgress;
+import com.xps.product.entity.ProductStatus;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
 import com.xps.product.repository.ProductProgressRepository;
 import com.xps.product.repository.ProductRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +52,7 @@ public class ProductProgressService {
         checkAndFinalize(productId);
     }
 
-  //   5) Mark shipping done
+    //   5) Mark shipping done
     public void markShippingDone(String productId) {
         ProductProgress progress = getProgress(productId);
         progress.setShippingDone(true);
@@ -60,7 +62,8 @@ public class ProductProgressService {
 
     // 6) Get progress
     private ProductProgress getProgress(String productId) {
-        return progressRepository.findByProductId(productId)
+        return progressRepository
+                .findByProductId(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PROGRESS_NOT_FOUND));
     }
 
@@ -68,9 +71,9 @@ public class ProductProgressService {
         ProductProgress progress = getProgress(productId);
 
         if (progress.isAttributesDone()
-             //   && progress.isImagesDone()
+                //   && progress.isImagesDone()
                 && progress.isVariantsDone()
-              //  && progress.isShippingDone()
+        //  && progress.isShippingDone()
         ) {
 
             // 7.1 Active sản phẩm
