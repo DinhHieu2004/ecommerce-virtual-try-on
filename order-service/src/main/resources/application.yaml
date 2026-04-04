@@ -37,3 +37,15 @@ services:
     url: http://localhost:8080/identity
   file:
     url: http://localhost:8084/file
+  promotion:
+    url: http://localhost:8099/promotion
+
+app:
+  kafka:
+    topic:
+      order-stock: order-stock-topic
+      stock-result: stock-result-topic
+      product-price: product-price-topic
+    consumer:
+      order-group: order-group
+      price-sync-group: order-service-group

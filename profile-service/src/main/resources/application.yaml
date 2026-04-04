@@ -10,6 +10,10 @@ spring:
     authentication:
       username: neo4j
       password: 12345678
+  data:
+    neo4j:
+      repositories:
+        type: imperative
 app:
   services:
     file: http://localhost:8084

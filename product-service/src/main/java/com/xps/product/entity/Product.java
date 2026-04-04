@@ -1,5 +1,6 @@
 package com.xps.product.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -52,6 +53,11 @@ public class Product {
 
     Boolean isPreorder;
     Integer preorderDays;
+    Integer ratingCount;
+    Integer ratingTotal;
+
+    @Column(precision = 3, scale = 2)
+    BigDecimal ratingAverage;
 
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
@@ -62,6 +68,9 @@ public class Product {
 
     @PrePersist
     public void onCreate() {
+        ratingCount = ratingCount == null ? 0 : ratingCount;
+        ratingTotal = ratingTotal == null ? 0 : ratingTotal;
+        ratingAverage = ratingAverage == null ? BigDecimal.ZERO : ratingAverage;
         createdAt = OffsetDateTime.now();
         updatedAt = OffsetDateTime.now();
     }

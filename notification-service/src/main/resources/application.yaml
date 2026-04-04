@@ -21,3 +21,8 @@ notification:
   email:
     brevo-url: https://api.brevo.com
     brevo-apikey: <key>
+
+app:
+  kafka:
+    topic:
+      notification-delivery: notification-delivery

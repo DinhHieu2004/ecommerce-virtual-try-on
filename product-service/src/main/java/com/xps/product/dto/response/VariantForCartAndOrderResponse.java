@@ -13,6 +13,10 @@ import lombok.experimental.FieldDefaults;
 public class VariantForCartAndOrderResponse {
     String variantId;
     BigDecimal price;
+    BigDecimal originalPrice;
+    String promotionId;
+    String promotionItemId;
+    Boolean onPromotion;
     Integer stockQuantity;
     String sku;
     String variantImage;

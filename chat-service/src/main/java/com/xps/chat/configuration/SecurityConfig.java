@@ -9,7 +9,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -19,11 +18,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {};
 
     private final CustomJwtDecoder customJwtDecoder;
-    private final CorsConfigurationSource corsConfigurationSource;
 
-    public SecurityConfig(CustomJwtDecoder customJwtDecoder, CorsConfigurationSource corsConfigurationSource) {
+    public SecurityConfig(CustomJwtDecoder customJwtDecoder) {
         this.customJwtDecoder = customJwtDecoder;
-        this.corsConfigurationSource = corsConfigurationSource;
     }
 
     @Bean

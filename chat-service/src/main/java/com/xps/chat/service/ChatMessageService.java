@@ -2,29 +2,21 @@ package com.xps.chat.service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import com.corundumstudio.socketio.SocketIOServer;
 import com.xps.chat.dto.request.ChatMessageRequest;
 import com.xps.chat.dto.response.ChatMessageResponse;
 import com.xps.chat.entity.ChatMessage;
 import com.xps.chat.entity.ParticipantInfo;
-import com.xps.chat.entity.WebSocketSession;
 import com.xps.chat.exception.AppException;
 import com.xps.chat.exception.ErrorCode;
 import com.xps.chat.mapper.ChatMessageMapper;
 import com.xps.chat.repository.ChatMessageRepository;
 import com.xps.chat.repository.ConversationRepository;
-import com.xps.chat.repository.WebSocketSessionRepository;
 import com.xps.chat.repository.httpclient.ProfileClient;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -36,14 +28,10 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ChatMessageService {
-    SocketIOServer socketIOServer;
-
     ChatMessageRepository chatMessageRepository;
     ConversationRepository conversationRepository;
-    WebSocketSessionRepository webSocketSessionRepository;
     ProfileClient profileClient;
 
-    ObjectMapper objectMapper;
     ChatMessageMapper chatMessageMapper;
 
     public List<ChatMessageResponse> getMessages(String conversationId) {
@@ -63,14 +51,14 @@ public class ChatMessageService {
         return messages.stream().map(this::toChatMessageResponse).toList();
     }
 
-    public ChatMessageResponse create(ChatMessageRequest request) throws JsonProcessingException {
+    public ChatMessageResponse create(ChatMessageRequest request) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
         // Validate conversationId
-        var conversation = conversationRepository
+        conversationRepository
                 .findById(request.getConversationId())
-                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
-
-        conversation.getParticipants().stream()
+                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND))
+                .getParticipants()
+                .stream()
                 .filter(participantInfo -> userId.equals(participantInfo.getUserId()))
                 .findAny()
                 .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
@@ -95,31 +83,6 @@ public class ChatMessageService {
 
         // Create chat message
         chatMessage = chatMessageRepository.save(chatMessage);
-
-        // Publish socket event to clients is conversation
-        // Get participants userIds;
-        List<String> userIds = conversation.getParticipants().stream()
-                .map(ParticipantInfo::getUserId)
-                .toList();
-
-        Map<String, WebSocketSession> webSocketSessions = webSocketSessionRepository.findAllByUserIdIn(userIds).stream()
-                .collect(Collectors.toMap(WebSocketSession::getSocketSessionId, Function.identity()));
-
-        ChatMessageResponse chatMessageResponse = chatMessageMapper.toChatMessageResponse(chatMessage);
-        socketIOServer.getAllClients().forEach(client -> {
-            var webSocketSession = webSocketSessions.get(client.getSessionId().toString());
-
-            if (Objects.nonNull(webSocketSession)) {
-                String message = null;
-                try {
-                    chatMessageResponse.setMe(webSocketSession.getUserId().equals(userId));
-                    message = objectMapper.writeValueAsString(chatMessageResponse);
-                    client.sendEvent("message", message);
-                } catch (JsonProcessingException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        });
 
         // convert to Response
         return toChatMessageResponse(chatMessage);

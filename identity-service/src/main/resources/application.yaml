@@ -26,5 +26,8 @@ jwt:
   refreshable-duration: 360000 # in seconds
 
 app:
+  kafka:
+    topic:
+      notification-delivery: notification-delivery
   services:
     profile: http://localhost:8081/profile

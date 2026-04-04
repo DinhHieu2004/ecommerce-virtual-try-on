@@ -1,0 +1,20 @@
+.auth-links {
+  display: flex;
+  font-size: 14px;
+}
+
+.auth-links a {
+  cursor: pointer;
+  color: #666;
+  text-decoration: none;
+}
+
+.auth-links a:hover {
+  color: #000;
+}
+
+.auth-links a + a::before {
+  content: "|";
+  margin: 0 8px;
+  color: #ccc;
+}

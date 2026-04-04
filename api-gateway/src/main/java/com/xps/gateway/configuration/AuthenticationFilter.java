@@ -41,7 +41,8 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             "/notification/email/send",
             "/file/media/download/.*",
             "/product/products.*",
-            "/product/variant.*"
+            "/product/variant.*",
+            "/review/reviews.*"
     };
 
     @Value("${app.api-prefix}")

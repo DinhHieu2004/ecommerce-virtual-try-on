@@ -16,20 +16,23 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.xps.product.dto.ApiResponse;
+import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.request.ProductRequest;
 import com.xps.product.dto.response.ClassificationOptionResponse;
 import com.xps.product.dto.response.FileResponse;
 import com.xps.product.dto.response.PageResponse;
 import com.xps.product.dto.response.ProductDisplayResponse;
+import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.ProductResponse;
 import com.xps.product.dto.response.VariantOptionResponse;
 import com.xps.product.entity.Product;
 import com.xps.product.entity.ProductImage;
 import com.xps.product.entity.ProductProgress;
 import com.xps.product.entity.ProductStatus;
-import com.xps.product.event.EventPublisher;
+import com.xps.product.entity.ProductVariant;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
+import com.xps.product.kafka.producer.ProductCreationTaskProducer;
 import com.xps.product.mapper.ProductAttributeMapper;
 import com.xps.product.mapper.ProductImageMapper;
 import com.xps.product.mapper.ProductMapper;
@@ -54,15 +57,17 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductService {
+    private static final BigDecimal DEFAULT_RATING_AVERAGE = BigDecimal.ZERO;
 
     ProductRepository productRepository;
     ProductProgressRepository progressRepository;
     ProductMapper productMapper;
     ProductImageRepository productImageRepository;
     FileClient fileClient;
-    EventPublisher eventPublisher;
+    ProductCreationTaskProducer productCreationTaskProducer;
     ProductProgressService progressService;
     ProductVariantRepository productVariantRepository;
+    PromotionPricingFacade promotionPricingFacade;
 
     // Repositories and mappers for related data
     ProductAttributeRepository productAttributeRepository;
@@ -81,6 +86,8 @@ public class ProductService {
 
         // Map base product to response
         ProductResponse response = productMapper.toProductResponse(product);
+        response.setRatingCount(defaultRatingCount(product));
+        response.setRatingAverage(defaultRatingAverage(product));
 
         // Load images
         List<ProductImage> images = productImageRepository.findByProduct_ProductIdOrderByDisplayOrderAsc(id);
@@ -89,15 +96,20 @@ public class ProductService {
         response.setImages(imageResponses);
 
         // Load variants
-        List<com.xps.product.entity.ProductVariant> variants = productVariantRepository.findByProduct_ProductId(id);
+        List<ProductVariant> variants = productVariantRepository.findByProduct_ProductId(id);
         List<com.xps.product.dto.response.ProductVariantResponse> variantResponses = variants.stream()
                 .map(productVariantMapper::toProductVariantResponse)
                 .collect(Collectors.toList());
+        Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId = promotionPricingFacade.quoteByVariantId(
+                variants.stream()
+                        .map(this::toPromotionPricingItem)
+                        .toList());
 
         // Map variant options (each ProductVariant -> ProductVariantResponse.options)
         for (int i = 0; i < variants.size(); i++) {
-            com.xps.product.entity.ProductVariant variant = variants.get(i);
+            ProductVariant variant = variants.get(i);
             com.xps.product.dto.response.ProductVariantResponse vr = variantResponses.get(i);
+            applyPromotion(vr, pricingByVariantId.get(variant.getVariantId()));
 
             List<VariantOptionResponse> optionResponses = variant.getVariantOptions() == null
                     ? List.of()
@@ -185,15 +197,16 @@ public class ProductService {
 
         Map<String, String> imageMap = images.stream()
                 .collect(Collectors.toMap(img -> img.getProduct().getProductId(), ProductImage::getImageUrl));
-        Map<String, BigDecimal> priceMap = productVariantRepository.findMinPriceByProductIds(productIds).stream()
-                .collect(Collectors.toMap(row -> (String) row[0], row -> (BigDecimal) row[1]));
+        List<ProductVariant> variants = productIds.isEmpty()
+                ? List.of()
+                : productVariantRepository.findByProduct_ProductIdIn(productIds);
+        Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId = promotionPricingFacade.quoteByVariantId(
+                variants.stream().map(this::toPromotionPricingItem).toList());
+        Map<String, List<ProductVariant>> variantsByProductId = variants.stream()
+                .collect(Collectors.groupingBy(variant -> variant.getProduct().getProductId()));
+
         List<ProductDisplayResponse> data = pageData.getContent().stream()
-                .map(p -> ProductDisplayResponse.builder()
-                        .productId(p.getProductId())
-                        .productName(p.getProductName())
-                        .imageUrl(imageMap.get(p.getProductId()))
-                        .priceFrom(priceMap.get(p.getProductId()))
-                        .build())
+                .map(p -> toProductDisplayResponse(p, imageMap.get(p.getProductId()), variantsByProductId.get(p.getProductId()), pricingByVariantId))
                 .toList();
         return PageResponse.<ProductDisplayResponse>builder()
                 .currentPage(page)
@@ -227,7 +240,7 @@ public class ProductService {
 
         Map<String, String> uploadedVariantImages = uploadVariantImages(variantImages);
 
-        eventPublisher.publishCreationTask(
+        productCreationTaskProducer.publishCreationTask(
                 productRequest, product.getProductId(), uploadedProductImages, uploadedVariantImages);
 
         return productMapper.toProductResponse(product);
@@ -269,5 +282,75 @@ public class ProductService {
             log.error("Upload variant images failed during creation. Rollbacking DB transaction.", e);
             throw new AppException(ErrorCode.UPLOAD_IMAGE_FAILED);
         }
+    }
+
+    private Integer defaultRatingCount(Product product) {
+        return product.getRatingCount() == null ? 0 : product.getRatingCount();
+    }
+
+    private BigDecimal defaultRatingAverage(Product product) {
+        return product.getRatingAverage() == null ? DEFAULT_RATING_AVERAGE : product.getRatingAverage();
+    }
+
+    private PromotionPricingRequest.Item toPromotionPricingItem(ProductVariant variant) {
+        return PromotionPricingRequest.Item.builder()
+                .productId(variant.getProduct().getProductId())
+                .variantId(variant.getVariantId())
+                .unitPrice(variant.getPrice())
+                .quantity(1)
+                .build();
+    }
+
+    private void applyPromotion(
+            com.xps.product.dto.response.ProductVariantResponse response,
+            PromotionPricingResponse.ItemPricing pricing) {
+        response.setOriginalPrice(response.getPrice());
+        if (pricing == null || pricing.getFinalUnitPrice() == null || pricing.getPromotionId() == null) {
+            response.setOnPromotion(false);
+            return;
+        }
+
+        response.setPrice(pricing.getFinalUnitPrice());
+        response.setPromotionId(pricing.getPromotionId());
+        response.setPromotionItemId(pricing.getPromotionItemId());
+        response.setOnPromotion(pricing.getFinalUnitPrice().compareTo(response.getOriginalPrice()) < 0);
+    }
+
+    private ProductDisplayResponse toProductDisplayResponse(
+            Product product,
+            String imageUrl,
+            List<ProductVariant> variants,
+            Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId) {
+        BigDecimal originalMinPrice = null;
+        BigDecimal discountedMinPrice = null;
+
+        for (ProductVariant variant : variants == null ? List.<ProductVariant>of() : variants) {
+            BigDecimal originalPrice = variant.getPrice();
+            PromotionPricingResponse.ItemPricing pricing = pricingByVariantId.get(variant.getVariantId());
+            BigDecimal finalPrice =
+                    pricing != null && pricing.getFinalUnitPrice() != null ? pricing.getFinalUnitPrice() : originalPrice;
+
+            if (originalMinPrice == null || originalPrice.compareTo(originalMinPrice) < 0) {
+                originalMinPrice = originalPrice;
+            }
+            if (discountedMinPrice == null || finalPrice.compareTo(discountedMinPrice) < 0) {
+                discountedMinPrice = finalPrice;
+            }
+        }
+
+        boolean onPromotion = originalMinPrice != null
+                && discountedMinPrice != null
+                && discountedMinPrice.compareTo(originalMinPrice) < 0;
+
+        return ProductDisplayResponse.builder()
+                .productId(product.getProductId())
+                .productName(product.getProductName())
+                .imageUrl(imageUrl)
+                .priceFrom(discountedMinPrice)
+                .originalPriceFrom(originalMinPrice)
+                .onPromotion(onPromotion)
+                .ratingCount(defaultRatingCount(product))
+                .ratingAverage(defaultRatingAverage(product))
+                .build();
     }
 }

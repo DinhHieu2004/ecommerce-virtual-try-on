@@ -4,9 +4,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import xps.notification.dto.ApiResponse;
-import xps.notification.dto.request.SendEmailRequest;
-import xps.notification.dto.response.EmailResponse;
+import com.xps.notification.dto.ApiResponse;
+import com.xps.notification.dto.request.SendEmailRequest;
+import com.xps.notification.dto.response.EmailResponse;
 import com.xps.notification.service.EmailService;
 
 import lombok.AccessLevel;

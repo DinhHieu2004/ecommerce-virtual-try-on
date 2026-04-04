@@ -1,11 +1,9 @@
 package com.xps.profile.entity;
 
 import java.time.LocalDate;
+import java.util.List;
 
-import org.springframework.data.neo4j.core.schema.GeneratedValue;
-import org.springframework.data.neo4j.core.schema.Id;
-import org.springframework.data.neo4j.core.schema.Node;
-import org.springframework.data.neo4j.core.schema.Property;
+import org.springframework.data.neo4j.core.schema.*;
 import org.springframework.data.neo4j.core.support.UUIDStringGenerator;
 
 import lombok.*;
@@ -35,4 +33,7 @@ public class UserProfile {
     String lastName;
     LocalDate dob;
     String city;
+
+    @Relationship(type = "HAS_ADDRESS", direction = Relationship.Direction.OUTGOING)
+    List<Address> addresses;
 }

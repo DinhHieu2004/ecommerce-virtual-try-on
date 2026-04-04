@@ -16,6 +16,7 @@ public class OrderItemResponse {
     String productName;
     String productImage;
     String shopId;
+    String shopName;
     String skuCode;
     String variantInfo;
     BigDecimal unitPrice;

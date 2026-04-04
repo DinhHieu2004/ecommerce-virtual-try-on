@@ -1,7 +1,5 @@
 package com.xps.order.dto.requests;
 
-import java.math.BigDecimal;
-
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -15,10 +13,8 @@ public class OrderItemRequest {
     String variantId;
     Integer quantity;
     String shopId;
-
-    // Enrichment fields provided by frontend
+    String shopName;
     String productName;
     String productImage;
-    BigDecimal unitPrice;
     String skuCode;
 }

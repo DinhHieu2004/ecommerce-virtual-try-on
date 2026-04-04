@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import com.xps.order.kafka.producer.OutboxEventProducer;
 import com.xps.order.entity.OutboxEvent;
 import com.xps.order.repositories.OutboxEventRepository;
 
@@ -18,7 +19,7 @@ import lombok.experimental.FieldDefaults;
 public class OutboxWorker {
 
     OutboxEventRepository outboxRepository;
-    OutboxPublisher outboxPublisher;
+    OutboxEventProducer outboxEventProducer;
 
     @Scheduled(fixedDelay = 5000)
     public void processOutbox() {
@@ -26,7 +27,7 @@ public class OutboxWorker {
 
         for (OutboxEvent event : events) {
             try {
-                outboxPublisher.publish(event);
+                outboxEventProducer.publish(event);
             } catch (Exception e) {
                 System.err.println("Failed to process outbox event: " + event.getId() + " - " + e.getMessage());
             }

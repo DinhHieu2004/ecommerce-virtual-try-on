@@ -13,4 +13,5 @@ import lombok.experimental.FieldDefaults;
 public class OrderRequest {
 
     List<OrderItemRequest> items;
+    ReceiverInfoRequest receiverInfo;
 }

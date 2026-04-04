@@ -1,5 +1,6 @@
 package com.xps.product.dto.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -28,6 +29,8 @@ public class ProductResponse {
     ProductStatusResponse status;
     Boolean isPreorder;
     Integer preorderDays;
+    Integer ratingCount;
+    BigDecimal ratingAverage;
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
 

@@ -14,7 +14,9 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class OrderResponse {
     String orderId;
+    ReceiverInfoResponse receiverInfoResponse;
     String status;
+    String userId;
     Instant createdAt;
     List<OrderItemResponse> items;
     BigDecimal totalAmount;

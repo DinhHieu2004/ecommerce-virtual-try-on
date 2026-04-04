@@ -22,6 +22,11 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.UUID)
     String orderId;
 
+    String userId;
+
+    @Embedded
+    ReceiverInfo receiverInfo;
+
     @Enumerated(EnumType.STRING)
     OrderStatus status;
 

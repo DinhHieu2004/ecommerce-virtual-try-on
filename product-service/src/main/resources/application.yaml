@@ -38,6 +38,20 @@ spring:
         spring.json.add-type-headers: true
 
 app:
+  kafka:
+    topic:
+      product-creation-start: product-creation-start-topic
+      product-images: product-images
+      product-shipping: product-shipping
+      product-variants: product-variants
+      product-price: product-price-topic
+      order-stock: order-stock-topic
+      stock-result: stock-result-topic
+    review-created-topic: review-created-topic
+    review-updated-topic: review-updated-topic
+    review-deleted-topic: review-deleted-topic
+    consumer:
+      stock-group: stock-group
   services:
     profile:
       url: http://localhost:8081/profile
@@ -45,3 +59,5 @@ app:
       url: http://localhost:8080/identity
     file:
       url: http://localhost:8084/file
+    promotion:
+      url: http://localhost:8099/promotion

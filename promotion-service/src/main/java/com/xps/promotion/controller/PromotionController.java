@@ -1,0 +1,70 @@
+package com.xps.promotion.controller;
+
+import java.util.List;
+
+import jakarta.validation.Valid;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.xps.promotion.dto.ApiResponse;
+import com.xps.promotion.dto.request.PromotionUpsertRequest;
+import com.xps.promotion.dto.response.PromotionResponse;
+import com.xps.promotion.entity.PromotionStatus;
+import com.xps.promotion.entity.PromotionType;
+import com.xps.promotion.service.PromotionService;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController
+@RequestMapping("/promotions")
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class PromotionController {
+    PromotionService promotionService;
+
+    @PostMapping
+    ApiResponse<PromotionResponse> create(@RequestBody @Valid PromotionUpsertRequest request) {
+        return ApiResponse.<PromotionResponse>builder()
+                .result(promotionService.createPromotion(request))
+                .build();
+    }
+
+    @PutMapping("/{promotionId}")
+    ApiResponse<PromotionResponse> update(
+            @PathVariable String promotionId, @RequestBody @Valid PromotionUpsertRequest request) {
+        return ApiResponse.<PromotionResponse>builder()
+                .result(promotionService.updatePromotion(promotionId, request))
+                .build();
+    }
+
+    @GetMapping("/{promotionId}")
+    ApiResponse<PromotionResponse> get(@PathVariable String promotionId) {
+        return ApiResponse.<PromotionResponse>builder()
+                .result(promotionService.getPromotion(promotionId))
+                .build();
+    }
+
+    @GetMapping
+    ApiResponse<List<PromotionResponse>> list(
+            @RequestParam(required = false) PromotionType type, @RequestParam(required = false) PromotionStatus status) {
+        return ApiResponse.<List<PromotionResponse>>builder()
+                .result(promotionService.listPromotions(type, status))
+                .build();
+    }
+
+    @GetMapping("/active/list")
+    ApiResponse<List<PromotionResponse>> activePromotions() {
+        return ApiResponse.<List<PromotionResponse>>builder()
+                .result(promotionService.getActivePromotions())
+                .build();
+    }
+}

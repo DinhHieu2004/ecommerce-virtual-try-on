@@ -10,7 +10,6 @@ import com.xps.chat.dto.ApiResponse;
 import com.xps.chat.dto.request.ChatMessageRequest;
 import com.xps.chat.dto.response.ChatMessageResponse;
 import com.xps.chat.service.ChatMessageService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +23,7 @@ public class ChatMessageController {
     ChatMessageService chatMessageService;
 
     @PostMapping("/create")
-    ApiResponse<ChatMessageResponse> create(@RequestBody @Valid ChatMessageRequest request)
-            throws JsonProcessingException {
+    ApiResponse<ChatMessageResponse> create(@RequestBody @Valid ChatMessageRequest request) {
         return ApiResponse.<ChatMessageResponse>builder()
                 .result(chatMessageService.create(request))
                 .build();

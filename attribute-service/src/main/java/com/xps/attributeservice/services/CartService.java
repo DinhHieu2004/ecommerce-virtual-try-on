@@ -10,20 +10,19 @@ import com.xps.attributeservice.entity.CartItem;
 import com.xps.attributeservice.entity.CartStatus;
 import com.xps.attributeservice.exception.AppException;
 import com.xps.attributeservice.exception.ErrorCode;
+import com.xps.attributeservice.redis.cache.CartRedisCacheService;
 import com.xps.attributeservice.repositories.CartRepository;
 import com.xps.attributeservice.services.syncs.CartSyncWorker;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 @Service
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
@@ -32,20 +31,16 @@ public class CartService {
     CartRepository cartRepository;
     CartSyncWorker cartSyncWorker;
     CartMapper cartMapper;
-    RedisTemplate<String, Object> redisTemplate;
-
-    static String CART_KEY_PREFIX = "cart:";
-    static long TTL_HOURS = 24;
+    CartRedisCacheService cartRedisCacheService;
 
     @Transactional
     public CartResponse getCartForCurrentUser() {
         String userId = getCurrentUserId();
-        String cacheKey = CART_KEY_PREFIX + userId;
 
-        Map<Object, Object> cachedItems = redisTemplate.opsForHash().entries(cacheKey);
+        Map<Object, Object> cachedItems = cartRedisCacheService.getCartItems(userId);
 
         if (!cachedItems.isEmpty()) {
-            redisTemplate.expire(cacheKey, TTL_HOURS, TimeUnit.HOURS);
+            cartRedisCacheService.refreshTtl(userId);
 
             // try to load cart from DB so we can preserve cartId, status and cartItem metadata
             var opt = cartRepository.findByUserIdAndStatus(userId, CartStatus.ACTIVE);
@@ -104,8 +99,7 @@ public class CartService {
         String userId = getCurrentUserId();
         String itemKey = getItemKey(request.getProductId(), request.getVariantId());
 
-        redisTemplate.opsForHash().increment(CART_KEY_PREFIX + userId, itemKey, request.getQuantity());
-        redisTemplate.expire(CART_KEY_PREFIX + userId, TTL_HOURS, TimeUnit.HOURS);
+        cartRedisCacheService.incrementItemQuantity(userId, itemKey, request.getQuantity());
 
         cartSyncWorker.syncItemToDb(
                 userId, request.getProductId(), request.getVariantId(), request.getQuantity(), "ADD");
@@ -120,7 +114,7 @@ public class CartService {
         String userId = getCurrentUserId();
         String itemKey = getItemKey(request.getProductId(), request.getVariantId());
 
-        redisTemplate.opsForHash().put(CART_KEY_PREFIX + userId, itemKey, String.valueOf(request.getNewQuantity()));
+        cartRedisCacheService.putItemQuantity(userId, itemKey, request.getNewQuantity());
 
         cartSyncWorker.syncItemToDb(
                 userId, request.getProductId(), request.getVariantId(), request.getNewQuantity(), "SET");
@@ -130,7 +124,7 @@ public class CartService {
         String userId = getCurrentUserId();
         String itemKey = getItemKey(request.getProductId(), request.getVariantId());
 
-        redisTemplate.opsForHash().delete(CART_KEY_PREFIX + userId, itemKey);
+        cartRedisCacheService.removeItem(userId, itemKey);
 
         cartSyncWorker.syncItemToDb(userId, request.getProductId(), request.getVariantId(), 0, "REMOVE");
     }
@@ -138,7 +132,7 @@ public class CartService {
     @Transactional
     public void clearCart() {
         String userId = getCurrentUserId();
-        redisTemplate.delete(CART_KEY_PREFIX + userId);
+        cartRedisCacheService.deleteCart(userId);
 
         Cart cart = getOrCreateCartFromDb(userId);
         cart.getItems().clear();
@@ -156,15 +150,11 @@ public class CartService {
     }
 
     private void syncDbToCache(Cart cart) {
-        String key = CART_KEY_PREFIX + cart.getUserId();
         Map<String, String> data = new HashMap<>();
         cart.getItems()
                 .forEach(
                         i -> data.put(getItemKey(i.getProductId(), i.getVariantId()), String.valueOf(i.getQuantity())));
-        if (!data.isEmpty()) {
-            redisTemplate.opsForHash().putAll(key, data);
-            redisTemplate.expire(key, TTL_HOURS, TimeUnit.HOURS);
-        }
+        cartRedisCacheService.replaceCart(cart.getUserId(), data);
     }
 
     private String getItemKey(String pId, String vId) {

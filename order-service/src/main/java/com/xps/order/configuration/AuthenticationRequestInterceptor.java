@@ -14,6 +14,9 @@ public class AuthenticationRequestInterceptor implements RequestInterceptor {
     public void apply(RequestTemplate template) {
         ServletRequestAttributes servletRequestAttributes =
                 (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (servletRequestAttributes == null || servletRequestAttributes.getRequest() == null) {
+            return;
+        }
 
         var authHeader = servletRequestAttributes.getRequest().getHeader("Authorization");
 

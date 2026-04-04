@@ -15,6 +15,10 @@ import lombok.experimental.FieldDefaults;
 public class ProductVariantResponse {
     String variantId;
     BigDecimal price;
+    BigDecimal originalPrice;
+    String promotionId;
+    String promotionItemId;
+    Boolean onPromotion;
     Integer stockQuantity;
     String sku;
     String variantImage;

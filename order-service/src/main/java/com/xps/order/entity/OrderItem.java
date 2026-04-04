@@ -33,6 +33,7 @@ public class OrderItem {
     String productImage;
 
     String shopId;
+    String shopName;
     String skuCode;
 
     String variantInfo;

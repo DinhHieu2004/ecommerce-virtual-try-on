@@ -1,7 +1,6 @@
 package com.xps.product.event.listener;
 
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import com.xps.product.dto.request.ProductRequest;
@@ -9,6 +8,9 @@ import com.xps.product.event.task.ImageTask;
 import com.xps.product.event.task.ProductCreationTask;
 import com.xps.product.event.task.ShippingTask;
 import com.xps.product.event.task.VariantTask;
+import com.xps.product.kafka.producer.ProductImageTaskProducer;
+import com.xps.product.kafka.producer.ProductShippingTaskProducer;
+import com.xps.product.kafka.producer.ProductVariantTaskProducer;
 import com.xps.product.service.ProductAttributeService;
 import com.xps.product.service.ProductClassificationService;
 
@@ -21,12 +23,15 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductCreationOrchestrator {
 
-    KafkaTemplate<String, Object> kafkaTemplate;
-
+    ProductImageTaskProducer productImageTaskProducer;
+    ProductShippingTaskProducer productShippingTaskProducer;
+    ProductVariantTaskProducer productVariantTaskProducer;
     ProductAttributeService attributeService;
     ProductClassificationService productClassificationService;
 
-    @KafkaListener(topics = "product-creation-start-topic", groupId = "product-service-group")
+    @KafkaListener(
+            topics = "${app.kafka.topic.product-creation-start}",
+            groupId = "${spring.kafka.consumer.group-id}")
     public void handleProductCreationTask(ProductCreationTask task) {
 
         String productId = task.getProductId();
@@ -38,12 +43,12 @@ public class ProductCreationOrchestrator {
 
         // 1. Task Images (Chèn hình ảnh)
         // Lỗi FK trước đây sẽ được khắc phục vì Product ID đã tồn tại
-        kafkaTemplate.send("product-images", new ImageTask(productId, task.getProductImagesUrls()));
+        productImageTaskProducer.publishImageTask(new ImageTask(productId, task.getProductImagesUrls()));
 
         // 2. Task Shipping (Chèn thông tin vận chuyển)
         // Khắc phục lỗi NullPointerException nếu request.getShipping() là null
         if (request.getShipping() != null) {
-            kafkaTemplate.send("product-shipping", new ShippingTask(productId, request.getShipping()));
+            productShippingTaskProducer.publishShippingTask(new ShippingTask(productId, request.getShipping()));
         }
 
         // -----------------------------------------------------------------
@@ -66,8 +71,8 @@ public class ProductCreationOrchestrator {
         // -----------------------------------------------------------------
 
         // 4. Task Variants
-        kafkaTemplate.send(
-                "product-variants", new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
+        productVariantTaskProducer.publishVariantTask(
+                new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
 
         // Lưu ý: Nếu bạn muốn Phase 2 và Phase 3 chắc chắn chạy trên các transaction khác nhau (để đảm bảo commit),
         // bạn có thể bắn thêm một Event trung gian sau Phase 2 để trigger Phase 3.

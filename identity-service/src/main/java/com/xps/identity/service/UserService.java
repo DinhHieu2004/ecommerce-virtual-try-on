@@ -11,6 +11,7 @@ import com.xps.identity.exception.AppException;
 import com.xps.identity.exception.ErrorCode;
 import com.xps.identity.mapper.ProfileMapper;
 import com.xps.identity.mapper.UserMapper;
+import com.xps.identity.kafka.producer.NotificationProducer;
 import com.xps.identity.repository.RoleRepository;
 import com.xps.identity.repository.UserRepository;
 import com.xps.identity.repository.httpclient.ProfileClient;
@@ -19,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,7 +39,7 @@ public class UserService {
     ProfileMapper profileMapper;
     PasswordEncoder passwordEncoder;
     ProfileClient profileClient;
-    KafkaTemplate<String, Object> kafkaTemplate;
+    NotificationProducer notificationProducer;
 
     public UserResponse createUser(UserCreationRequest request) {
         User user = userMapper.toUser(request);
@@ -69,8 +69,7 @@ public class UserService {
                 .body("Hello, " + request.getUsername())
                 .build();
 
-        // Publish message to kafka
-        kafkaTemplate.send("notification-delivery", notificationEvent);
+        notificationProducer.send(notificationEvent);
 
         var userCreationReponse = userMapper.toUserResponse(user);
         userCreationReponse.setId(profile.getResult().getId());

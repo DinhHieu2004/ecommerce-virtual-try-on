@@ -7,13 +7,19 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.xps.event.dto.ProductPriceEvent;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.xps.event.dto.OrderEvent;
 import com.xps.product.dto.request.OptionIdsRequest;
+import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.request.ProductVariantRequest;
 import com.xps.product.dto.request.VariantOptionRequest;
+import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.ProductVariantResponse;
 import com.xps.product.dto.response.VariantForCartAndOrderResponse;
 import com.xps.product.entity.Product;
@@ -21,14 +27,12 @@ import com.xps.product.entity.ProductVariant;
 import com.xps.product.entity.VariantOption;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
+import com.xps.product.kafka.producer.ProductPriceProducer;
 import com.xps.product.mapper.ProductVariantMapper;
 import com.xps.product.mapper.VariantOptionMapper;
 import com.xps.product.repository.ProductRepository;
 import com.xps.product.repository.ProductVariantRepository;
 
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,10 +41,12 @@ import lombok.extern.slf4j.Slf4j;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductVariantService {
 
-    ProductVariantRepository variantRepository;
-    ProductVariantMapper variantMapper;
-    VariantOptionMapper optionMapper;
-    ProductRepository productRepository;
+     ProductVariantRepository variantRepository;
+     ProductVariantMapper variantMapper;
+     VariantOptionMapper optionMapper;
+     ProductRepository productRepository;
+     ProductPriceProducer productPriceProducer;
+     PromotionPricingFacade promotionPricingFacade;
 
     public VariantForCartAndOrderResponse getInfoVariant(OptionIdsRequest request) {
         if (request == null || request.getOptionIds() == null || request.getOptionIds().length == 0) {
@@ -53,13 +59,33 @@ public class ProductVariantService {
                 .findByExactOptionIds(requestedOptionIds, (long) requestedOptionIds.size())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
-        return VariantForCartAndOrderResponse.builder()
+        PromotionPricingResponse.ItemPricing pricing = promotionPricingFacade.quoteByVariantId(List.of(
+                        PromotionPricingRequest.Item.builder()
+                                .productId(variant.getProduct().getProductId())
+                                .variantId(variant.getVariantId())
+                                .unitPrice(variant.getPrice())
+                                .quantity(1)
+                                .build()))
+                .get(variant.getVariantId());
+
+        VariantForCartAndOrderResponse response = VariantForCartAndOrderResponse.builder()
                 .variantId(variant.getVariantId())
                 .price(variant.getPrice())
+                .originalPrice(variant.getPrice())
                 .stockQuantity(variant.getStockQuantity())
                 .sku(variant.getSku())
                 .variantImage(variant.getVariantImage())
+                .onPromotion(false)
                 .build();
+
+        if (pricing != null && pricing.getFinalUnitPrice() != null && pricing.getPromotionId() != null) {
+            response.setPrice(pricing.getFinalUnitPrice());
+            response.setPromotionId(pricing.getPromotionId());
+            response.setPromotionItemId(pricing.getPromotionItemId());
+            response.setOnPromotion(pricing.getFinalUnitPrice().compareTo(response.getOriginalPrice()) < 0);
+        }
+
+        return response;
     }
 
     @Transactional
@@ -113,6 +139,19 @@ public class ProductVariantService {
 
         List<ProductVariant> savedVariants = variantRepository.saveAll(variantEntities);
 
+        try {
+            savedVariants.forEach(variant -> {
+                ProductPriceEvent event = ProductPriceEvent.builder()
+                        .variantId(variant.getVariantId())
+                        .price(variant.getPrice())
+                        .build();
+
+                productPriceProducer.publishPriceSync(event);
+            });
+            log.info("Sent {} price sync events to Order Service", savedVariants.size());
+        } catch (Exception e) {
+            log.error("Failed to send price sync event", e);
+        }
         return savedVariants.stream()
                 .map(variantMapper::toProductVariantResponse)
                 .collect(Collectors.toList());

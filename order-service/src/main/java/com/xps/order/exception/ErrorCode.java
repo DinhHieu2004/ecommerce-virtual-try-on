@@ -18,7 +18,13 @@ public enum ErrorCode {
     PRODUCT_NOT_FOUND(2004, "Product not found", HttpStatus.NOT_FOUND),
     PROGRESS_NOT_FOUND(2005, "Product progress not found", HttpStatus.NOT_FOUND),
     ORDER_NOT_EXISTED(2006, "Order not exits", HttpStatus.BAD_REQUEST),
-    ORDER_NOT_FOUND(2007, "Order not found", HttpStatus.BAD_REQUEST);
+    ORDER_NOT_FOUND(2007, "Order not found", HttpStatus.BAD_REQUEST),
+    ADDRESS_IS_NULL(2008, "Receiver info is required", HttpStatus.BAD_REQUEST),
+    ORDER_ITEMS_EMPTY(2009, "items no empty", HttpStatus.BAD_REQUEST),
+    SHOP_ID_REQUIRED(3001, "shop id is null", HttpStatus.BAD_REQUEST),
+    PRICE_NOT_FOUND(3002, "price not found", HttpStatus.BAD_REQUEST),
+    NO_ORDER_ACCESS(3003, "you do not have access to the order", HttpStatus.FORBIDDEN),
+    INVALID_ORDER_STATUS(3004, "invalid order status", HttpStatus.BAD_REQUEST);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

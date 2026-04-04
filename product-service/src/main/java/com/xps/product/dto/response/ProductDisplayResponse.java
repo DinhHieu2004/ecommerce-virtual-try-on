@@ -15,4 +15,8 @@ public class ProductDisplayResponse {
     String productName;
     String imageUrl;
     BigDecimal priceFrom;
+    BigDecimal originalPriceFrom;
+    Boolean onPromotion;
+    Integer ratingCount;
+    BigDecimal ratingAverage;
 }

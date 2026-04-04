@@ -1,0 +1,15 @@
+package com.xps.review.kafka.event;
+
+import java.time.Instant;
+
+import lombok.Builder;
+
+@Builder
+public record ReviewDeletedEvent(
+        String reviewId,
+        String productId,
+        String shopId,
+        String userId,
+        Integer rating,
+        String comment,
+        Instant deletedAt) {}

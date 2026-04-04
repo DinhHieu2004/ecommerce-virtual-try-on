@@ -33,6 +33,8 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     List<ProductVariant> findByProduct_ProductId(String productId);
 
+    List<ProductVariant> findByProduct_ProductIdIn(Collection<String> productIds);
+
     @Query("SELECT v FROM ProductVariant v " + "JOIN v.variantOptions vo "
             + "WHERE vo.option.optionId IN :optionIds "
             + "GROUP BY v.variantId "

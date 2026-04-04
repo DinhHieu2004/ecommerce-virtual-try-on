@@ -72,3 +72,16 @@ spring:
             - Path=${app.api-prefix}/cart/**
           filters:
             - StripPrefix=2
+        - id: order_service
+          uri: http://localhost:8087
+          predicates:
+            - Path=${app.api-prefix}/order/**
+          filters:
+            - StripPrefix=2
+        - id: review_service
+          uri: http://localhost:8091
+          predicates:
+            - Path=${app.api-prefix}/review/**
+          filters:
+            - StripPrefix=2
+
