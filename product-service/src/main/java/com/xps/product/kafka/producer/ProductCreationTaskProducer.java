@@ -8,11 +8,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import com.xps.product.dto.request.ProductRequest;
-import com.xps.product.event.task.ProductCreationTask;
-
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
+import com.xps.product.kafka.task.ProductCreationTask;
 
 @Component
 public class ProductCreationTaskProducer {

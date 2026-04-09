@@ -5,8 +5,8 @@ import java.util.List;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import com.xps.order.kafka.producer.OutboxEventProducer;
 import com.xps.order.entity.OutboxEvent;
+import com.xps.order.kafka.producer.OutboxEventProducer;
 import com.xps.order.repositories.OutboxEventRepository;
 
 import lombok.AccessLevel;

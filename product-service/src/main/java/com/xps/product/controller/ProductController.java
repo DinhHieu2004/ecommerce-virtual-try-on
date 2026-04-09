@@ -72,4 +72,14 @@ public class ProductController {
                 .result(productService.getDetailProduct(id))
                 .build();
     }
+
+    @GetMapping("/shop/{shopId}")
+    ApiResponse<PageResponse<ProductDisplayResponse>> getProductsByShopId(
+            @PathVariable("shopId") String shopId,
+            @RequestParam(value = "page", required = false, defaultValue = "1") int page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") int size) {
+        return ApiResponse.<PageResponse<ProductDisplayResponse>>builder()
+                .result(productService.getProductsByShopId(shopId, page, size))
+                .build();
+    }
 }

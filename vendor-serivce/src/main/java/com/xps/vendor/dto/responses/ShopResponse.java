@@ -1,10 +1,12 @@
 package com.xps.vendor.dto.responses;
 
+import java.time.LocalDateTime;
+
 import com.xps.vendor.entity.ShopStatus;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
 @Builder
 @Getter
 @NoArgsConstructor

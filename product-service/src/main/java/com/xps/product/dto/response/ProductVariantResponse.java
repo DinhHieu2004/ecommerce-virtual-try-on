@@ -1,6 +1,7 @@
 package com.xps.product.dto.response;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -18,6 +19,15 @@ public class ProductVariantResponse {
     BigDecimal originalPrice;
     String promotionId;
     String promotionItemId;
+    String promotionType;
+    String discountType;
+    BigDecimal discountValue;
+    Instant promotionStartTime;
+    Instant promotionEndTime;
+    String promotionStatus;
+    Integer promotionStockLimit;
+    Integer promotionAvailableStock;
+    Integer promotionPerUserLimit;
     Boolean onPromotion;
     Integer stockQuantity;
     String sku;

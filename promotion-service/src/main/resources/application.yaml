@@ -44,5 +44,6 @@ app:
   kafka:
     topic:
       flash-sale-purchase: flash-sale-purchase-topic
+      promotion-sync: promotion-sync-topic
     consumer:
       flash-sale-group: promotion-service-group

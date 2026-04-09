@@ -11,4 +11,6 @@ import com.xps.product.entity.Product;
 public interface ProductRepository extends JpaRepository<Product, String> {
 
     Page<Product> findAll(Pageable pageable);
+
+    Page<Product> findByShopId(String shopId, Pageable pageable);
 }

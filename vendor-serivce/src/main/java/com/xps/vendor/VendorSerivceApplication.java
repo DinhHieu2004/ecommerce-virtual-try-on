@@ -9,5 +9,4 @@ public class VendorSerivceApplication {
     public static void main(String[] args) {
         SpringApplication.run(VendorSerivceApplication.class, args);
     }
-
 }

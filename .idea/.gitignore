@@ -6,3 +6,15 @@
 # Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+
+# .idea/*
+# !.idea/compiler.xml
+# !.idea/misc.xml
+# !.idea/modules.xml
+# !.idea/encodings.xml
+
+.idea/copilot.*
+.idea/**/copilot.*
+
+# Maven wrapper logs
+.mvn/wrapper/maven-wrapper.jar

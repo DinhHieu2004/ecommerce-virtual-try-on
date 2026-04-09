@@ -33,12 +33,15 @@ import lombok.experimental.FieldDefaults;
 public class PromotionService {
     PromotionRepository promotionRepository;
     PromotionMapper promotionMapper;
+    PromotionSyncOutboxService promotionSyncOutboxService;
 
     @Transactional
     public PromotionResponse createPromotion(PromotionUpsertRequest request) {
         Promotion promotion = new Promotion();
         applyRequest(promotion, request);
-        return promotionMapper.toResponse(promotionRepository.save(promotion));
+        Promotion savedPromotion = promotionRepository.save(promotion);
+        promotionSyncOutboxService.enqueuePromotionSnapshot(savedPromotion);
+        return promotionMapper.toResponse(savedPromotion);
     }
 
     @Transactional
@@ -46,8 +49,21 @@ public class PromotionService {
         Promotion promotion = promotionRepository
                 .findWithItemsByPromotionId(promotionId)
                 .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_FOUND));
+        List<PromotionItem> previousItems = new ArrayList<>(promotion.getItems());
         applyRequest(promotion, request);
-        return promotionMapper.toResponse(promotionRepository.save(promotion));
+        Promotion savedPromotion = promotionRepository.save(promotion);
+        promotionSyncOutboxService.enqueuePromotionDelete(previousItems);
+        promotionSyncOutboxService.enqueuePromotionSnapshot(savedPromotion);
+        return promotionMapper.toResponse(savedPromotion);
+    }
+
+    @Transactional
+    public void deletePromotion(String promotionId) {
+        Promotion promotion = promotionRepository
+                .findWithItemsByPromotionId(promotionId)
+                .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_FOUND));
+        promotionSyncOutboxService.enqueuePromotionDelete(promotion);
+        promotionRepository.delete(promotion);
     }
 
     public PromotionResponse getPromotion(String promotionId) {
@@ -80,11 +96,69 @@ public class PromotionService {
                 .toList();
     }
 
+    @Transactional
+    public PromotionResponse activatePromotion(String promotionId) {
+        Promotion promotion = promotionRepository
+                .findWithItemsByPromotionId(promotionId)
+                .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_FOUND));
+        promotion.setStatus(resolveStatus(promotion.getStartTime(), promotion.getEndTime(), Instant.now()));
+        Promotion savedPromotion = promotionRepository.save(promotion);
+        promotionSyncOutboxService.enqueuePromotionSnapshot(savedPromotion);
+        return promotionMapper.toResponse(savedPromotion);
+    }
+
+    @Transactional
+    public PromotionResponse deactivatePromotion(String promotionId) {
+        Promotion promotion = promotionRepository
+                .findWithItemsByPromotionId(promotionId)
+                .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_FOUND));
+        promotion.setStatus(PromotionStatus.DISABLED);
+        Promotion savedPromotion = promotionRepository.save(promotion);
+        promotionSyncOutboxService.enqueuePromotionSnapshot(savedPromotion);
+        return promotionMapper.toResponse(savedPromotion);
+    }
+
     public List<Promotion> getActiveNormalPromotionsForVariants(Set<String> variantIds) {
         Instant now = Instant.now();
         return promotionRepository.findActivePromotions(now).stream()
                 .filter(promotion -> promotion.getType() == PromotionType.NORMAL)
-                .filter(promotion -> promotion.getItems().stream().anyMatch(item -> variantIds.contains(item.getVariantId())))
+                .filter(promotion ->
+                        promotion.getItems().stream().anyMatch(item -> variantIds.contains(item.getVariantId())))
+                .toList();
+    }
+
+    public List<Promotion> getBestActivePromotionsForVariants(Set<String> variantIds) {
+        Instant now = Instant.now();
+        return promotionRepository.findActivePromotions(now).stream()
+                .filter(promotion ->
+                        promotion.getItems().stream().anyMatch(item -> variantIds.contains(item.getVariantId())))
+                .map(promotion -> {
+                    List<PromotionItem> filteredItems = promotion.getItems().stream()
+                            .filter(item -> variantIds.contains(item.getVariantId()))
+                            .filter(item ->
+                                    promotion.getType() != PromotionType.FLASH_SALE || hasRemainingFlashSaleStock(item))
+                            .toList();
+
+                    if (filteredItems.isEmpty()) {
+                        return null;
+                    }
+
+                    Promotion copy = new Promotion();
+                    copy.setPromotionId(promotion.getPromotionId());
+                    copy.setName(promotion.getName());
+                    copy.setDescription(promotion.getDescription());
+                    copy.setType(promotion.getType());
+                    copy.setDiscountType(promotion.getDiscountType());
+                    copy.setDiscountValue(promotion.getDiscountValue());
+                    copy.setStartTime(promotion.getStartTime());
+                    copy.setEndTime(promotion.getEndTime());
+                    copy.setPerUserLimit(promotion.getPerUserLimit());
+                    copy.setStatus(promotion.getStatus());
+                    copy.setFlashSalePreloaded(promotion.isFlashSalePreloaded());
+                    copy.getItems().addAll(filteredItems);
+                    return copy;
+                })
+                .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
@@ -105,8 +179,8 @@ public class PromotionService {
         List<PromotionItem> replacementItems = new ArrayList<>();
         for (PromotionItemRequest itemRequest : request.getItems()) {
             BigDecimal originalPrice = itemRequest.getOriginalPrice().setScale(2, RoundingMode.HALF_UP);
-            BigDecimal promotionalPrice = calculatePromotionalPrice(
-                    originalPrice, request.getDiscountType(), request.getDiscountValue());
+            BigDecimal promotionalPrice =
+                    calculatePromotionalPrice(originalPrice, request.getDiscountType(), request.getDiscountValue());
 
             PromotionItem item = PromotionItem.builder()
                     .promotion(promotion)
@@ -167,5 +241,12 @@ public class PromotionService {
 
     private int defaultPerUserLimit(Integer value) {
         return value == null || value <= 0 ? 1 : value;
+    }
+
+    private boolean hasRemainingFlashSaleStock(PromotionItem item) {
+        if (item.getStockLimit() == null) {
+            return false;
+        }
+        return item.getStockLimit() - (item.getSoldQuantity() == null ? 0 : item.getSoldQuantity()) > 0;
     }
 }

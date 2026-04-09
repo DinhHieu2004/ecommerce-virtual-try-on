@@ -1,6 +1,7 @@
 package com.xps.order.dto.response;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import lombok.AccessLevel;
@@ -35,10 +36,19 @@ public class PromotionPricingResponse {
         Integer quantity;
         String promotionId;
         String promotionItemId;
+        String promotionType;
+        String discountType;
+        BigDecimal discountValue;
         BigDecimal unitPrice;
         BigDecimal finalUnitPrice;
         BigDecimal discountPerUnit;
         BigDecimal lineTotalBeforeDiscount;
         BigDecimal lineTotalAfterDiscount;
+        Instant startTime;
+        Instant endTime;
+        String status;
+        Integer stockLimit;
+        Integer availableStock;
+        Integer perUserLimit;
     }
 }

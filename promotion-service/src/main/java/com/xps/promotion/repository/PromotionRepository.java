@@ -20,6 +20,10 @@ public interface PromotionRepository extends JpaRepository<Promotion, String> {
     Optional<Promotion> findWithItemsByPromotionId(String promotionId);
 
     @EntityGraph(attributePaths = "items")
+    @Query("select distinct p from Promotion p left join fetch p.items")
+    List<Promotion> findAllWithItems();
+
+    @EntityGraph(attributePaths = "items")
     List<Promotion> findByStatus(PromotionStatus status);
 
     @EntityGraph(attributePaths = "items")
@@ -29,17 +33,15 @@ public interface PromotionRepository extends JpaRepository<Promotion, String> {
     List<Promotion> findByTypeAndStatus(PromotionType type, PromotionStatus status);
 
     @EntityGraph(attributePaths = "items")
-    @Query(
-            "select distinct p from Promotion p left join fetch p.items "
-                    + "where p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
-                    + "and p.startTime <= :now and p.endTime > :now")
+    @Query("select distinct p from Promotion p left join fetch p.items "
+            + "where p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
+            + "and p.startTime <= :now and p.endTime > :now")
     List<Promotion> findActivePromotions(@Param("now") Instant now);
 
     @EntityGraph(attributePaths = "items")
-    @Query(
-            "select distinct p from Promotion p left join fetch p.items "
-                    + "where p.type = com.xps.promotion.entity.PromotionType.FLASH_SALE "
-                    + "and p.flashSalePreloaded = false and p.startTime <= :preloadUntil and p.endTime > :now")
+    @Query("select distinct p from Promotion p left join fetch p.items "
+            + "where p.type = com.xps.promotion.entity.PromotionType.FLASH_SALE "
+            + "and p.flashSalePreloaded = false and p.startTime <= :preloadUntil and p.endTime > :now")
     List<Promotion> findFlashSalesToPreload(@Param("now") Instant now, @Param("preloadUntil") Instant preloadUntil);
 
     List<Promotion> findByStatusInAndStartTimeLessThanEqual(Collection<PromotionStatus> statuses, Instant now);

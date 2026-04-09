@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.xps.event.dto.ProductPriceEvent;
+import com.xps.product.kafka.dto.ProductPriceEvent;
 
 @Component
 public class ProductPriceProducer {

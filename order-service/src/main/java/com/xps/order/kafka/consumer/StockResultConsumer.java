@@ -1,7 +1,7 @@
 package com.xps.order.kafka.consumer;
 
-import static com.xps.event.dto.StockStatus.OUT_OF_STOCK;
-import static com.xps.event.dto.StockStatus.SUCCESS;
+import static com.xps.order.kafka.dto.StockStatus.OUT_OF_STOCK;
+import static com.xps.order.kafka.dto.StockStatus.SUCCESS;
 import static com.xps.order.entity.OrderStatus.REJECTED;
 
 import jakarta.transaction.Transactional;
@@ -9,7 +9,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
-import com.xps.event.dto.StockResultEvent;
+import com.xps.order.kafka.dto.StockResultEvent;
 import com.xps.order.entity.Order;
 import com.xps.order.entity.OrderStatus;
 import com.xps.order.exception.AppException;
@@ -28,9 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 public class StockResultConsumer {
     OrderRepository orderRepository;
 
-    @KafkaListener(
-            topics = "${app.kafka.topic.stock-result}",
-            groupId = "${app.kafka.consumer.order-group}")
+    @KafkaListener(topics = "${app.kafka.topic.stock-result}", groupId = "${app.kafka.consumer.order-group}")
     @Transactional
     public void handleStockResult(StockResultEvent event) {
         Order order = orderRepository

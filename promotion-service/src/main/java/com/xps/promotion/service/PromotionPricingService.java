@@ -29,7 +29,7 @@ public class PromotionPricingService {
                 .map(PromotionPricingRequest.Item::getVariantId)
                 .collect(Collectors.toSet());
         Map<String, PromotionItem> bestPromotionItemByVariant =
-                selectBestItems(promotionService.getActiveNormalPromotionsForVariants(variantIds));
+                selectBestItems(promotionService.getBestActivePromotionsForVariants(variantIds));
 
         BigDecimal totalBefore = BigDecimal.ZERO;
         BigDecimal totalAfter = BigDecimal.ZERO;
@@ -73,7 +73,10 @@ public class PromotionPricingService {
                 .productId(item.getProductId())
                 .variantId(item.getVariantId())
                 .quantity(item.getQuantity())
-                .promotionId(promotionItem == null ? null : promotionItem.getPromotion().getPromotionId())
+                .promotionId(
+                        promotionItem == null
+                                ? null
+                                : promotionItem.getPromotion().getPromotionId())
                 .promotionItemId(promotionItem == null ? null : promotionItem.getPromotionItemId())
                 .unitPrice(unitPrice)
                 .finalUnitPrice(finalUnitPrice)

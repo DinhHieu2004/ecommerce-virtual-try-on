@@ -1,6 +1,6 @@
 package com.xps.identity.service;
 
-import com.xps.event.dto.NotificationEvent;
+import com.xps.identity.kafka.dto.NotificationEvent;
 import com.xps.identity.constant.PredefinedRole;
 import com.xps.identity.dto.request.UserCreationRequest;
 import com.xps.identity.dto.request.UserUpdateRequest;

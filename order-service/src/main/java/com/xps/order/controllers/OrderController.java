@@ -2,13 +2,13 @@ package com.xps.order.controllers;
 
 import java.util.List;
 
-import com.xps.order.dto.responses.OrderSummaryResponse;
 import org.springframework.web.bind.annotation.*;
 
 import com.xps.order.dto.ApiResponse;
 import com.xps.order.dto.requests.OrderRequest;
 import com.xps.order.dto.responses.OrderPreviewResponse;
 import com.xps.order.dto.responses.OrderResponse;
+import com.xps.order.dto.responses.OrderSummaryResponse;
 import com.xps.order.exception.AppException;
 import com.xps.order.exception.ErrorCode;
 import com.xps.order.services.OrderService;
@@ -26,7 +26,7 @@ public class OrderController {
     OrderService orderService;
 
     @GetMapping("/my-order/detail/{id}")
-    public ApiResponse<OrderResponse> getDetailOrder(@PathVariable String id)  {
+    public ApiResponse<OrderResponse> getDetailOrder(@PathVariable String id) {
 
         OrderResponse response = orderService.getMyDetailOrder(id);
         return ApiResponse.<OrderResponse>builder().result(response).build();
@@ -36,15 +36,20 @@ public class OrderController {
     public ApiResponse<List<OrderSummaryResponse>> getMySummaryOrder() {
 
         List<OrderSummaryResponse> response = orderService.getMySummaryOrder();
-        return ApiResponse.<List<OrderSummaryResponse>>builder().result(response).build();
+        return ApiResponse.<List<OrderSummaryResponse>>builder()
+                .result(response)
+                .build();
     }
 
     @GetMapping("/my-order/status/{status}")
     public ApiResponse<List<OrderSummaryResponse>> getMySummaryOrderByStatus(@PathVariable String status) {
 
         List<OrderSummaryResponse> response = orderService.getMySummaryOrderByStatus(status);
-        return ApiResponse.<List<OrderSummaryResponse>>builder().result(response).build();
+        return ApiResponse.<List<OrderSummaryResponse>>builder()
+                .result(response)
+                .build();
     }
+
     @PostMapping
     public ApiResponse<List<OrderResponse>> createOrder(@RequestBody OrderRequest request) throws Exception {
         List<OrderResponse> response = orderService.createOrder(request);

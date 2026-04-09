@@ -65,6 +65,12 @@ spring:
           predicates:
             - Path=${app.api-prefix}/product/**
           filters:
+          - StripPrefix=2
+        - id: promotion_service
+          uri: http://localhost:8099
+          predicates:
+            - Path=${app.api-prefix}/promotion/**
+          filters:
             - StripPrefix=2
         - id: cart_service
           uri: http://localhost:8090
@@ -84,4 +90,9 @@ spring:
             - Path=${app.api-prefix}/review/**
           filters:
             - StripPrefix=2
-
+        - id: vendor_service
+          uri: http://localhost:8086
+          predicates:
+            - Path=${app.api-prefix}/vendor/**
+          filters:
+            - StripPrefix=2

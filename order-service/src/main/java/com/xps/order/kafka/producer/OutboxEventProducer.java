@@ -8,13 +8,9 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xps.event.dto.OrderEvent;
+import com.xps.order.kafka.dto.OrderEvent;
 import com.xps.order.entity.OutboxEvent;
 import com.xps.order.repositories.OutboxEventRepository;
-
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 
 @Component
 public class OutboxEventProducer {
@@ -23,10 +19,11 @@ public class OutboxEventProducer {
     private final ObjectMapper objectMapper;
     private final String orderStockTopic;
 
-
-    public OutboxEventProducer(KafkaTemplate<String, Object> kafkaTemplate, OutboxEventRepository outboxRepository,
-                               ObjectMapper objectMapper, @Value("${app.kafka.topic.order-stock}")
-                               String orderStockTopic) {
+    public OutboxEventProducer(
+            KafkaTemplate<String, Object> kafkaTemplate,
+            OutboxEventRepository outboxRepository,
+            ObjectMapper objectMapper,
+            @Value("${app.kafka.topic.order-stock}") String orderStockTopic) {
         this.kafkaTemplate = kafkaTemplate;
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;

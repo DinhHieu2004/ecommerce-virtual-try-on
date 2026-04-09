@@ -6,7 +6,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.promotion.dto.message.FlashSalePurchaseMessage;
+import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.entity.FlashSalePurchase;
 import com.xps.promotion.entity.FlashSalePurchaseStatus;
 import com.xps.promotion.entity.PromotionItem;
@@ -14,6 +14,7 @@ import com.xps.promotion.exception.AppException;
 import com.xps.promotion.exception.ErrorCode;
 import com.xps.promotion.repository.FlashSalePurchaseRepository;
 import com.xps.promotion.repository.PromotionItemRepository;
+import com.xps.promotion.service.PromotionSyncOutboxService;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,12 +28,13 @@ import lombok.extern.slf4j.Slf4j;
 public class FlashSalePurchaseConsumer {
     FlashSalePurchaseRepository flashSalePurchaseRepository;
     PromotionItemRepository promotionItemRepository;
+    PromotionSyncOutboxService promotionSyncOutboxService;
 
     @KafkaListener(
             topics = "${app.kafka.topic.flash-sale-purchase}",
             groupId = "${app.kafka.consumer.flash-sale-group}")
     @Transactional
-    public void consume(FlashSalePurchaseMessage message) {
+    public void consume(FlashSalePurchaseEvent message) {
         FlashSalePurchase purchase = flashSalePurchaseRepository
                 .findById(message.getPurchaseId())
                 .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_PURCHASE_NOT_FOUND));
@@ -47,6 +49,7 @@ public class FlashSalePurchaseConsumer {
                     .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_ITEM_NOT_FOUND));
             item.setSoldQuantity(item.getSoldQuantity() + message.getQuantity());
             promotionItemRepository.save(item);
+            promotionSyncOutboxService.enqueuePromotionItemSnapshot(item);
 
             purchase.setStatus(FlashSalePurchaseStatus.CONFIRMED);
             purchase.setProcessedAt(Instant.now());

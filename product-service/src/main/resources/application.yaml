@@ -45,6 +45,7 @@ app:
       product-shipping: product-shipping
       product-variants: product-variants
       product-price: product-price-topic
+      promotion-sync: promotion-sync-topic
       order-stock: order-stock-topic
       stock-result: stock-result-topic
     review-created-topic: review-created-topic
@@ -52,6 +53,7 @@ app:
     review-deleted-topic: review-deleted-topic
     consumer:
       stock-group: stock-group
+      promotion-sync-group: product-promotion-sync-group
   services:
     profile:
       url: http://localhost:8081/profile

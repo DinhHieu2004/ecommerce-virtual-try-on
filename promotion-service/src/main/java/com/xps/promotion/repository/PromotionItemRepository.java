@@ -13,19 +13,17 @@ import com.xps.promotion.entity.PromotionItem;
 
 public interface PromotionItemRepository extends JpaRepository<PromotionItem, String> {
 
-    @Query(
-            "select pi from PromotionItem pi join fetch pi.promotion p "
-                    + "where pi.promotionItemId = :promotionItemId and p.type = com.xps.promotion.entity.PromotionType.FLASH_SALE "
-                    + "and p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
-                    + "and p.startTime <= :now and p.endTime > :now")
+    @Query("select pi from PromotionItem pi join fetch pi.promotion p "
+            + "where pi.promotionItemId = :promotionItemId and p.type = com.xps.promotion.entity.PromotionType.FLASH_SALE "
+            + "and p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
+            + "and p.startTime <= :now and p.endTime > :now")
     Optional<PromotionItem> findActiveFlashSaleItem(
             @Param("promotionItemId") String promotionItemId, @Param("now") Instant now);
 
-    @Query(
-            "select pi from PromotionItem pi join fetch pi.promotion p "
-                    + "where p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
-                    + "and p.startTime <= :now and p.endTime > :now "
-                    + "and pi.variantId in :variantIds")
+    @Query("select pi from PromotionItem pi join fetch pi.promotion p "
+            + "where p.status = com.xps.promotion.entity.PromotionStatus.ACTIVE "
+            + "and p.startTime <= :now and p.endTime > :now "
+            + "and pi.variantId in :variantIds")
     List<PromotionItem> findActiveItemsByVariantIds(
             @Param("variantIds") Set<String> variantIds, @Param("now") Instant now);
 }

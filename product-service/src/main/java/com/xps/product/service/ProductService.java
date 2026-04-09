@@ -16,14 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.xps.product.dto.ApiResponse;
-import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.request.ProductRequest;
+import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.response.ClassificationOptionResponse;
 import com.xps.product.dto.response.FileResponse;
 import com.xps.product.dto.response.PageResponse;
 import com.xps.product.dto.response.ProductDisplayResponse;
-import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.ProductResponse;
+import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.VariantOptionResponse;
 import com.xps.product.entity.Product;
 import com.xps.product.entity.ProductImage;
@@ -101,9 +101,7 @@ public class ProductService {
                 .map(productVariantMapper::toProductVariantResponse)
                 .collect(Collectors.toList());
         Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId = promotionPricingFacade.quoteByVariantId(
-                variants.stream()
-                        .map(this::toPromotionPricingItem)
-                        .toList());
+                variants.stream().map(this::toPromotionPricingItem).toList());
 
         // Map variant options (each ProductVariant -> ProductVariantResponse.options)
         for (int i = 0; i < variants.size(); i++) {
@@ -184,12 +182,21 @@ public class ProductService {
     }
 
     public PageResponse<ProductDisplayResponse> getAllProduct(int page, int size) {
-
         Sort sort = Sort.by("createdAt").descending();
         Pageable pageable = PageRequest.of(page - 1, size, sort);
-
         var pageData = productRepository.findAll(pageable);
+        return buildProductDisplayPage(pageData, page);
+    }
 
+    public PageResponse<ProductDisplayResponse> getProductsByShopId(String shopId, int page, int size) {
+        Sort sort = Sort.by("createdAt").descending();
+        Pageable pageable = PageRequest.of(page - 1, size, sort);
+        var pageData = productRepository.findByShopId(shopId, pageable);
+        return buildProductDisplayPage(pageData, page);
+    }
+
+    private PageResponse<ProductDisplayResponse> buildProductDisplayPage(
+            org.springframework.data.domain.Page<Product> pageData, int page) {
         List<String> productIds =
                 pageData.getContent().stream().map(Product::getProductId).toList();
 
@@ -197,16 +204,19 @@ public class ProductService {
 
         Map<String, String> imageMap = images.stream()
                 .collect(Collectors.toMap(img -> img.getProduct().getProductId(), ProductImage::getImageUrl));
-        List<ProductVariant> variants = productIds.isEmpty()
-                ? List.of()
-                : productVariantRepository.findByProduct_ProductIdIn(productIds);
+        List<ProductVariant> variants =
+                productIds.isEmpty() ? List.of() : productVariantRepository.findByProduct_ProductIdIn(productIds);
         Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId = promotionPricingFacade.quoteByVariantId(
                 variants.stream().map(this::toPromotionPricingItem).toList());
         Map<String, List<ProductVariant>> variantsByProductId = variants.stream()
                 .collect(Collectors.groupingBy(variant -> variant.getProduct().getProductId()));
 
         List<ProductDisplayResponse> data = pageData.getContent().stream()
-                .map(p -> toProductDisplayResponse(p, imageMap.get(p.getProductId()), variantsByProductId.get(p.getProductId()), pricingByVariantId))
+                .map(p -> toProductDisplayResponse(
+                        p,
+                        imageMap.get(p.getProductId()),
+                        variantsByProductId.get(p.getProductId()),
+                        pricingByVariantId))
                 .toList();
         return PageResponse.<ProductDisplayResponse>builder()
                 .currentPage(page)
@@ -313,6 +323,15 @@ public class ProductService {
         response.setPrice(pricing.getFinalUnitPrice());
         response.setPromotionId(pricing.getPromotionId());
         response.setPromotionItemId(pricing.getPromotionItemId());
+        response.setPromotionType(pricing.getPromotionType());
+        response.setDiscountType(pricing.getDiscountType());
+        response.setDiscountValue(pricing.getDiscountValue());
+        response.setPromotionStartTime(pricing.getStartTime());
+        response.setPromotionEndTime(pricing.getEndTime());
+        response.setPromotionStatus(pricing.getStatus());
+        response.setPromotionStockLimit(pricing.getStockLimit());
+        response.setPromotionAvailableStock(pricing.getAvailableStock());
+        response.setPromotionPerUserLimit(pricing.getPerUserLimit());
         response.setOnPromotion(pricing.getFinalUnitPrice().compareTo(response.getOriginalPrice()) < 0);
     }
 
@@ -323,18 +342,21 @@ public class ProductService {
             Map<String, PromotionPricingResponse.ItemPricing> pricingByVariantId) {
         BigDecimal originalMinPrice = null;
         BigDecimal discountedMinPrice = null;
+        PromotionPricingResponse.ItemPricing winningPricing = null;
 
         for (ProductVariant variant : variants == null ? List.<ProductVariant>of() : variants) {
             BigDecimal originalPrice = variant.getPrice();
             PromotionPricingResponse.ItemPricing pricing = pricingByVariantId.get(variant.getVariantId());
-            BigDecimal finalPrice =
-                    pricing != null && pricing.getFinalUnitPrice() != null ? pricing.getFinalUnitPrice() : originalPrice;
+            BigDecimal finalPrice = pricing != null && pricing.getFinalUnitPrice() != null
+                    ? pricing.getFinalUnitPrice()
+                    : originalPrice;
 
             if (originalMinPrice == null || originalPrice.compareTo(originalMinPrice) < 0) {
                 originalMinPrice = originalPrice;
             }
             if (discountedMinPrice == null || finalPrice.compareTo(discountedMinPrice) < 0) {
                 discountedMinPrice = finalPrice;
+                winningPricing = pricing;
             }
         }
 
@@ -349,6 +371,12 @@ public class ProductService {
                 .priceFrom(discountedMinPrice)
                 .originalPriceFrom(originalMinPrice)
                 .onPromotion(onPromotion)
+                .promotionType(winningPricing == null ? null : winningPricing.getPromotionType())
+                .discountType(winningPricing == null ? null : winningPricing.getDiscountType())
+                .discountValue(winningPricing == null ? null : winningPricing.getDiscountValue())
+                .promotionStartTime(winningPricing == null ? null : winningPricing.getStartTime())
+                .promotionEndTime(winningPricing == null ? null : winningPricing.getEndTime())
+                .promotionStatus(winningPricing == null ? null : winningPricing.getStatus())
                 .ratingCount(defaultRatingCount(product))
                 .ratingAverage(defaultRatingAverage(product))
                 .build();

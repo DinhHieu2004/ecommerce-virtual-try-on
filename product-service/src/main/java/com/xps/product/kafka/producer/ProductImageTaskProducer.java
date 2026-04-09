@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.xps.product.event.task.ImageTask;
+import com.xps.product.kafka.task.ImageTask;
 
 @Component
 public class ProductImageTaskProducer {

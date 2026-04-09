@@ -7,20 +7,17 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.xps.event.dto.ProductPriceEvent;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.event.dto.OrderEvent;
+import com.xps.product.kafka.dto.OrderEvent;
+import com.xps.product.kafka.dto.ProductPriceEvent;
 import com.xps.product.dto.request.OptionIdsRequest;
-import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.request.ProductVariantRequest;
+import com.xps.product.dto.request.PromotionPricingRequest;
 import com.xps.product.dto.request.VariantOptionRequest;
-import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.ProductVariantResponse;
+import com.xps.product.dto.response.PromotionPricingResponse;
 import com.xps.product.dto.response.VariantForCartAndOrderResponse;
 import com.xps.product.entity.Product;
 import com.xps.product.entity.ProductVariant;
@@ -33,6 +30,9 @@ import com.xps.product.mapper.VariantOptionMapper;
 import com.xps.product.repository.ProductRepository;
 import com.xps.product.repository.ProductVariantRepository;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,12 +41,12 @@ import lombok.extern.slf4j.Slf4j;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductVariantService {
 
-     ProductVariantRepository variantRepository;
-     ProductVariantMapper variantMapper;
-     VariantOptionMapper optionMapper;
-     ProductRepository productRepository;
-     ProductPriceProducer productPriceProducer;
-     PromotionPricingFacade promotionPricingFacade;
+    ProductVariantRepository variantRepository;
+    ProductVariantMapper variantMapper;
+    VariantOptionMapper optionMapper;
+    ProductRepository productRepository;
+    ProductPriceProducer productPriceProducer;
+    PromotionPricingFacade promotionPricingFacade;
 
     public VariantForCartAndOrderResponse getInfoVariant(OptionIdsRequest request) {
         if (request == null || request.getOptionIds() == null || request.getOptionIds().length == 0) {
@@ -59,13 +59,13 @@ public class ProductVariantService {
                 .findByExactOptionIds(requestedOptionIds, (long) requestedOptionIds.size())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
-        PromotionPricingResponse.ItemPricing pricing = promotionPricingFacade.quoteByVariantId(List.of(
-                        PromotionPricingRequest.Item.builder()
-                                .productId(variant.getProduct().getProductId())
-                                .variantId(variant.getVariantId())
-                                .unitPrice(variant.getPrice())
-                                .quantity(1)
-                                .build()))
+        PromotionPricingResponse.ItemPricing pricing = promotionPricingFacade
+                .quoteByVariantId(List.of(PromotionPricingRequest.Item.builder()
+                        .productId(variant.getProduct().getProductId())
+                        .variantId(variant.getVariantId())
+                        .unitPrice(variant.getPrice())
+                        .quantity(1)
+                        .build()))
                 .get(variant.getVariantId());
 
         VariantForCartAndOrderResponse response = VariantForCartAndOrderResponse.builder()
@@ -82,6 +82,15 @@ public class ProductVariantService {
             response.setPrice(pricing.getFinalUnitPrice());
             response.setPromotionId(pricing.getPromotionId());
             response.setPromotionItemId(pricing.getPromotionItemId());
+            response.setPromotionType(pricing.getPromotionType());
+            response.setDiscountType(pricing.getDiscountType());
+            response.setDiscountValue(pricing.getDiscountValue());
+            response.setPromotionStartTime(pricing.getStartTime());
+            response.setPromotionEndTime(pricing.getEndTime());
+            response.setPromotionStatus(pricing.getStatus());
+            response.setPromotionStockLimit(pricing.getStockLimit());
+            response.setPromotionAvailableStock(pricing.getAvailableStock());
+            response.setPromotionPerUserLimit(pricing.getPerUserLimit());
             response.setOnPromotion(pricing.getFinalUnitPrice().compareTo(response.getOriginalPrice()) < 0);
         }
 

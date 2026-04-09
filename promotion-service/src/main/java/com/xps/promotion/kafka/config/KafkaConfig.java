@@ -13,12 +13,12 @@ import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 
-import com.xps.promotion.dto.message.FlashSalePurchaseMessage;
+import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 
 @Configuration
 public class KafkaConfig {
     @Bean
-    public ConsumerFactory<String, FlashSalePurchaseMessage> consumerFactory(
+    public ConsumerFactory<String, FlashSalePurchaseEvent> consumerFactory(
             @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers,
             @Value("${app.kafka.consumer.flash-sale-group}") String groupId) {
         Map<String, Object> props = new HashMap<>();
@@ -33,9 +33,9 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, FlashSalePurchaseMessage> kafkaListenerContainerFactory(
-            ConsumerFactory<String, FlashSalePurchaseMessage> consumerFactory) {
-        ConcurrentKafkaListenerContainerFactory<String, FlashSalePurchaseMessage> factory =
+    public ConcurrentKafkaListenerContainerFactory<String, FlashSalePurchaseEvent> kafkaListenerContainerFactory(
+            ConsumerFactory<String, FlashSalePurchaseEvent> consumerFactory) {
+        ConcurrentKafkaListenerContainerFactory<String, FlashSalePurchaseEvent> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
         return factory;

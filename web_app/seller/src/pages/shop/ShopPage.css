@@ -1,0 +1,267 @@
+.shop-page {
+  background-color: #fff;
+  border-radius: 24px;
+  padding: 20px;
+  border: 1px solid #eee2d8;
+}
+
+.page-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #291913;
+}
+
+.info-section {
+  margin-bottom: 32px;
+}
+
+.shop-header-card {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+  background-color: #fcf7f2;
+  border: 1px solid #efe4db;
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+
+.shop-avatar-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 18px;
+  background-color: #cf582d;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.shop-header-info {
+  flex: 1;
+}
+
+.shop-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.shop-title h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #291913;
+}
+
+.verified-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background-color: #ffe8da;
+  color: #bd4d1e;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shop-stats-row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6e5b50;
+}
+
+.stat-icon {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #a98c7c;
+}
+
+.stat-text {
+  color: #2e1d17;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.metric-card {
+  padding: 16px;
+  background-color: #fcf7f2;
+  border: 1px solid #efe4db;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.metric-label {
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.metric-value {
+  margin: 12px 0 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #cf582d;
+}
+
+.metric-value.small {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.performance-section,
+.settings-section {
+  margin-bottom: 32px;
+}
+
+.performance-section h3,
+.settings-section h3 {
+  margin: 0 0 16px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+}
+
+.performance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.perf-card {
+  padding: 20px;
+  background-color: #fcf7f2;
+  border: 1px solid #efe4db;
+  border-radius: 18px;
+}
+
+.perf-label {
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.perf-value {
+  margin: 12px 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #30201a;
+}
+
+.perf-value.long {
+  font-size: 1rem;
+  line-height: 1.75;
+  font-weight: 500;
+}
+
+.perf-trend {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.perf-trend.success {
+  color: #27ae60;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background-color: #fcf7f2;
+  border: 1px solid #efe4db;
+  border-radius: 16px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.setting-item:hover {
+  background-color: #f5f5f5;
+  border-color: #ddd;
+}
+
+.setting-info {
+  flex: 1;
+}
+
+.setting-info h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.setting-info p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: #999;
+}
+
+.setting-arrow {
+  background-color: transparent;
+  border: none;
+  color: #cf582d;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 16px;
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setting-arrow:hover {
+  transform: translateX(2px);
+}
+
+@media (max-width: 768px) {
+  .shop-header-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .shop-stats-row {
+    justify-content: center;
+  }
+
+  .performance-grid {
+    grid-template-columns: 1fr;
+  }
+}

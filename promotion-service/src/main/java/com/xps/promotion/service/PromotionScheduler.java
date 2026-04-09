@@ -21,6 +21,7 @@ import lombok.experimental.FieldDefaults;
 public class PromotionScheduler {
     PromotionRepository promotionRepository;
     FlashSaleService flashSaleService;
+    PromotionSyncOutboxService promotionSyncOutboxService;
 
     @Scheduled(fixedDelay = 60000)
     @Transactional
@@ -37,16 +38,22 @@ public class PromotionScheduler {
             }
         }
         promotionRepository.saveAll(shouldActivate);
+        shouldActivate.forEach(
+                promotion -> promotionSyncOutboxService.enqueuePromotionSnapshot(promotion.getPromotionId()));
 
-        List<Promotion> shouldDisable = promotionRepository.findByStatusAndEndTimeLessThanEqual(PromotionStatus.ACTIVE, now);
+        List<Promotion> shouldDisable =
+                promotionRepository.findByStatusAndEndTimeLessThanEqual(PromotionStatus.ACTIVE, now);
         for (Promotion promotion : shouldDisable) {
             promotion.setStatus(PromotionStatus.DISABLED);
         }
         promotionRepository.saveAll(shouldDisable);
+        shouldDisable.forEach(
+                promotion -> promotionSyncOutboxService.enqueuePromotionSnapshot(promotion.getPromotionId()));
 
         List<Promotion> flashSalesToPreload = promotionRepository.findFlashSalesToPreload(now, now.plusSeconds(60));
         for (Promotion promotion : flashSalesToPreload) {
             flashSaleService.preloadFlashSaleStock(promotion);
+            promotionSyncOutboxService.enqueuePromotionSnapshot(promotion.getPromotionId());
         }
     }
 }

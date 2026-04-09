@@ -5,26 +5,26 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import com.xps.order.dto.responses.OrderItemSummaryResponse;
-import com.xps.order.dto.responses.OrderSummaryResponse;
 import jakarta.transaction.Transactional;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xps.event.dto.OrderEvent;
+import com.xps.order.kafka.dto.OrderEvent;
 import com.xps.order.dto.PurchaseCheckResponse;
+import com.xps.order.dto.request.PromotionPricingRequest;
 import com.xps.order.dto.requests.OrderItemRequest;
 import com.xps.order.dto.requests.OrderRequest;
-import com.xps.order.dto.request.PromotionPricingRequest;
 import com.xps.order.dto.requests.ReceiverInfoRequest;
+import com.xps.order.dto.response.PromotionPricingResponse;
 import com.xps.order.dto.responses.OrderItemResponse;
+import com.xps.order.dto.responses.OrderItemSummaryResponse;
 import com.xps.order.dto.responses.OrderPreviewGroupResponse;
 import com.xps.order.dto.responses.OrderPreviewItemResponse;
 import com.xps.order.dto.responses.OrderPreviewResponse;
 import com.xps.order.dto.responses.OrderResponse;
-import com.xps.order.dto.response.PromotionPricingResponse;
+import com.xps.order.dto.responses.OrderSummaryResponse;
 import com.xps.order.entity.*;
 import com.xps.order.exception.AppException;
 import com.xps.order.exception.ErrorCode;
@@ -64,7 +64,6 @@ public class OrderService {
         return null;
     }
 
-
     public PurchaseCheckResponse hasUserPurchasedProduct(String userId, String productId) {
         if (userId == null || userId.isBlank() || productId == null || productId.isBlank()) {
             return PurchaseCheckResponse.builder().purchased(false).build();
@@ -97,15 +96,13 @@ public class OrderService {
                 .map(entry -> previewGroup(entry.getKey(), entry.getValue()))
                 .toList();
 
-        BigDecimal totalAmount = groups.stream()
-                .map(OrderPreviewGroupResponse::getTotalAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount =
+                groups.stream().map(OrderPreviewGroupResponse::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalDiscount = groups.stream()
                 .map(OrderPreviewGroupResponse::getTotalDiscount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalPrice = groups.stream()
-                .map(OrderPreviewGroupResponse::getTotalPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalPrice =
+                groups.stream().map(OrderPreviewGroupResponse::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return OrderPreviewResponse.builder()
                 .totalAmount(totalAmount)
@@ -158,7 +155,6 @@ public class OrderService {
                                 .finalPrice(pricedItem.finalPrice())
                                 .shopId(shopId)
                                 .shopName(ir.getShopName());
-
 
                         if (ir.getProductName() != null) b.productName(ir.getProductName());
                         if (ir.getProductImage() != null) b.productImage(ir.getProductImage());
@@ -278,7 +274,8 @@ public class OrderService {
     }
 
     private PricedOrderItem priceOrderItem(
-            OrderItemRequest request, Map<String, PromotionPricingResponse.ItemPricing> quotedPricingByVariantAndQuantity) {
+            OrderItemRequest request,
+            Map<String, PromotionPricingResponse.ItemPricing> quotedPricingByVariantAndQuantity) {
         BigDecimal price = productPriceMirrorRepository.findPriceByVariantId(request.getVariantId());
 
         if (price == null) {
@@ -308,15 +305,13 @@ public class OrderService {
                 .map(item -> toPreviewItem(item, priceOrderItem(item, quotedPricingByVariantAndQuantity)))
                 .toList();
 
-        BigDecimal totalAmount = items.stream()
-                .map(OrderPreviewItemResponse::getSubtotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount =
+                items.stream().map(OrderPreviewItemResponse::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalDiscount = items.stream()
                 .map(OrderPreviewItemResponse::getDiscountAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalPrice = items.stream()
-                .map(OrderPreviewItemResponse::getFinalPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalPrice =
+                items.stream().map(OrderPreviewItemResponse::getFinalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return OrderPreviewGroupResponse.builder()
                 .shopId(shopId)
@@ -354,14 +349,16 @@ public class OrderService {
     public List<OrderSummaryResponse> getMySummaryOrderByStatus(String status) {
         OrderStatus orderStatus = parseStatus(status);
         return orderRepository
-                .findAllByUserIdAndStatusWithItemsOrderByCreatedAtDesc(getMyUserId(), orderStatus).stream()
+                .findAllByUserIdAndStatusWithItemsOrderByCreatedAtDesc(getMyUserId(), orderStatus)
+                .stream()
                 .map(this::toSummaryResponse)
                 .toList();
     }
 
     public OrderResponse getMyDetailOrder(String id) {
         String userId = getMyUserId();
-        Order order = orderRepository.findByOrderIdAndUserIdWithItems(id, userId)
+        Order order = orderRepository
+                .findByOrderIdAndUserIdWithItems(id, userId)
                 .orElseThrow(() -> new AppException(ErrorCode.NO_ORDER_ACCESS));
         return toOrderResponse(order);
     }
@@ -375,11 +372,10 @@ public class OrderService {
     }
 
     private OrderSummaryResponse toSummaryResponse(Order order) {
-        List<OrderItemSummaryResponse> items = Optional.ofNullable(order.getItems())
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(this::toItemSummaryResponse)
-                .toList();
+        List<OrderItemSummaryResponse> items =
+                Optional.ofNullable(order.getItems()).orElse(Collections.emptyList()).stream()
+                        .map(this::toItemSummaryResponse)
+                        .toList();
 
         return OrderSummaryResponse.builder()
                 .orderId(order.getOrderId())
@@ -392,11 +388,10 @@ public class OrderService {
     }
 
     private OrderResponse toOrderResponse(Order order) {
-        List<OrderItemResponse> itemResponses = Optional.ofNullable(order.getItems())
-                .orElse(Collections.emptyList())
-                .stream()
-                .map(orderItemMapper::toItemResponse)
-                .toList();
+        List<OrderItemResponse> itemResponses =
+                Optional.ofNullable(order.getItems()).orElse(Collections.emptyList()).stream()
+                        .map(orderItemMapper::toItemResponse)
+                        .toList();
 
         return OrderResponse.builder()
                 .orderId(order.getOrderId())

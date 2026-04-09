@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,6 +47,12 @@ public class PromotionController {
                 .build();
     }
 
+    @DeleteMapping("/{promotionId}")
+    ApiResponse<Void> delete(@PathVariable String promotionId) {
+        promotionService.deletePromotion(promotionId);
+        return ApiResponse.<Void>builder().build();
+    }
+
     @GetMapping("/{promotionId}")
     ApiResponse<PromotionResponse> get(@PathVariable String promotionId) {
         return ApiResponse.<PromotionResponse>builder()
@@ -55,7 +62,8 @@ public class PromotionController {
 
     @GetMapping
     ApiResponse<List<PromotionResponse>> list(
-            @RequestParam(required = false) PromotionType type, @RequestParam(required = false) PromotionStatus status) {
+            @RequestParam(required = false) PromotionType type,
+            @RequestParam(required = false) PromotionStatus status) {
         return ApiResponse.<List<PromotionResponse>>builder()
                 .result(promotionService.listPromotions(type, status))
                 .build();
@@ -65,6 +73,20 @@ public class PromotionController {
     ApiResponse<List<PromotionResponse>> activePromotions() {
         return ApiResponse.<List<PromotionResponse>>builder()
                 .result(promotionService.getActivePromotions())
+                .build();
+    }
+
+    @PostMapping("/{promotionId}/activate")
+    ApiResponse<PromotionResponse> activate(@PathVariable String promotionId) {
+        return ApiResponse.<PromotionResponse>builder()
+                .result(promotionService.activatePromotion(promotionId))
+                .build();
+    }
+
+    @PostMapping("/{promotionId}/deactivate")
+    ApiResponse<PromotionResponse> deactivate(@PathVariable String promotionId) {
+        return ApiResponse.<PromotionResponse>builder()
+                .result(promotionService.deactivatePromotion(promotionId))
                 .build();
     }
 }

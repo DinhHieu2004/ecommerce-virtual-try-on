@@ -1,6 +1,7 @@
 package com.xps.product.dto.response;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -16,6 +17,15 @@ public class VariantForCartAndOrderResponse {
     BigDecimal originalPrice;
     String promotionId;
     String promotionItemId;
+    String promotionType;
+    String discountType;
+    BigDecimal discountValue;
+    Instant promotionStartTime;
+    Instant promotionEndTime;
+    String promotionStatus;
+    Integer promotionStockLimit;
+    Integer promotionAvailableStock;
+    Integer promotionPerUserLimit;
     Boolean onPromotion;
     Integer stockQuantity;
     String sku;

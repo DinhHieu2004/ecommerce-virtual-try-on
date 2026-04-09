@@ -7,7 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.promotion.dto.message.FlashSalePurchaseMessage;
+import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.dto.request.FlashSalePurchaseRequest;
 import com.xps.promotion.dto.response.FlashSalePurchaseResponse;
 import com.xps.promotion.entity.FlashSalePurchase;
@@ -69,20 +69,24 @@ public class FlashSaleService {
         flashSaleRedisCacheService.expireUserBuyCount(userId, promotionItemId, USER_LIMIT_TTL);
 
         if (currentCount > promotion.getPerUserLimit()) {
-            flashSaleRedisCacheService.incrementUserBuyCount(userId, promotionItemId, -request.getQuantity().longValue());
+            flashSaleRedisCacheService.incrementUserBuyCount(
+                    userId, promotionItemId, -request.getQuantity().longValue());
             throw new AppException(ErrorCode.FLASH_SALE_USER_LIMIT_EXCEEDED);
         }
 
         Long remaining = flashSaleRedisCacheService.incrementFlashSaleStock(
                 promotionItemId, -request.getQuantity().longValue());
         if (remaining == null) {
-            flashSaleRedisCacheService.incrementUserBuyCount(userId, promotionItemId, -request.getQuantity().longValue());
+            flashSaleRedisCacheService.incrementUserBuyCount(
+                    userId, promotionItemId, -request.getQuantity().longValue());
             throw new AppException(ErrorCode.REDIS_OPERATION_FAILED);
         }
 
         if (remaining < 0) {
-            flashSaleRedisCacheService.incrementFlashSaleStock(promotionItemId, request.getQuantity().longValue());
-            flashSaleRedisCacheService.incrementUserBuyCount(userId, promotionItemId, -request.getQuantity().longValue());
+            flashSaleRedisCacheService.incrementFlashSaleStock(
+                    promotionItemId, request.getQuantity().longValue());
+            flashSaleRedisCacheService.incrementUserBuyCount(
+                    userId, promotionItemId, -request.getQuantity().longValue());
             throw new AppException(ErrorCode.FLASH_SALE_SOLD_OUT);
         }
 
@@ -95,7 +99,7 @@ public class FlashSaleService {
                 .status(FlashSalePurchaseStatus.PENDING)
                 .build());
 
-        flashSalePurchaseProducer.send(FlashSalePurchaseMessage.builder()
+        flashSalePurchaseProducer.send(FlashSalePurchaseEvent.builder()
                 .purchaseId(purchase.getPurchaseId())
                 .promotionId(purchase.getPromotionId())
                 .promotionItemId(purchase.getPromotionItemId())

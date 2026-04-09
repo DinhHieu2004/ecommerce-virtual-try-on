@@ -46,6 +46,8 @@ app:
       order-stock: order-stock-topic
       stock-result: stock-result-topic
       product-price: product-price-topic
+      promotion-sync: promotion-sync-topic
     consumer:
       order-group: order-group
       price-sync-group: order-service-group
+      promotion-sync-group: order-promotion-sync-group

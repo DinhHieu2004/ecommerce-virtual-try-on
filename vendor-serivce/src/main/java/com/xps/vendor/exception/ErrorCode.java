@@ -1,8 +1,9 @@
 package com.xps.vendor.exception;
 
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+
+import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
@@ -15,8 +16,7 @@ public enum ErrorCode {
     LOAD_IMAGE_FAILED(2002, "Load image failed", HttpStatus.BAD_REQUEST),
     ITEM_NOT_FOUND(2006, "Item not found in cart", HttpStatus.BAD_REQUEST),
     PRODUCT_NOT_FOUND(2004, "Product not found", HttpStatus.NOT_FOUND),
-    QUANTITY_INVALID(2005, "Quantity must be > 0", HttpStatus.BAD_REQUEST)
-    ;
+    QUANTITY_INVALID(2005, "Quantity must be > 0", HttpStatus.BAD_REQUEST);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;
