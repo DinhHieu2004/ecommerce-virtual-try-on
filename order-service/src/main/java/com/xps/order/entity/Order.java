@@ -30,7 +30,24 @@ public class Order {
     @Enumerated(EnumType.STRING)
     OrderStatus status;
 
+    String paymentId;
+    String paymentUrl;
+
+    @Enumerated(EnumType.STRING)
+    PaymentMethod paymentMethod;
+
+    @Enumerated(EnumType.STRING)
+    PaymentStatus paymentStatus;
+
+    Instant paymentCompletedAt;
+    String paymentTransactionId;
+
     Instant createdAt;
+    Instant completedAt;
+    Instant refundedAt;
+
+    @Column(name = "refund_completed")
+    boolean refundCompleted;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     List<OrderItem> items;

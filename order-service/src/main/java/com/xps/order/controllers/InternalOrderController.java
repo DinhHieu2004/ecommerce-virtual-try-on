@@ -24,4 +24,11 @@ public class InternalOrderController {
                 .result(orderService.hasUserPurchasedProduct(userId, productId))
                 .build();
     }
+
+    @GetMapping("/internal/orders/purchases/check-item")
+    ApiResponse<PurchaseCheckResponse> checkItem(@RequestParam String userId, @RequestParam String orderItemId) {
+        return ApiResponse.<PurchaseCheckResponse>builder()
+                .result(orderService.hasUserPurchasedOrderItem(userId, orderItemId))
+                .build();
+    }
 }

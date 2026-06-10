@@ -1,5 +1,6 @@
 export const CONFIG = {
   API_GATEWAY: "http://localhost:8888/api/v1",
+  CHAT_WS_URL: "ws://localhost:8085/chat/ws",
 };
 
 export const API = {
@@ -17,18 +18,33 @@ export const API = {
   VENDOR: {
     MY_SHOP: "/vendor/my-shop",
     CREATE_SHOP: "/vendor/create-shop",
+    UPDATE_SHOP: "/vendor/my-shop",
+    UPDATE_AVATAR: "/vendor/my-shop/avatar",
+    DELETE_SHOP: "/vendor/my-shop",
     SHOP_DETAIL: "/vendor/shops",
     SHOP_STATS: "/vendor/shops/stats",
   },
   PRODUCT: {
     BASE: "/product/products",
+    CREATE: "/product/products",
+    BRANDS: "/product/brands",
+    CATEGORIES: "/product/categories",
     DETAIL: (productId: string) => `/product/products/${productId}`,
     BY_SHOP: (shopId: string) => `/product/products/shop/${shopId}`,
+    SHIPPING_PROVIDERS: "/product/shipping-providers",
+    UPDATE: (productId: string) => `/product/products/${productId}`,
+  },
+  CHAT: {
+    CONVERSATIONS: "/chat/conversations",
+    MESSAGES: "/chat/messages",
   },
   ORDER: {
-    BASE: "/vendor/orders",
-    DETAIL: "/vendor/orders/detail",
-    STATS: "/vendor/orders/stats",
+    BASE: "/order/orders/seller",
+    DETAIL: (orderId: string) => `/order/orders/seller/detail/${orderId}`,
+    BY_STATUS: (status: string) => `/order/orders/seller/status/${status}`,
+    UPDATE_STATUS: (orderId: string) => `/order/orders/seller/${orderId}/status`,
+    DELETE: (orderId: string) => `/order/orders/seller/${orderId}`,
+    RETURNS: "/order/orders/returns",
   },
   MARKETING: {
     PROMOTIONS: "/promotion/promotions",

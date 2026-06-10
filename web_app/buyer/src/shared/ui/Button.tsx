@@ -6,14 +6,16 @@ export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = (
 }) => (
     <button
         style={{
-            padding: '8px 12px',
-            borderRadius: '6px',
-            fontWeight: '500',
+            minHeight: '40px',
+            padding: '10px 14px',
+            borderRadius: '12px',
+            fontWeight: '600',
             fontSize: '14px',
-            border: '1px solid #e5e7eb',
-            backgroundColor: '#fff',
+            border: '1px solid var(--border)',
+            backgroundColor: 'var(--surface)',
+            color: 'var(--text)',
             cursor: 'pointer',
-            transition: 'all 0.2s',
+            transition: 'border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease',
             ...style
         }}
         {...props}

@@ -1,0 +1,300 @@
+.complaint-page {
+  min-height: 100vh;
+  padding: 24px 0 40px;
+}
+
+.complaint-shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+}
+
+.complaint-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.complaint-heading h1 {
+  margin: 0 0 6px;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.complaint-heading p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.complaint-back-btn,
+.complaint-submit-btn {
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+.complaint-back-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.complaint-submit-btn {
+  background: var(--primary);
+  color: #fff;
+}
+
+.complaint-chat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.complaint-chat-row p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.complaint-chat-btn {
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.complaint-message,
+.complaint-state,
+.complaint-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.complaint-message,
+.complaint-state {
+  padding: 16px;
+}
+
+.complaint-message.error {
+  color: var(--danger);
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.complaint-message.success {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.complaint-state {
+  color: var(--text-muted);
+}
+
+.complaint-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 18px;
+}
+
+.complaint-card {
+  padding: 16px;
+}
+
+.complaint-card h3 {
+  margin: 0 0 12px;
+}
+
+.complaint-order-list {
+  display: grid;
+  gap: 10px;
+}
+
+.complaint-order-card {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+}
+
+.complaint-order-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.complaint-order-card strong,
+.complaint-order-card span {
+  color: var(--text);
+}
+
+.complaint-order-card p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.complaint-form {
+  display: grid;
+  gap: 14px;
+}
+
+.complaint-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.complaint-form span {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.complaint-form input,
+.complaint-form textarea,
+.complaint-form select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.complaint-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.complaint-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.complaint-switch input {
+  width: auto;
+}
+
+.complaint-evidence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.complaint-evidence-list span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.complaint-history {
+  padding-top: 4px;
+}
+
+.complaint-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.complaint-history-item {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.complaint-history-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.complaint-history-top p,
+.complaint-history-item p {
+  margin: 4px 0 0;
+}
+
+.complaint-history-status {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.complaint-history-status.open {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.complaint-history-status.investigating {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.complaint-history-status.resolved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.complaint-history-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.complaint-resolution {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+}
+
+.complaint-empty-note {
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .complaint-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .complaint-shell {
+    width: min(100% - 24px, 100%);
+  }
+
+  .complaint-heading {
+    flex-direction: column;
+  }
+
+  .complaint-grid {
+    grid-template-columns: 1fr;
+  }
+}

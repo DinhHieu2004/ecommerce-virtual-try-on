@@ -3,6 +3,8 @@ package com.xps.order.repositories;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +33,46 @@ public interface OrderRepository extends JpaRepository<Order, String> {
 
     @Query("select distinct o from Order o left join fetch o.items where o.orderId = :orderId and o.userId = :userId")
     Optional<Order> findByOrderIdAndUserIdWithItems(@Param("orderId") String orderId, @Param("userId") String userId);
+
+    @Query(
+            """
+	select o.orderId
+	from Order o
+	join o.items i
+	where i.shopId = :shopId
+	group by o.orderId, o.createdAt
+	""")
+    Page<String> findOrderIdsByShopId(@Param("shopId") String shopId, Pageable pageable);
+
+    @Query(
+            """
+	select o.orderId
+	from Order o
+	join o.items i
+	where i.shopId = :shopId
+	and o.status = :status
+	group by o.orderId, o.createdAt
+	""")
+    Page<String> findOrderIdsByShopIdAndStatus(
+            @Param("shopId") String shopId, @Param("status") OrderStatus status, Pageable pageable);
+
+    @Query("select distinct o from Order o join fetch o.items i where o.orderId = :orderId and i.shopId = :shopId")
+    Optional<Order> findByOrderIdAndShopIdWithItems(@Param("orderId") String orderId, @Param("shopId") String shopId);
+
+    @Query(
+            "select distinct o from Order o left join fetch o.items where o.orderId in :orderIds order by o.createdAt desc")
+    List<Order> findAllByOrderIdInWithItems(@Param("orderIds") List<String> orderIds);
+
+    @Query("select distinct o from Order o left join fetch o.items where o.orderId = :orderId")
+    Optional<Order> findByOrderIdWithItems(@Param("orderId") String orderId);
+
+    Page<Order> findAll(Pageable pageable);
+
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
+    long countByRefundCompletedTrue();
+
+    @Query(
+            "select coalesce(sum(o.totalPrice), 0) from Order o where o.status = com.xps.order.entity.OrderStatus.COMPLETED")
+    java.math.BigDecimal sumRevenueFromCompletedOrders();
 }

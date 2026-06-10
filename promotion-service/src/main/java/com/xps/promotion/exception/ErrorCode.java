@@ -25,7 +25,15 @@ public enum ErrorCode {
     FLASH_SALE_USER_LIMIT_EXCEEDED(3006, "Flash sale per-user limit exceeded", HttpStatus.BAD_REQUEST),
     FLASH_SALE_SOLD_OUT(3007, "Flash sale sold out", HttpStatus.BAD_REQUEST),
     FLASH_SALE_PURCHASE_NOT_FOUND(3008, "Flash sale purchase not found", HttpStatus.NOT_FOUND),
-    REDIS_OPERATION_FAILED(3009, "Redis operation failed", HttpStatus.INTERNAL_SERVER_ERROR);
+    REDIS_OPERATION_FAILED(3009, "Redis operation failed", HttpStatus.INTERNAL_SERVER_ERROR),
+    VOUCHER_NOT_FOUND(3010, "Voucher not found", HttpStatus.NOT_FOUND),
+    INVALID_VOUCHER_TIME_RANGE(3011, "Voucher start time must be before end time", HttpStatus.BAD_REQUEST),
+    VOUCHER_CODE_ALREADY_EXISTS(3012, "Voucher code already exists", HttpStatus.BAD_REQUEST),
+    DISCOUNT_NOT_FOUND(3020, "Discount not found", HttpStatus.NOT_FOUND),
+    INVALID_DISCOUNT_TIME_RANGE(3021, "Discount start time must be before end time", HttpStatus.BAD_REQUEST),
+    DISCOUNT_CODE_ALREADY_EXISTS(3022, "Discount code already exists", HttpStatus.BAD_REQUEST),
+    VOUCHER_USAGE_LIMIT_EXCEEDED(3030, "Voucher usage limit exceeded", HttpStatus.BAD_REQUEST),
+    VOUCHER_PER_USER_LIMIT_EXCEEDED(3031, "Voucher per-user limit exceeded", HttpStatus.BAD_REQUEST);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

@@ -60,7 +60,7 @@ export const ProfilePage = () => {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const token = getAccessToken();
     if (!token) {
       setError("Bạn cần đăng nhập");
@@ -102,10 +102,10 @@ export const ProfilePage = () => {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <div className="profile-page">
         <Header />
         <div className="profile-container">
-          <div style={{ textAlign: "center", padding: "40px" }}>
+          <div className="profile-empty-state">
             <p>Đang tải...</p>
           </div>
         </div>
@@ -115,11 +115,11 @@ export const ProfilePage = () => {
 
   if (!user) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <div className="profile-page">
         <Header />
         <div className="profile-container">
-          <div style={{ textAlign: "center", padding: "40px" }}>
-            <p style={{ color: "#c33" }}>Không thể tải thông tin user</p>
+          <div className="profile-empty-state">
+            <p className="profile-empty-state__error">Không thể tải thông tin user</p>
           </div>
         </div>
       </div>
@@ -127,14 +127,10 @@ export const ProfilePage = () => {
   }
 
   return (
-    <div className="profile-page" style={{ minHeight: "100vh" }}>
+    <div className="profile-page">
       <Header />
-      {/* Header */}
       <header className="profile-header">
-        <button
-          onClick={() => navigate("/")}
-          className="back-button"
-        >
+        <button onClick={() => navigate("/")} className="back-button">
           <ChevronLeft size={24} />
         </button>
         <h1>Hồ sơ cá nhân</h1>
@@ -144,7 +140,6 @@ export const ProfilePage = () => {
       <div className="profile-container">
         {error && <div className="error-message">{error}</div>}
 
-        {/* Tabs */}
         <div className="profile-tabs">
           <button
             className={`tab ${activeTab === "profile" ? "active" : ""}`}
@@ -160,7 +155,6 @@ export const ProfilePage = () => {
           </button>
         </div>
 
-        {/* Profile Tab */}
         {activeTab === "profile" && (
           <div className="profile-section">
             <div className="profile-card">
@@ -194,10 +188,7 @@ export const ProfilePage = () => {
                       </div>
                     )}
                   </div>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="edit-button"
-                  >
+                  <button onClick={() => setIsEditing(true)} className="edit-button">
                     Chỉnh sửa thông tin
                   </button>
                 </>
@@ -205,12 +196,7 @@ export const ProfilePage = () => {
                 <form onSubmit={handleUpdateProfile} className="edit-form">
                   <div className="form-group">
                     <label>Email</label>
-                    <input
-                      type="email"
-                      value={user.email}
-                      disabled
-                      style={{ opacity: 0.6 }}
-                    />
+                    <input type="email" value={user.email} disabled className="profile-input-disabled" />
                     <small>Email không thể thay đổi</small>
                   </div>
 
@@ -219,9 +205,7 @@ export const ProfilePage = () => {
                     <input
                       type="text"
                       value={editData.fullName || ""}
-                      onChange={(e) =>
-                        setEditData({ ...editData, fullName: e.target.value })
-                      }
+                      onChange={(e) => setEditData({ ...editData, fullName: e.target.value })}
                       placeholder="Nhập tên của bạn"
                     />
                   </div>
@@ -231,31 +215,19 @@ export const ProfilePage = () => {
                     <input
                       type="tel"
                       value={editData.phone || ""}
-                      onChange={(e) =>
-                        setEditData({ ...editData, phone: e.target.value })
-                      }
+                      onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
                       placeholder="Nhập số điện thoại"
                     />
                   </div>
 
-                  {updateMessage && (
-                    <div className="success-message">{updateMessage}</div>
-                  )}
+                  {updateMessage && <div className="success-message">{updateMessage}</div>}
 
                   <div className="button-group">
-                    <button
-                      type="submit"
-                      className="submit-btn"
-                      disabled={updateLoading}
-                    >
+                    <button type="submit" className="submit-btn" disabled={updateLoading}>
                       {updateLoading ? "Đang lưu..." : "Lưu thay đổi"}
                     </button>
-                    <button
-                      type="button"
-                      className="cancel-btn"
-                      onClick={() => setIsEditing(false)}
-                    >
-                      Huỷ
+                    <button type="button" className="cancel-btn" onClick={() => setIsEditing(false)}>
+                      Hủy
                     </button>
                   </div>
                 </form>
@@ -264,7 +236,6 @@ export const ProfilePage = () => {
           </div>
         )}
 
-        {/* Password Tab */}
         {activeTab === "password" && (
           <div className="profile-section">
             <div className="profile-card">
@@ -278,7 +249,6 @@ export const ProfilePage = () => {
           </div>
         )}
 
-        {/* Logout Button */}
         <div className="profile-footer">
           <button onClick={handleLogout} className="logout-btn">
             Đăng xuất
@@ -288,5 +258,3 @@ export const ProfilePage = () => {
     </div>
   );
 };
-
-

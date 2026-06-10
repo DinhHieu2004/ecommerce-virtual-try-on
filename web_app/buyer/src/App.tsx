@@ -7,40 +7,35 @@ import { CartPage } from "./features/cart/components/CartPage";
 import { OrderPage } from "./pages/order/OrderPage";
 import { OrdersPage } from "./pages/order/OrdersPage";
 import { OrderDetailPage } from "./pages/order/OrderDetailPage";
-import { useState } from "react";
+import { RefundRequestPage } from "./pages/order/RefundRequestPage";
+import { ComplaintPage } from "./pages/complaint/ComplaintPage";
+import { ShopDetailPage } from "./pages/shop/ShopDetailPage";
+import { SearchPage } from "./pages/search/SearchPage";
+import { ChatDock, ChatProvider } from "./features/chat";
 
 export default function App() {
-  const [selectedProductId, setSelectedProductId] = useState<string>("1");
-
-  const handleProductClick = (productId: string) => {
-    setSelectedProductId(productId);
-  };
-
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <HomePage onProductClick={handleProductClick} />
-          }
-        />
-        <Route
-          path="/product/:id"
-          element={
-            <ProductPage productId={selectedProductId} />
-          }
-        />
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/auth/verify" element={<AuthPage />} />
-        <Route path="/auth/reset-password" element={<AuthPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/cart" element={<CartPage />} />
-        <Route path="/order" element={<OrderPage />} />
-        <Route path="/orders" element={<OrdersPage />} />
-        <Route path="/orders/:id" element={<OrderDetailPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <ChatProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/shop/:shopId" element={<ShopDetailPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/auth/verify" element={<AuthPage />} />
+          <Route path="/auth/reset-password" element={<AuthPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/order" element={<OrderPage />} />
+          <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/orders/:id" element={<OrderDetailPage />} />
+          <Route path="/orders/:orderId/refund/:orderItemId" element={<RefundRequestPage />} />
+          <Route path="/complaints" element={<ComplaintPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <ChatDock />
+      </BrowserRouter>
+    </ChatProvider>
   );
 }

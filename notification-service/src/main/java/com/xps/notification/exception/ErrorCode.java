@@ -12,6 +12,9 @@ public enum ErrorCode {
     UNAUTHENTICATED(1006, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(1007, "You do not have permission", HttpStatus.FORBIDDEN),
     CANNOT_SEND_EMAIL(1008, "Cannot send email", HttpStatus.BAD_REQUEST),
+    NOTIFICATION_MESSAGE_NOT_FOUND(1010, "Notification message not found", HttpStatus.NOT_FOUND),
+    BANNER_NOT_FOUND(1011, "Banner not found", HttpStatus.NOT_FOUND),
+    FILE_UPLOAD_FAILED(1012, "File upload failed", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

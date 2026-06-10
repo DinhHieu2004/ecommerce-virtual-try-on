@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="8617eb0d-77a3-4b15-b37b-af481d214e9f" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.agent.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.ask.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.ask2agent.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.edit.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/EVENT_DRIVEN_ARCHITECTURE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/EVENT_DRIVEN_DIAGRAMS.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/IMPLEMENTATION_EXAMPLES.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/KAFKA_REDIS_FEATURES.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/OPTIMIZATION_RECOMMENDATIONS.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/SAGA_PATTERN_ANALYSIS.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/create-product-fe.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/configuration/AuthenticationRequestInterceptor.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/AuthenticationRequestInterceptor.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/MultipartConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/exception/ErrorCode.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/search-service/spec.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/uploads/copy/Screenshot 2026-05-28 210332.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/uploads/copy/Screenshot 2026-05-28 210402.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/controllers/ShopController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/services/ShopService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/web_app/buyer/src/context/LanguageContext.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/web_app/buyer/src/i18n.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/web_app/buyer/src/locales/en.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/web_app/buyer/src/locales/vi.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/encodings.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/encodings.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/uiDesigner.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api-gateway/src/main/java/com/xps/gateway/configuration/AuthenticationFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/api-gateway/src/main/java/com/xps/gateway/configuration/AuthenticationFilter.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api-gateway/src/main/java/com/xps/gateway/configuration/WebClientConfiguration.java" beforeDir="false" afterPath="$PROJECT_DIR$/api-gateway/src/main/java/com/xps/gateway/configuration/WebClientConfiguration.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/api-gateway/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/api-gateway/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/.gitattributes" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/.gitattributes" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/.mvn/wrapper/maven-wrapper.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/mvnw" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/mvnw.cmd" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/pom.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/AttributeServiceApplication.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/Mappers/CartMapper.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/configurations/AsyncConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/configurations/CustomJwtDecoder.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/CustomJwtDecoder.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/configurations/FeignConfiguration.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/FeignConfiguration.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/configurations/JwtAuthenticationEntryPoint.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/JwtAuthenticationEntryPoint.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/configurations/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/controllers/CartController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/ApiResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/dto/ApiResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/request/CartItemAddRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/request/CartItemRemoveRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/request/CartItemUpdateRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/response/CartItemResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/response/CartResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/dto/response/CartStatusResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/entity/Cart.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/entity/CartItem.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/entity/CartStatus.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/exception/AppException.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/exception/AppException.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/exception/ErrorCode.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/payment-service/src/main/java/com/xps/payment/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/redis/cache/CartRedisCacheService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/redis/config/RedisConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/repositories/CartItemRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/repositories/CartRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/services/CartService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/java/com/xps/attributeservice/services/syncs/CartSyncWorker.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/main/resources/application.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/attribute-service/src/test/java/com/xps/attributeservice/AttributeServiceApplicationTests.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/cart-service/src/main/java/com/xps/cart/CartServiceApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/cart-service/src/main/java/com/xps/cart/CartServiceApplication.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/controller/ConversationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/controller/ConversationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/dto/response/ConversationResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/dto/response/ConversationResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/entity/Conversation.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/entity/Conversation.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/repository/ChatMessageRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/repository/ChatMessageRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/service/ChatMessageService.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/service/ChatMessageService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/service/ConversationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/chat-service/src/main/java/com/xps/chat/service/ConversationService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/configuration/WebMvcConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/configuration/WebMvcConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/controller/FileController.java" beforeDir="false" afterPath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/controller/FileController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/repository/FileRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/repository/FileRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/service/FileService.java" beforeDir="false" afterPath="$PROJECT_DIR$/file-service/src/main/java/com/xps/file/service/FileService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/ApplicationInitConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/ApplicationInitConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/AuthenticationRequestInterceptor.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/AuthenticationRequestInterceptor.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/CustomJwtDecoder.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/CustomJwtDecoder.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/JwtAuthenticationEntryPoint.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/configuration/JwtAuthenticationEntryPoint.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/AuthenticationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/AuthenticationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/PermissionController.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/PermissionController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/RoleController.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/RoleController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/ApiResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/ApiResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/ProfileCreationRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/ProfileCreationRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/RoleRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/RoleRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/UserCreationRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/UserCreationRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/UserUpdateRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/request/UserUpdateRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/AuthenticationResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/AuthenticationResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/RoleResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/RoleResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/UserProfileResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/UserProfileResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/UserResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/dto/response/UserResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/InvalidatedToken.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/InvalidatedToken.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/Permission.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/Permission.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/Role.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/Role.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/User.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/entity/User.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/kafka/dto/NotificationEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/kafka/dto/NotificationEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/kafka/producer/NotificationProducer.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/kafka/producer/NotificationProducer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/PermissionMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/PermissionMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/ProfileMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/ProfileMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/RoleMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/RoleMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/UserMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/mapper/UserMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/InvalidatedTokenRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/InvalidatedTokenRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/PermissionRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/PermissionRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/RoleRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/RoleRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/UserRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/UserRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/httpclient/ProfileClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/repository/httpclient/ProfileClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/AuthenticationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/AuthenticationService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/PermissionService.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/PermissionService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/RoleService.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/RoleService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/service/UserService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/validator/DobConstraint.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/validator/DobConstraint.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/validator/DobValidator.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/main/java/com/xps/identity/validator/DobValidator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/identity-service/src/test/java/com/xps/identity/controller/UserControllerTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/identity-service/src/test/java/com/xps/identity/controller/UserControllerTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/configuration/JwtAuthenticationEntryPoint.java" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/configuration/JwtAuthenticationEntryPoint.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/kafka/consumer/NotificationDeliveryConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/java/com/xps/notification/kafka/consumer/NotificationDeliveryConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/notification-service/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/notification-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/clients/ProductClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/clients/ProductClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/clients/PromotionClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/clients/PromotionClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/configuration/FeignConfiguration.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/controllers/InternalOrderController.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/controllers/InternalOrderController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/controllers/OrderController.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/controllers/OrderController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/PurchaseCheckResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/PurchaseCheckResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/requests/OrderRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/requests/OrderRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderItemSummaryResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderItemSummaryResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderPreviewGroupResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderPreviewGroupResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderPreviewResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderPreviewResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderSummaryResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/dto/responses/OrderSummaryResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/entity/Order.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/entity/Order.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/ProductPriceConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/ProductPriceConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/PromotionSyncConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/PromotionSyncConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/StockResultConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/consumer/StockResultConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/producer/OutboxEventProducer.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/kafka/producer/OutboxEventProducer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/OrderItemMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/OrderItemMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/OrderMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/OrderMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/ReceiverInfoMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/mappers/ReceiverInfoMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/repositories/OrderItemRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/repositories/OrderItemRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/repositories/OrderRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/repositories/OrderRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/OrderService.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/OrderService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/OutboxWorker.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/OutboxWorker.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/PromotionPricingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/java/com/xps/order/services/PromotionPricingService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/order-service/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/order-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/controller/CategoryController.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/controller/CategoryController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/controller/ProductController.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/controller/ProductController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/dto/request/CategoryRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/dto/request/CategoryRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/dto/response/CategoryResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/dto/response/CategoryResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/entity/Category.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/entity/Category.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/ProductCreationOrchestrator.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/ProductCreationOrchestrator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/PromotionSyncListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/PromotionSyncListener.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/StockListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/kafka/listener/StockListener.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/mapper/ProductMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/mapper/ProductMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/CategoryRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/CategoryRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ClassificationOptionRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ClassificationOptionRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductAttributeRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductAttributeRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductClassificationRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductClassificationRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductImageRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductImageRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductProgressRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductProgressRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductShippingRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductShippingRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductVariantRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/repository/ProductVariantRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/CategoryService.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/CategoryService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductRatingService.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductRatingService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductService.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductVariantService.java" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/java/com/xps/product/service/ProductVariantService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/product-service/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/product-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/config/KafkaConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/config/KafkaConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/consumer/FlashSalePurchaseConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/consumer/FlashSalePurchaseConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/producer/PromotionOutboxEventProducer.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/kafka/producer/PromotionOutboxEventProducer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/service/FlashSaleService.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/service/FlashSaleService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/service/PromotionSyncOutboxService.java" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/java/com/xps/promotion/service/PromotionSyncOutboxService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/promotion-service/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/promotion-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/controller/ReviewController.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/controller/ReviewController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/request/CreateReviewRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/request/CreateReviewRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/PurchaseCheckResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/PurchaseCheckResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/ReviewResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/ReviewResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/entity/Review.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/entity/Review.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/mapper/ReviewMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/mapper/ReviewMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/ReviewRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/ReviewRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/httpclient/OrderClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/httpclient/OrderClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/OrderPurchaseVerifier.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/OrderPurchaseVerifier.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/ReviewService.java" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/ReviewService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/review-service/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/review-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/.gitattributes" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/.mvn/wrapper/maven-wrapper.properties" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/.mvn/wrapper/maven-wrapper.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/mvnw" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/mvnw" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/mvnw.cmd" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/mvnw.cmd" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/VendorSerivceApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/VendorServiceApplication.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/configuration/CustomJwtDecoder.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/configuration/CustomJwtDecoder.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/configuration/FeignConfiguration.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/configuration/FeignConfiguration.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/configuration/JwtAuthenticationEntryPoint.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/configuration/JwtAuthenticationEntryPoint.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/configuration/MultipartConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/configuration/MultipartConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/configuration/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/configuration/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/controllers/ShopController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/dto/ApiResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/dto/ApiResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/dto/requests/ShopRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/dto/requests/ShopRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/dto/responses/ShopResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/dto/responses/ShopResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/entity/Shop.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/entity/Shop.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/entity/ShopStatus.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/entity/ShopStatus.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/exception/AppException.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/exception/AppException.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/exception/ErrorCode.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/exception/ErrorCode.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/mappers/ShopMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/mappers/ShopMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/repositories/ShopRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/java/com/xps/vendor/repository/ShopRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/java/com/xps/vendor/services/ShopService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vendor-serivce/src/test/java/com/xps/vendor/VendorSerivceApplicationTests.java" beforeDir="false" afterPath="$PROJECT_DIR$/vendor-service/src/test/java/com/xps/vendor/VendorSerivceApplicationTests.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/configurations/configuration.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/configurations/configuration.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/configurations/httpClient.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/configurations/httpClient.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/LoginForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/LoginForm.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/RegisterForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/RegisterForm.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/ResetPasswordForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/ResetPasswordForm.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/VerifyEmailForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/auth/components/VerifyEmailForm.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartItem.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartItem.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartSummary.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/cart/components/CartSummary.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/category/CategoryList.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/category/CategoryList.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/flash-sale/FlashSale.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/flash-sale/FlashSale.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/flash-sale/types/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/flash-sale/types/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/header/Header.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/header/Header.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/header/Header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/header/Header.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/order/api/orderApi.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/order/api/orderApi.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/order/types/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/order/types/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/features/product/ProductGrid.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/features/product/ProductGrid.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/index.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/index.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/main.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/main.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/auth/AuthPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/auth/AuthPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/auth/AuthPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/auth/AuthPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/home/HomePage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/home/HomePage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderDetailPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderDetailPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrderPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrdersPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrdersPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrdersPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/order/OrdersPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/product/ProductPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/product/ProductPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/profile/ProfilePage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/profile/ProfilePage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/pages/profile/ProfilePage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/pages/profile/ProfilePage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/shared/ui/Button.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/shared/ui/Button.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/buyer/src/shared/ui/Card.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/buyer/src/shared/ui/Card.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/configurations/configuration.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/configurations/configuration.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/context/SellerPortalContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/context/SellerPortalContext.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/FlashSaleFormModal.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/FlashSaleFormModal.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/FlashSalesTab.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/FlashSalesTab.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/ProductPicker.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/ProductPicker.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/PromotionFormModal.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/PromotionFormModal.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/PromotionsTab.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/marketing/components/PromotionsTab.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/orders/api/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/orders/api/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/orders/types/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/orders/types/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/products/api/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/products/api/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/products/types/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/products/types/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/shop/api/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/shop/api/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/features/shop/types/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/features/shop/types/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/index.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/index.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/layouts/DashboardLayout.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/layouts/DashboardLayout.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/layouts/DashboardLayout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/layouts/DashboardLayout.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/main.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/main.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/auth/AuthRequiredPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/auth/AuthRequiredPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/auth/AuthRequiredPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/auth/AuthRequiredPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/dashboard/DashboardHomePage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/dashboard/DashboardHomePage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/dashboard/DashboardHomePage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/dashboard/DashboardHomePage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/FlashSalesPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/FlashSalesPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/MarketingPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/MarketingPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/PromotionsPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/marketing/PromotionsPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/onboarding/CreateShopPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/onboarding/CreateShopPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/orders/OrdersPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/orders/OrdersPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/orders/OrdersPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/orders/OrdersPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/products/ProductsPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/products/ProductsPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/products/ProductsPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/products/ProductsPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/shop/ShopPage.css" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/shop/ShopPage.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/pages/shop/ShopPage.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/pages/shop/ShopPage.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/shared/ui/Button.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/shared/ui/Button.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/src/shared/ui/Card.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/src/shared/ui/Card.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/tsconfig.app.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/tsconfig.app.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/seller/tsconfig.node.json" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/seller/tsconfig.node.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/web_app/tutorial_implement.md" beforeDir="false" afterPath="$PROJECT_DIR$/web_app/fix-ui.md" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="MavenImportPreferences">
+    <option name="generalSettings">
+      <MavenGeneralSettings>
+        <option name="mavenHomeTypeForPersistence" value="WRAPPER" />
+      </MavenGeneralSettings>
+    </option>
+  </component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 2
+}</component>
+  <component name="ProjectId" id="3ENdOBK5RWruK7ThzPpY6pygldO" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;Spring Boot.ApiGatewayApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.FileServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.IdentityServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.NotificationServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.OrderServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.PaymentServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ProductServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ProfileServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.VendorServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="RunManager" selected="Spring Boot.OrderServiceApplication">
+    <configuration name="NotificationServiceApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
+      <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+      <module name="notification-service" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.xps.notification.NotificationServiceApplication" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.xps.notification.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="OrderServiceApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
+      <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+      <module name="order-service" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.xps.order.OrderServiceApplication" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.xps.order.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="PaymentServiceApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
+      <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+      <module name="payment-service" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.xps.payment.PaymentServiceApplication" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.xps.payment.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="ProductServiceApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
+      <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+      <module name="product-service" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.xps.product.ProductServiceApplication" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.xps.product.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="ProfileServiceApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
+      <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
+      <module name="profile-service" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.xps.profile.ProfileServiceApplication" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.xps.profile.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Spring Boot.OrderServiceApplication" />
+        <item itemvalue="Spring Boot.NotificationServiceApplication" />
+        <item itemvalue="Spring Boot.PaymentServiceApplication" />
+        <item itemvalue="Spring Boot.ProfileServiceApplication" />
+        <item itemvalue="Spring Boot.ProductServiceApplication" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-26cb7f24e5b0-intellij.indexing.shared.core-IU-253.29346.138" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="8617eb0d-77a3-4b15-b37b-af481d214e9f" name="Changes" comment="" />
+      <created>1780022932191</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1780022932191</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="github-copilot-workspace">
+    <instructionFileLocations>
+      <option value=".github/instructions" />
+    </instructionFileLocations>
+    <promptFileLocations>
+      <option value=".github/prompts" />
+    </promptFileLocations>
+  </component>
+</project>

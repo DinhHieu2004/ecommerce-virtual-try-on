@@ -8,12 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xps.promotion.kafka.dto.PromotionSyncEvent;
 import com.xps.promotion.entity.OutboxEvent;
 import com.xps.promotion.entity.Promotion;
 import com.xps.promotion.entity.PromotionItem;
 import com.xps.promotion.entity.PromotionStatus;
 import com.xps.promotion.entity.PromotionType;
+import com.xps.promotion.kafka.dto.PromotionSyncEvent;
 import com.xps.promotion.repository.OutboxEventRepository;
 import com.xps.promotion.repository.PromotionRepository;
 

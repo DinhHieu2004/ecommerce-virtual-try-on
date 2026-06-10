@@ -1,0 +1,11 @@
+/* HomePage Container */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.home-page-content {
+  flex: 1;
+  overflow-y: auto;
+}

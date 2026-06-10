@@ -49,49 +49,24 @@ export const VerifyEmailForm = ({ onSuccess }: VerifyEmailFormProps) => {
   }, [token, onSuccess]);
 
   return (
-    <div style={{ textAlign: "center", padding: "40px 20px" }}>
+    <div className="auth-status-panel">
       {loading ? (
         <div>
-          <div
-            style={{
-              width: "50px",
-              height: "50px",
-              border: "4px solid #f3f4f6",
-              borderTop: "4px solid #667eea",
-              borderRadius: "50%",
-              animation: "spin 1s linear infinite",
-              margin: "0 auto 20px",
-            }}
-          />
-          <p style={{ color: "#666" }}>Đang xác minh email...</p>
+          <div className="auth-spinner" />
+          <p className="auth-status-message">Đang xác minh email...</p>
         </div>
       ) : (
         <div>
-          <p
-            style={{
-              fontSize: "16px",
-              color: isSuccess ? "#16a34a" : "#c33",
-              marginBottom: "20px",
-            }}
-          >
+          <p className={`auth-status-message ${isSuccess ? "success" : "error"}`}>
             {message}
           </p>
           {!isSuccess && (
-            <button
-              onClick={onSuccess}
-              className="submit-btn"
-              style={{ marginTop: "20px" }}
-            >
+            <button onClick={onSuccess} className="submit-btn auth-status-action">
               Quay lại đăng nhập
             </button>
           )}
         </div>
       )}
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 };

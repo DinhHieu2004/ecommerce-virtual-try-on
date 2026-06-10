@@ -1,0 +1,45 @@
+server:
+  port: 8092
+  servlet:
+    context-path: /payment
+
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ecommerce_payments
+    driver-class-name: org.postgresql.Driver
+    username: root
+    password: root
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+payment:
+  vnpay:
+    enabled: false
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    version: 2.1.0
+    command: pay
+    currency-code: VND
+    locale: vn
+    order-type: other
+    timeout-minutes: 15
+
+app:
+  kafka:
+    topic:
+      payment-completed: payment-completed-topic
+      payment-failed: payment-failed-topic
+      payment-refund-completed: payment-refund-completed-topic

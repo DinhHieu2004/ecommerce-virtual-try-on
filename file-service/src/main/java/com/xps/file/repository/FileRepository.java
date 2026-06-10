@@ -28,6 +28,7 @@ public class FileRepository {
 
     public FileInfo store(MultipartFile file) throws IOException {
         Path folder = Paths.get(storageDir);
+        Files.createDirectories(folder);
 
         String fileExtension = StringUtils
                 .getFilenameExtension(file.getOriginalFilename());
@@ -38,13 +39,14 @@ public class FileRepository {
 
         Path filePath = folder.resolve(fileName).normalize().toAbsolutePath();
 
-        Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+        byte[] bytes = file.getBytes();
+        Files.write(filePath, bytes);
 
         return FileInfo.builder()
                 .name(fileName)
                 .size(file.getSize())
                 .contentType(file.getContentType())
-                .md5Checksum(DigestUtils.md5DigestAsHex(file.getInputStream()))
+                .md5Checksum(DigestUtils.md5DigestAsHex(bytes))
                 .path(filePath.toString())
                 .url(urlPrefix + fileName)
                 .build();
@@ -53,5 +55,32 @@ public class FileRepository {
     public Resource read(FileMgmt fileMgmt) throws IOException {
         var data = Files.readAllBytes(Path.of(fileMgmt.getPath()));
         return new ByteArrayResource(data);
+    }
+
+    public Resource read(String fileName) throws IOException {
+        Path filePath = Paths.get(storageDir).resolve(fileName).normalize().toAbsolutePath();
+        if (!Files.exists(filePath)) {
+            return null;
+        }
+
+        var data = Files.readAllBytes(filePath);
+        return new ByteArrayResource(data);
+    }
+
+    public String resolveContentType(String fileName) throws IOException {
+        Path filePath = Paths.get(storageDir).resolve(fileName).normalize().toAbsolutePath();
+        String contentType = Files.probeContentType(filePath);
+        if (contentType != null) {
+            return contentType;
+        }
+
+        String lowerName = fileName.toLowerCase();
+        if (lowerName.endsWith(".png")) {
+            return "image/png";
+        }
+        if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        return "application/octet-stream";
     }
 }

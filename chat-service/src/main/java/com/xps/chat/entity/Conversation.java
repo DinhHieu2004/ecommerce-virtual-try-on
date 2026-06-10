@@ -1,7 +1,9 @@
 package com.xps.chat.entity;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -27,6 +29,9 @@ public class Conversation {
     String participantsHash;
 
     List<ParticipantInfo> participants;
+
+    @Builder.Default
+    Map<String, Instant> lastReadAtByUserId = new HashMap<>();
 
     Instant createdDate;
 

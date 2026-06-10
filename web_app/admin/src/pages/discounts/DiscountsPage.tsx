@@ -1,0 +1,448 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { discountApi, type SiteWideDiscountResponse, type SiteWideDiscountUpsertRequest } from "../../features/discounts/api";
+import { formatLocalDatetime, isValidLocalDatetimeRange, toApiInstant } from "../../utils/datetime";
+import { includesQuery, paginate } from "../../utils/table";
+
+type DiscountStatusFilter = "ALL" | SiteWideDiscountResponse["status"];
+const PAGE_SIZE = 8;
+
+type DiscountFormState = {
+  code: string;
+  name: string;
+  description: string;
+  discountType: SiteWideDiscountUpsertRequest["discountType"];
+  discountValue: number;
+  startTime: string;
+  endTime: string;
+};
+
+const DEFAULT_FORM: DiscountFormState = {
+  code: "",
+  name: "",
+  description: "",
+  discountType: "PERCENTAGE",
+  discountValue: 10,
+  startTime: "",
+  endTime: "",
+};
+
+const STATUS_OPTIONS: DiscountStatusFilter[] = ["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "DISABLED", "EXPIRED"];
+
+const STATUS_LABELS: Record<SiteWideDiscountResponse["status"], string> = {
+  DRAFT: "Nháp",
+  SCHEDULED: "Lên lịch",
+  ACTIVE: "Đang áp dụng",
+  DISABLED: "Tạm dừng",
+  EXPIRED: "Hết hạn",
+};
+
+const statusTone = (status: SiteWideDiscountResponse["status"]) => {
+  if (status === "ACTIVE") return "active";
+  if (status === "SCHEDULED") return "pending";
+  if (status === "EXPIRED" || status === "DISABLED") return "inactive";
+  return "investigating";
+};
+
+export function DiscountsPage() {
+  const [discounts, setDiscounts] = useState<SiteWideDiscountResponse[]>([]);
+  const [selected, setSelected] = useState<SiteWideDiscountResponse | null>(null);
+  const [form, setForm] = useState<DiscountFormState>(DEFAULT_FORM);
+  const [statusFilter, setStatusFilter] = useState<DiscountStatusFilter>("ALL");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+
+  const load = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await discountApi.list();
+      setDiscounts(statusFilter === "ALL" ? data : data.filter((item) => item.status === statusFilter));
+      if (selected && !data.some((item) => item.discountId === selected.discountId)) {
+        setSelected(null);
+      }
+    } catch (loadError) {
+      setDiscounts([]);
+      setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách giảm giá.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
+
+  const stats = useMemo(
+    () => ({
+      total: discounts.length,
+      active: discounts.filter((item) => item.status === "ACTIVE").length,
+      scheduled: discounts.filter((item) => item.status === "SCHEDULED").length,
+    }),
+    [discounts],
+  );
+
+  const filteredDiscounts = useMemo(
+    () =>
+      discounts.filter((discount) =>
+        includesQuery(
+          query,
+          discount.discountId,
+          discount.code,
+          discount.name,
+          discount.description,
+          discount.status,
+          discount.discountType,
+          discount.discountValue,
+        ),
+      ),
+    [discounts, query],
+  );
+
+  const { currentPage, totalPages, pageItems } = useMemo(
+    () => paginate(filteredDiscounts, page, PAGE_SIZE),
+    [filteredDiscounts, page],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, query]);
+
+  useEffect(() => {
+    setPage(currentPage);
+  }, [currentPage, totalPages]);
+
+  const startNew = () => {
+    setSelected(null);
+    setForm(DEFAULT_FORM);
+  };
+
+  const edit = (discount: SiteWideDiscountResponse) => {
+    setSelected(discount);
+    setForm({
+      code: discount.code,
+      name: discount.name,
+      description: discount.description || "",
+      discountType: discount.discountType,
+      discountValue: discount.discountValue,
+      startTime: formatLocalDatetime(discount.startTime),
+      endTime: formatLocalDatetime(discount.endTime),
+    });
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (form.code.trim().length === 0 || form.name.trim().length === 0) {
+      setError("Vui lòng nhập mã và tên giảm giá.");
+      return;
+    }
+    if (form.discountValue <= 0) {
+      setError("Giá trị giảm phải lớn hơn 0.");
+      return;
+    }
+    if (form.startTime.trim().length === 0 || form.endTime.trim().length === 0) {
+      setError("Vui lòng chọn thời gian bắt đầu và kết thúc.");
+      return;
+    }
+    if (!isValidLocalDatetimeRange(form.startTime, form.endTime)) {
+      setError("Thời gian bắt đầu phải trước thời gian kết thúc.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError(null);
+      setMessage(null);
+
+      const payload: SiteWideDiscountUpsertRequest = {
+        code: form.code,
+        name: form.name,
+        description: form.description,
+        discountType: form.discountType,
+        discountValue: form.discountValue,
+        startTime: toApiInstant(form.startTime),
+        endTime: toApiInstant(form.endTime),
+      };
+
+      if (selected) {
+        await discountApi.update(selected.discountId, payload);
+        setMessage("Đã cập nhật giảm giá.");
+      } else {
+        await discountApi.create(payload);
+        setMessage("Đã tạo giảm giá.");
+      }
+
+      await load();
+      startNew();
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Không thể lưu giảm giá.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const activate = async (discount: SiteWideDiscountResponse) => {
+    try {
+      setError(null);
+      setMessage(null);
+      await discountApi.activate(discount.discountId);
+      setMessage("Đã kích hoạt giảm giá.");
+      await load();
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Không thể kích hoạt giảm giá.");
+    }
+  };
+
+  const deactivate = async (discount: SiteWideDiscountResponse) => {
+    try {
+      setError(null);
+      setMessage(null);
+      await discountApi.deactivate(discount.discountId);
+      setMessage("Đã tạm dừng giảm giá.");
+      await load();
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Không thể tạm dừng giảm giá.");
+    }
+  };
+
+  const remove = async (discount: SiteWideDiscountResponse) => {
+    if (!window.confirm("Xóa giảm giá này?")) {
+      return;
+    }
+    try {
+      setError(null);
+      setMessage(null);
+      await discountApi.delete(discount.discountId);
+      setMessage("Đã xóa giảm giá.");
+      if (selected?.discountId === discount.discountId) {
+        startNew();
+      }
+      await load();
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Không thể xóa giảm giá.");
+    }
+  };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-kicker">Quản lý giảm giá</p>
+          <h1>Giảm giá toàn sàn</h1>
+          <p>Chỉ quản lý discount và voucher, không còn flash sale trong admin.</p>
+        </div>
+      </div>
+
+      <div className="admin-stats">
+        <article className="admin-stat-card">
+          <span>Tổng</span>
+          <strong>{stats.total}</strong>
+        </article>
+        <article className="admin-stat-card">
+          <span>Đang áp dụng</span>
+          <strong>{stats.active}</strong>
+        </article>
+        <article className="admin-stat-card">
+          <span>Lên lịch</span>
+          <strong>{stats.scheduled}</strong>
+        </article>
+      </div>
+
+      <div className="admin-toolbar">
+        <div className="admin-chip-group">
+          {STATUS_OPTIONS.map((item) => (
+            <button
+              key={item}
+              className={`admin-chip ${statusFilter === item ? "active" : ""}`}
+              onClick={() => setStatusFilter(item)}
+              type="button"
+            >
+              {item === "ALL" ? "Tất cả" : STATUS_LABELS[item]}
+            </button>
+          ))}
+        </div>
+
+        <input
+          className="admin-search-input"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Tim theo code, ten, mo ta hoac trang thai"
+        />
+      </div>
+
+      {error ? <div className="admin-notice error">{error}</div> : null}
+      {message ? <div className="admin-notice success">{message}</div> : null}
+
+      <div className="admin-detail-grid">
+        <div className="admin-card admin-detail-panel">
+          <div className="admin-detail-head">
+            <div>
+              <h3 style={{ margin: 0 }}>{selected ? "Cập nhật giảm giá" : "Tạo giảm giá mới"}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Form ngắn gọn, không có thành phần thừa.</p>
+            </div>
+            <button type="button" onClick={startNew}>
+              Làm mới
+            </button>
+          </div>
+
+          <form className="admin-detail-stack" onSubmit={submit}>
+            <div className="admin-detail-meta">
+              <label>
+                <span className="admin-detail-label">Mã</span>
+                <input required value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} />
+              </label>
+              <label>
+                <span className="admin-detail-label">Tên</span>
+                <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+              </label>
+            </div>
+            <label>
+              <span className="admin-detail-label">Mô tả</span>
+              <textarea
+                rows={3}
+                value={form.description}
+                onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+              />
+            </label>
+            <div className="admin-detail-meta">
+              <label>
+                <span className="admin-detail-label">Loại giảm</span>
+                <select
+                  value={form.discountType}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, discountType: event.target.value as DiscountFormState["discountType"] }))
+                  }
+                >
+                  <option value="PERCENTAGE">PERCENTAGE</option>
+                  <option value="FIXED_AMOUNT">FIXED_AMOUNT</option>
+                </select>
+              </label>
+              <label>
+                <span className="admin-detail-label">Giá trị giảm</span>
+                <input
+                  required
+                  type="number"
+                  value={form.discountValue}
+                  onChange={(event) => setForm((current) => ({ ...current, discountValue: Number(event.target.value) }))}
+                />
+              </label>
+            </div>
+            <div className="admin-detail-meta">
+              <label>
+                <span className="admin-detail-label">Bắt đầu</span>
+                <input
+                  required
+                  type="datetime-local"
+                  value={form.startTime}
+                  onChange={(event) => setForm((current) => ({ ...current, startTime: event.target.value }))}
+                />
+              </label>
+              <label>
+                <span className="admin-detail-label">Kết thúc</span>
+                <input
+                  required
+                  type="datetime-local"
+                  value={form.endTime}
+                  onChange={(event) => setForm((current) => ({ ...current, endTime: event.target.value }))}
+                />
+              </label>
+            </div>
+            <button type="submit" disabled={saving}>
+              {saving ? "Đang lưu..." : selected ? "Cập nhật" : "Tạo mới"}
+            </button>
+          </form>
+        </div>
+
+        <div className="admin-card admin-detail-panel">
+          <div className="admin-detail-head">
+            <div>
+              <h3 style={{ margin: 0 }}>Danh sách giảm giá</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Bảng dữ liệu gọn, status chỉ là text.</p>
+            </div>
+            <button type="button" onClick={() => void load()}>
+              Tải lại
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="admin-empty">Đang tải giảm giá...</div>
+          ) : filteredDiscounts.length === 0 ? (
+            <div className="admin-empty">Không có giảm giá nào.</div>
+          ) : (
+            <>
+              <div className="admin-table-shell">
+                <table className="admin-table admin-table-compact">
+                  <thead>
+                    <tr>
+                      <th>Mã</th>
+                      <th>Tên</th>
+                      <th>Trạng thái</th>
+                      <th>Thời gian</th>
+                      <th className="admin-table-actions">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageItems.map((discount) => (
+                    <tr key={discount.discountId}>
+                      <td>
+                        <div className="admin-table-user">
+                          <div className="admin-user-avatar">G</div>
+                          <div>
+                            <strong>{discount.code}</strong>
+                            <span>{discount.discountId}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>{discount.name}</td>
+                      <td>
+                        <span className={`admin-status ${statusTone(discount.status)}`}>{STATUS_LABELS[discount.status]}</span>
+                      </td>
+                      <td>
+                        <span className="admin-detail-label">
+                          {discount.startTime.slice(0, 10)} - {discount.endTime.slice(0, 10)}
+                        </span>
+                      </td>
+                      <td className="admin-table-actions">
+                        <button type="button" onClick={() => edit(discount)}>
+                          Sua
+                        </button>
+                        <button type="button" onClick={() => void activate(discount)}>
+                          Kich hoat
+                        </button>
+                        <button type="button" onClick={() => void deactivate(discount)}>
+                          Tam dung
+                        </button>
+                        <button type="button" onClick={() => void remove(discount)}>
+                          Xoa
+                        </button>
+                      </td>
+                    </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="admin-pagination">
+                <span>
+                  Trang {currentPage} / {totalPages} - {filteredDiscounts.length} muc
+                </span>
+                <div className="admin-pagination-actions">
+                  <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
+                    Trang truoc
+                  </button>
+                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
+                    Trang sau
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

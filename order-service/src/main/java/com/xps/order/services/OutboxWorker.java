@@ -26,6 +26,8 @@ public class OutboxWorker {
         List<OutboxEvent> events = outboxRepository.findTop20BySentFalseOrderByCreatedAtAsc();
 
         for (OutboxEvent event : events) {
+            event.setSent(true);
+            outboxRepository.save(event);
             try {
                 outboxEventProducer.publish(event);
             } catch (Exception e) {

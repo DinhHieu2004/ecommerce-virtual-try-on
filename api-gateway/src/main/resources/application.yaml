@@ -13,11 +13,14 @@ spring:
         add-to-simple-url-handler-mapping: true
         cors-configurations:
           '[/**]':
-            allowedOrigins: "http://localhost:5173"
+            allowedOrigins:
+              - "http://localhost:5173"
+              - "http://localhost:5174"
             allowedMethods:
               - GET
               - POST
               - PUT
+              - PATCH
               - DELETE
               - OPTIONS
             allowedHeaders: "*"
@@ -60,22 +63,10 @@ spring:
             - Path=${app.api-prefix}/chat/**
           filters:
             - StripPrefix=2
-        - id: product_service
-          uri: http://localhost:8089
+        - id: vendor_service
+          uri: http://localhost:8086
           predicates:
-            - Path=${app.api-prefix}/product/**
-          filters:
-          - StripPrefix=2
-        - id: promotion_service
-          uri: http://localhost:8099
-          predicates:
-            - Path=${app.api-prefix}/promotion/**
-          filters:
-            - StripPrefix=2
-        - id: cart_service
-          uri: http://localhost:8090
-          predicates:
-            - Path=${app.api-prefix}/cart/**
+            - Path=${app.api-prefix}/vendor/**
           filters:
             - StripPrefix=2
         - id: order_service
@@ -84,15 +75,39 @@ spring:
             - Path=${app.api-prefix}/order/**
           filters:
             - StripPrefix=2
+        - id: search_service
+          uri: http://localhost:8088
+          predicates:
+            - Path=${app.api-prefix}/search/**
+          filters:
+            - StripPrefix=2
+        - id: product_service
+          uri: http://localhost:8089
+          predicates:
+            - Path=${app.api-prefix}/product/**
+          filters:
+          - StripPrefix=2
+        - id: cart_service
+          uri: http://localhost:8090
+          predicates:
+            - Path=${app.api-prefix}/cart/**
+          filters:
+            - StripPrefix=2
         - id: review_service
           uri: http://localhost:8091
           predicates:
             - Path=${app.api-prefix}/review/**
           filters:
             - StripPrefix=2
-        - id: vendor_service
-          uri: http://localhost:8086
+        - id: payment_service
+          uri: http://localhost:8092
           predicates:
-            - Path=${app.api-prefix}/vendor/**
+            - Path=${app.api-prefix}/payment/**
+          filters:
+            - StripPrefix=2
+        - id: promotion_service
+          uri: http://localhost:8099
+          predicates:
+            - Path=${app.api-prefix}/promotion/**
           filters:
             - StripPrefix=2

@@ -20,6 +20,8 @@ public class OrderPreviewGroupResponse {
     String shopName;
     BigDecimal totalAmount;
     BigDecimal totalDiscount;
+    BigDecimal itemDiscountAmount;
+    BigDecimal orderLevelDiscountAmount;
     BigDecimal totalPrice;
     List<OrderPreviewItemResponse> items;
 }

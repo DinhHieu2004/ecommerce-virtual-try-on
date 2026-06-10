@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   activatePromotion,
   deactivatePromotion,
@@ -28,6 +29,7 @@ function describeDiscount(promotion: Promotion) {
 }
 
 export const PromotionsTab = ({ shopId }: Props) => {
+  const { t } = useTranslation();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export const PromotionsTab = ({ shopId }: Props) => {
         result.filter((promotion) => promotion.items.every((item) => ownVariantIds.has(item.variantId))),
       );
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach khuyen mai.");
+      setError(loadError instanceof Error ? loadError.message : t("marketing.promotions.loadError"));
     } finally {
       setLoading(false);
     }
@@ -61,7 +63,7 @@ export const PromotionsTab = ({ shopId }: Props) => {
   }, [shopId]);
 
   const handleDelete = async (promotionId: string) => {
-    if (!window.confirm("Ban co chac muon xoa chuong trinh nay?")) {
+    if (!window.confirm(t("marketing.promotions.deleteConfirm"))) {
       return;
     }
 
@@ -69,7 +71,7 @@ export const PromotionsTab = ({ shopId }: Props) => {
       await deletePromotion(promotionId);
       setPromotions((current) => current.filter((promotion) => promotion.id !== promotionId));
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the xoa chuong trinh.");
+      setError(actionError instanceof Error ? actionError.message : t("marketing.promotions.deleteError"));
     }
   };
 
@@ -82,7 +84,7 @@ export const PromotionsTab = ({ shopId }: Props) => {
       }
       await fetchPromotions();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the cap nhat trang thai.");
+      setError(actionError instanceof Error ? actionError.message : t("marketing.promotions.updateError"));
     }
   };
 
@@ -90,8 +92,8 @@ export const PromotionsTab = ({ shopId }: Props) => {
     <section className="marketing-section">
       <div className="marketing-toolbar">
         <div>
-          <h2>Khuyen mai cua shop</h2>
-          <p>Tao va quan ly discount cho cac bien the san pham trong shop.</p>
+          <h2>{t("marketing.promotions.section")}</h2>
+          <p>{t("marketing.promotions.sectionDesc")}</p>
         </div>
         <button
           className="btn-primary"
@@ -101,26 +103,26 @@ export const PromotionsTab = ({ shopId }: Props) => {
           }}
           type="button"
         >
-          + Tao khuyen mai
+          {t("marketing.promotions.create")}
         </button>
       </div>
 
       <div className="marketing-summary-grid">
         <article className="summary-card">
-          <span>Tong chuong trinh</span>
+          <span>{t("marketing.promotions.total")}</span>
           <strong>{promotions.length}</strong>
         </article>
         <article className="summary-card">
-          <span>Dang hoat dong</span>
+          <span>{t("marketing.promotions.active")}</span>
           <strong>{promotions.filter((item) => item.status === "ACTIVE").length}</strong>
         </article>
         <article className="summary-card">
-          <span>Da len lich</span>
+          <span>{t("marketing.promotions.scheduled")}</span>
           <strong>{promotions.filter((item) => item.status === "SCHEDULED").length}</strong>
         </article>
       </div>
 
-      {loading ? <div className="marketing-state">Dang tai danh sach khuyen mai...</div> : null}
+      {loading ? <div className="marketing-state">{t("marketing.promotions.loading")}</div> : null}
       {error ? <div className="marketing-state marketing-state-error">{error}</div> : null}
 
       {!loading && !error ? (
@@ -129,12 +131,12 @@ export const PromotionsTab = ({ shopId }: Props) => {
             <table className="marketing-table">
               <thead>
                 <tr>
-                  <th>Chuong trinh</th>
-                  <th>Muc giam</th>
-                  <th>San pham</th>
-                  <th>Thoi gian</th>
-                  <th>Trang thai</th>
-                  <th>Thao tac</th>
+                  <th>{t("marketing.promotions.table.name")}</th>
+                  <th>{t("marketing.promotions.table.discount")}</th>
+                  <th>{t("marketing.promotions.table.products")}</th>
+                  <th>{t("marketing.promotions.table.time")}</th>
+                  <th>{t("marketing.promotions.table.status")}</th>
+                  <th>{t("marketing.promotions.table.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,10 +144,10 @@ export const PromotionsTab = ({ shopId }: Props) => {
                   <tr key={promotion.id}>
                     <td>
                       <strong>{promotion.name}</strong>
-                      <span>{promotion.description || `${promotion.items.length} bien the duoc ap dung`}</span>
+                      <span>{promotion.description || t("marketing.promotions.table.variants", { count: promotion.items.length })}</span>
                     </td>
                     <td>{describeDiscount(promotion)}</td>
-                    <td>{promotion.items.length} bien the</td>
+                    <td>{t("marketing.promotions.table.variants.applied", { count: promotion.items.length })}</td>
                     <td>
                       <span>{formatDate(promotion.startTime)}</span>
                       <span>{formatDate(promotion.endTime)}</span>
@@ -165,13 +167,13 @@ export const PromotionsTab = ({ shopId }: Props) => {
                           }}
                           type="button"
                         >
-                          Sua
+                          {t("marketing.promotions.edit")}
                         </button>
                         <button className="btn-link" onClick={() => void handleToggle(promotion)} type="button">
-                          {promotion.status === "ACTIVE" ? "Tat" : "Bat"}
+                          {t("marketing.promotions.toggle", { status: promotion.status })}
                         </button>
                         <button className="btn-link danger" onClick={() => void handleDelete(promotion.id)} type="button">
-                          Xoa
+                          {t("marketing.promotions.delete")}
                         </button>
                       </div>
                     </td>
@@ -182,8 +184,8 @@ export const PromotionsTab = ({ shopId }: Props) => {
           </div>
         ) : (
           <div className="marketing-empty">
-            <h3>Chua co chuong trinh khuyen mai nao</h3>
-            <p>Bat dau bang cach tao discount moi cho cac bien the trong shop.</p>
+            <h3>{t("marketing.promotions.empty")}</h3>
+            <p>{t("marketing.promotions.emptyDesc")}</p>
           </div>
         )
       ) : null}

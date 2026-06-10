@@ -1,0 +1,153 @@
+.returns-page {
+  display: grid;
+  gap: 18px;
+}
+
+.returns-list {
+  display: grid;
+  gap: 16px;
+}
+
+.returns-empty,
+.return-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.returns-empty {
+  padding: 18px;
+  color: var(--text-muted);
+}
+
+.return-card {
+  padding: 18px;
+}
+
+.return-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.return-card-top strong,
+.return-grid strong {
+  color: var(--text);
+}
+
+.return-card-top p,
+.return-grid p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.return-status {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+}
+
+.status-pending,
+.status-auto_rejected {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.status-approved,
+.status-returning {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.status-refunded,
+.status-completed {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.status-rejected {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.return-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+}
+
+.return-evidence {
+  display: grid;
+  gap: 10px;
+}
+
+.return-evidence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.return-evidence-list a,
+.return-evidence-list span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--text-muted);
+}
+
+.return-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.return-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.return-timeline-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.return-timeline-item span {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.return-timeline-item strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .return-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .return-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .return-timeline {
+    grid-template-columns: 1fr;
+  }
+}

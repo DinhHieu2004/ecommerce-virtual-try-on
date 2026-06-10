@@ -1,28 +1,38 @@
+import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ChatDock } from "../features/chat";
 import { useSellerPortal } from "../context/SellerPortalContext";
 import "./DashboardLayout.css";
 
 export const DashboardLayout = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { shop, logout } = useSellerPortal();
 
+  const handleLanguageChange = (lang: string) => {
+    void i18n.changeLanguage(lang);
+  };
+
   const menuItems = [
-    { label: "Tong quan", path: "/dashboard" },
-    { label: "Quan ly don hang", path: "/orders" },
-    { label: "Quan ly san pham", path: "/products" },
+    { label: t("layout.menu.overview"), path: "/dashboard" },
+    { label: t("layout.menu.orders"), path: "/orders" },
+    { label: "Hoàn tiền", path: "/returns" },
+    { label: t("layout.menu.products"), path: "/products" },
     {
-      label: "Kenh marketing",
+      label: t("layout.menu.marketing"),
       path: "/marketing",
       children: [
-        { label: "Khuyến mãi", path: "/marketing/promotions" },
-        { label: "Flash Sale", path: "/marketing/flash-sales" },
+        { label: t("layout.menu.promotions"), path: "/marketing/promotions" },
+        { label: t("layout.menu.flashSales"), path: "/marketing/flash-sales" },
       ],
     },
-    { label: "Quan ly shop", path: "/shop" },
+    { label: t("layout.menu.shop"), path: "/shop" },
   ];
 
   const shopInitial = shop?.name?.charAt(0).toUpperCase() || "S";
+  const shopAvatar = shop?.avatar;
+  const fallbackName = shop?.name || t("layout.defaultSeller");
 
   return (
     <div className="dashboard-container">
@@ -32,18 +42,37 @@ export const DashboardLayout = () => {
             <h1 className="logo" onClick={() => navigate("/dashboard")}>
               ShopX
             </h1>
-            <span className="logo-subtitle">Seller Center</span>
+            <span className="logo-subtitle">{t("layout.logoSubtitle")}</span>
           </div>
 
           <div className="header-right">
             <div className="header-shop-chip">
-              <span className="chip-label">Shop hien tai</span>
-              <strong>{shop?.name || "Seller"}</strong>
+              <span className="chip-label">{t("layout.currentShop")}</span>
+              <strong>{fallbackName}</strong>
+            </div>
+
+            <div className="language-switcher">
+              <button
+                className={`lang-btn ${i18n.language === "en" ? "active" : ""}`}
+                onClick={() => handleLanguageChange("en")}
+                title={t("switchLanguage")}
+              >
+                EN
+              </button>
+              <button
+                className={`lang-btn ${i18n.language === "vi" ? "active" : ""}`}
+                onClick={() => handleLanguageChange("vi")}
+                title={t("switchLanguage")}
+              >
+                VI
+              </button>
             </div>
 
             <button className="profile-btn" onClick={logout}>
-              <span className="profile-avatar">{shopInitial}</span>
-              <span className="logout-label">Dang xuat</span>
+              <span className="profile-avatar">
+                {shopAvatar ? <img src={shopAvatar} alt={fallbackName} /> : shopInitial}
+              </span>
+              <span className="logout-label">{t("logout")}</span>
             </button>
           </div>
         </div>
@@ -63,13 +92,13 @@ export const DashboardLayout = () => {
 
                 {item.children && (
                   <div className="submenu">
-                    {item.children.map((c) => (
+                    {item.children.map((child) => (
                       <button
-                        key={c.path}
-                        className={`menu-item submenu-item ${location.pathname === c.path ? "active" : ""}`}
-                        onClick={() => navigate(c.path)}
+                        key={child.path}
+                        className={`menu-item submenu-item ${location.pathname === child.path ? "active" : ""}`}
+                        onClick={() => navigate(child.path)}
                       >
-                        <span className="menu-label">{c.label}</span>
+                        <span className="menu-label">{child.label}</span>
                       </button>
                     ))}
                   </div>
@@ -80,7 +109,9 @@ export const DashboardLayout = () => {
 
           <div className="sidebar-footer">
             <div className="shop-card">
-              <div className="shop-avatar-large">{shopInitial}</div>
+              <div className="shop-avatar-large">
+                {shopAvatar ? <img src={shopAvatar} alt={fallbackName} /> : shopInitial}
+              </div>
               <div className="shop-info">
                 <p className="shop-name">{shop?.name}</p>
                 <p className="shop-status">{shop?.status}</p>
@@ -93,6 +124,8 @@ export const DashboardLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      <ChatDock />
     </div>
   );
 };

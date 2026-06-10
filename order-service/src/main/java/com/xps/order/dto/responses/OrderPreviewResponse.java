@@ -18,6 +18,8 @@ import lombok.experimental.FieldDefaults;
 public class OrderPreviewResponse {
     BigDecimal totalAmount;
     BigDecimal totalDiscount;
+    BigDecimal itemDiscountAmount;
+    BigDecimal orderLevelDiscountAmount;
     BigDecimal totalPrice;
     List<OrderPreviewGroupResponse> groups;
 }

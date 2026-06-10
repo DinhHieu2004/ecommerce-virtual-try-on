@@ -1,5 +1,7 @@
 package com.xps.product.dto.request;
 
+import jakarta.validation.constraints.NotNull;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -9,6 +11,8 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class CategoryRequest {
-    String name;
-    String description;
+
+    @NotNull
+    String categoryName;
+    String tryOnType;
 }

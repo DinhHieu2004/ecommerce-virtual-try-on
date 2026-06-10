@@ -12,21 +12,28 @@ export default function Button({
   children,
   ...props
 }: ButtonProps) {
-  const baseStyles = 'font-semibold rounded transition-all';
+  const baseStyles = 'font-semibold transition-all';
   const variants = {
-    primary: 'bg-red-500 text-white hover:bg-red-600',
-    secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300',
-    danger: 'bg-red-600 text-white hover:bg-red-700',
+    primary: 'text-white hover:opacity-95',
+    secondary: 'text-slate-800 hover:bg-slate-50',
+    danger: 'text-white hover:opacity-95',
   };
   const sizes = {
-    sm: 'px-3 py-1 text-sm',
-    md: 'px-4 py-2 text-base',
-    lg: 'px-6 py-3 text-lg',
+    sm: 'px-3 py-2 text-sm',
+    md: 'px-4 py-2.5 text-sm',
+    lg: 'px-6 py-3 text-base',
   };
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${baseStyles} rounded-xl border ${variants[variant]} ${sizes[size]} ${className}`}
+      style={
+        variant === 'primary'
+          ? { backgroundColor: 'var(--primary)', borderColor: 'var(--primary)' }
+          : variant === 'secondary'
+            ? { backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }
+            : { backgroundColor: 'var(--danger)', borderColor: 'var(--danger)' }
+      }
       {...props}
     >
       {children}

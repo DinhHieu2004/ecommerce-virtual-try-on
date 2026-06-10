@@ -2,12 +2,12 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background-color: #f9fafb;
+  background: var(--bg);
 }
 
 .profile-header {
-  background-color: white;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   padding: 16px;
   display: flex;
   align-items: center;
@@ -19,10 +19,10 @@
 
 .profile-header h1 {
   flex: 1;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
   margin: 0;
-  color: #000;
+  color: var(--text);
 }
 
 .back-button {
@@ -32,18 +32,18 @@
   padding: 8px;
   display: flex;
   align-items: center;
-  color: #000;
-  transition: color 0.2s;
+  color: var(--text);
+  transition: color 0.15s ease;
 }
 
 .back-button:hover {
-  color: #667eea;
+  color: var(--accent);
 }
 
 .profile-container {
   flex: 1;
   padding: 16px;
-  max-width: 600px;
+  max-width: 640px;
   margin: 0 auto;
   width: 100%;
 }
@@ -51,7 +51,7 @@
 .profile-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border);
   margin-bottom: 24px;
 }
 
@@ -61,20 +61,20 @@
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: #666;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
   border-bottom: 2px solid transparent;
-  transition: all 0.2s;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .tab:hover {
-  color: #000;
+  color: var(--text);
 }
 
 .tab.active {
-  color: #667eea;
-  border-bottom-color: #667eea;
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 .profile-section {
@@ -82,10 +82,25 @@
 }
 
 .profile-card {
-  background: white;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.profile-empty-state p {
+  margin: 0;
+}
+
+.profile-empty-state__error {
+  color: var(--danger);
 }
 
 .profile-info {
@@ -101,36 +116,30 @@
 }
 
 .info-item label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
 }
 
 .info-item p {
-  font-size: 14px;
-  color: #000;
+  font-size: 0.92rem;
+  color: var(--text);
   margin: 0;
   word-break: break-word;
 }
 
 .edit-button {
   width: 100%;
+  min-height: 44px;
   padding: 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.edit-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+  background: var(--primary);
+  color: #fff;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 700;
 }
 
 .edit-form {
@@ -146,28 +155,33 @@
 }
 
 .form-group label {
-  font-size: 14px;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: #333;
+  color: var(--text);
 }
 
 .form-group input {
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
   font-family: inherit;
-  transition: border-color 0.2s;
+  background: var(--surface);
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.profile-input-disabled {
+  opacity: 0.6;
 }
 
 .form-group small {
-  font-size: 12px;
-  color: #666;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .button-group {
@@ -178,19 +192,17 @@
 }
 
 .submit-btn {
-  padding: 10px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s;
+  padding: 10px 12px;
+  background: var(--primary);
+  color: #fff;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 700;
 }
 
 .submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .submit-btn:disabled {
@@ -199,62 +211,59 @@
 }
 
 .cancel-btn {
-  padding: 10px;
-  background: #f3f4f6;
-  color: #000;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 700;
 }
 
 .cancel-btn:hover {
-  background: #e5e7eb;
+  background: #f3f4f6;
 }
 
 .error-message {
-  background-color: #fee;
-  color: #c33;
+  background-color: #fef2f2;
+  color: var(--danger);
   padding: 12px;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
   margin-bottom: 20px;
-  border: 1px solid #fcc;
+  border: 1px solid #fecaca;
 }
 
 .success-message {
   background-color: #ecfdf5;
   color: #047857;
   padding: 12px;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
   margin-bottom: 16px;
   border: 1px solid #a7f3d0;
 }
 
 .profile-footer {
   padding: 24px 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border);
   margin-top: 24px;
 }
 
 .logout-btn {
   width: 100%;
+  min-height: 44px;
   padding: 12px;
-  background: #ff6b6b;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.2s;
+  background: #fff;
+  color: var(--danger);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 700;
 }
 
 .logout-btn:hover {
-  opacity: 0.9;
+  background: #fef2f2;
 }
 
 @media (max-width: 480px) {
@@ -275,11 +284,11 @@
   }
 
   .profile-header h1 {
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   .tab {
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 0.85rem;
   }
 }

@@ -1,0 +1,29 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: search-service
+  elasticsearch:
+    uris: http://localhost:9200
+  kafka:
+    bootstrap-servers: localhost:9094
+    consumer:
+      group-id: search-service-group
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
+
+app:
+  kafka:
+    topic:
+      product-created: product-created-topic
+      product-updated: product-updated-topic
+      product-deleted: product-deleted-topic
+  services:
+    product:
+      url: http://localhost:8089/product
+    vendor:
+      url: http://localhost:8086/vendor

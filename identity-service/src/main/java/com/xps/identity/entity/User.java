@@ -1,10 +1,11 @@
 package com.xps.identity.entity;
 
+import java.util.Set;
+
 import jakarta.persistence.*;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Set;
 
 @Getter
 @Setter
@@ -13,7 +14,7 @@ import java.util.Set;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
-@Table(name ="users")
+@Table(name = "users")
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,11 +31,15 @@ public class User {
     @Column(name = "email_verified", nullable = false)
     boolean emailVerified;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    UserStatus status = UserStatus.ACTIVE;
+
     @ManyToMany
     @JoinTable(
             name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "role_name", referencedColumnName = "name")
-    )
+            inverseJoinColumns = @JoinColumn(name = "role_name", referencedColumnName = "name"))
     Set<Role> roles;
 }

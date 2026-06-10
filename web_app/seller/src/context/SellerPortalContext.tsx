@@ -14,8 +14,14 @@ import {
   saveAuthData,
   type LoginRequest,
 } from "../features/auth/api";
-import { createShop as createShopRequest, getMyShop } from "../features/shop/api";
-import type { CreateShopRequest, Shop } from "../features/shop/types";
+import {
+  createShop as createShopRequest,
+  deleteShop as deleteShopRequest,
+  getMyShop,
+  updateShop as updateShopRequest,
+  updateShopAvatar as updateShopAvatarRequest,
+} from "../features/shop/api";
+import type { CreateShopRequest, Shop, UpdateShopRequest } from "../features/shop/types";
 
 type SellerPortalContextValue = {
   isAuthenticated: boolean;
@@ -27,6 +33,9 @@ type SellerPortalContextValue = {
   logout: () => void;
   refreshShop: () => Promise<void>;
   createShop: (request: CreateShopRequest) => Promise<Shop>;
+  updateShop: (request: UpdateShopRequest) => Promise<Shop>;
+  updateShopAvatar: (file: File) => Promise<Shop>;
+  deleteShop: () => Promise<void>;
 };
 
 const SellerPortalContext = createContext<SellerPortalContextValue | undefined>(undefined);
@@ -96,6 +105,23 @@ export function SellerPortalProvider({ children }: PropsWithChildren) {
     return createdShop;
   }, []);
 
+  const updateShop = useCallback(async (request: UpdateShopRequest) => {
+    const updatedShop = await updateShopRequest(request);
+    setShop(updatedShop);
+    return updatedShop;
+  }, []);
+
+  const updateShopAvatar = useCallback(async (file: File) => {
+    const updatedShop = await updateShopAvatarRequest(file);
+    setShop(updatedShop);
+    return updatedShop;
+  }, []);
+
+  const deleteShop = useCallback(async () => {
+    await deleteShopRequest();
+    setShop(null);
+  }, []);
+
   const value = useMemo(
     () => ({
       isAuthenticated: !!token,
@@ -107,8 +133,23 @@ export function SellerPortalProvider({ children }: PropsWithChildren) {
       logout,
       refreshShop,
       createShop,
+      updateShop,
+      updateShopAvatar,
+      deleteShop,
     }),
-    [bootstrapError, createShop, isBootstrapping, login, logout, refreshShop, shop, token],
+    [
+      bootstrapError,
+      createShop,
+      deleteShop,
+      isBootstrapping,
+      login,
+      logout,
+      refreshShop,
+      shop,
+      token,
+      updateShop,
+      updateShopAvatar,
+    ],
   );
 
   return <SellerPortalContext.Provider value={value}>{children}</SellerPortalContext.Provider>;

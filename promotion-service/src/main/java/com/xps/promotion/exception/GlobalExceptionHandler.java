@@ -56,7 +56,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse> handlingValidation(MethodArgumentNotValidException exception) {
-        String enumKey = exception.getFieldError().getDefaultMessage();
+        var fieldError = exception.getFieldError();
+        String enumKey = fieldError != null ? fieldError.getDefaultMessage() : ErrorCode.INVALID_KEY.name();
+        String fieldName = fieldError != null ? fieldError.getField() : "unknown";
 
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
         Map<String, Object> attributes = null;
@@ -68,10 +70,10 @@ public class GlobalExceptionHandler {
 
             attributes = constraintViolation.getConstraintDescriptor().getAttributes();
 
-            log.info(attributes.toString());
+            log.info("Validation failed on field={} attributes={}", fieldName, attributes);
 
         } catch (IllegalArgumentException e) {
-
+            log.info("Validation failed on field={} message={}", fieldName, enumKey);
         }
 
         ApiResponse apiResponse = new ApiResponse();

@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 import com.xps.product.entity.Category;
 
 @Repository
-public interface CategoryRepository extends JpaRepository<Category, String> {}
+public interface CategoryRepository extends JpaRepository<Category, String> {
+    boolean existsByCategoryNameIgnoreCase(String categoryName);
+}

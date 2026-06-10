@@ -1,10 +1,11 @@
 package com.xps.identity.mapper;
 
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
 import com.xps.identity.dto.request.RoleRequest;
 import com.xps.identity.dto.response.RoleResponse;
 import com.xps.identity.entity.Role;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface RoleMapper {

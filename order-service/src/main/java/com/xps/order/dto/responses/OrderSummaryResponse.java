@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+import com.xps.order.entity.PaymentMethod;
+import com.xps.order.entity.PaymentStatus;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -15,7 +18,16 @@ import lombok.experimental.FieldDefaults;
 public class OrderSummaryResponse {
     String orderId;
     String status;
+    String paymentId;
+    String paymentUrl;
+    PaymentMethod paymentMethod;
+    PaymentStatus paymentStatus;
+    Instant paymentCompletedAt;
+    String paymentTransactionId;
     Instant createdAt;
+    Instant completedAt;
+    Instant refundedAt;
+    boolean refundCompleted;
     List<OrderItemSummaryResponse> items;
     BigDecimal totalAmount;
     BigDecimal totalPrice;

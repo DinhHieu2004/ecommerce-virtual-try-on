@@ -10,8 +10,6 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.product.kafka.dto.OrderEvent;
-import com.xps.product.kafka.dto.ProductPriceEvent;
 import com.xps.product.dto.request.OptionIdsRequest;
 import com.xps.product.dto.request.ProductVariantRequest;
 import com.xps.product.dto.request.PromotionPricingRequest;
@@ -24,6 +22,8 @@ import com.xps.product.entity.ProductVariant;
 import com.xps.product.entity.VariantOption;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
+import com.xps.product.kafka.dto.OrderEvent;
+import com.xps.product.kafka.dto.ProductPriceEvent;
 import com.xps.product.kafka.producer.ProductPriceProducer;
 import com.xps.product.mapper.ProductVariantMapper;
 import com.xps.product.mapper.VariantOptionMapper;
@@ -125,8 +125,6 @@ public class ProductVariantService {
                         variant.setVariantImage(imageUrl);
                     }
 
-                    // ensure each VariantOptionRequest has productId set so ClassificationService can resolve option by
-                    // product
                     List<VariantOptionRequest> optionRequests = request.getOptions();
                     List<VariantOptionRequest> enrichedOptions = optionRequests == null
                             ? null
@@ -168,23 +166,50 @@ public class ProductVariantService {
 
     @Transactional
     public boolean decreaseStockForOrder(List<OrderEvent.Item> items) {
+        try {
+            reserveStock(items);
+            return true;
+        } catch (AppException exception) {
+            return false;
+        }
+    }
+
+    @Transactional
+    public void reserveStock(List<OrderEvent.Item> items) {
         for (OrderEvent.Item item : items) {
-            // 1. Tìm variant và Lock nó lại để không ai sửa được lúc này
             ProductVariant variant = variantRepository
                     .findByIdWithLock(item.variantId())
-                    .orElseThrow(() -> new RuntimeException("Variant not found: " + item.variantId()));
+                    .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
 
-            // 2. Kiểm tra tồn kho
-            if (variant.getStockQuantity() < item.quantity()) {
-                // Nếu một món hết hàng, ném lỗi để @Transactional rollback toàn bộ
-                log.warn("Out of stock for variant: {}", item.variantId());
-                return false;
+            Integer currentStock = variant.getStockQuantity();
+            Integer requestQuantity = item.quantity();
+            log.info("Reserve stock check variantId={}, currentStock={}, requestQuantity={}",
+                    item.variantId(),
+                    currentStock,
+                    requestQuantity);
+
+            if (currentStock == null || requestQuantity == null || currentStock < requestQuantity) {
+                log.warn("Out of stock for variant: {}, currentStock={}, requestQuantity={}",
+                        item.variantId(),
+                        currentStock,
+                        requestQuantity);
+                throw new AppException(ErrorCode.STOCK_NOT_ENOUGH);
             }
 
-            // 3. Trừ kho
-            variant.setStockQuantity(variant.getStockQuantity() - item.quantity());
+            variant.setStockQuantity(currentStock - requestQuantity);
             variantRepository.save(variant);
         }
-        return true;
+    }
+
+    @Transactional
+    public void releaseStock(List<OrderEvent.Item> items) {
+        for (OrderEvent.Item item : items) {
+            ProductVariant variant = variantRepository
+                    .findByIdWithLock(item.variantId())
+                    .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+
+            variant.setStockQuantity(variant.getStockQuantity() + item.quantity());
+            variantRepository.save(variant);
+        }
     }
 }

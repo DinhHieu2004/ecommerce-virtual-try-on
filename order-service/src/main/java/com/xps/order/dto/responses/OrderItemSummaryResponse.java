@@ -11,6 +11,7 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class OrderItemSummaryResponse {
+    String orderItemId;
     String productId;
     String productName;
     String productImage;

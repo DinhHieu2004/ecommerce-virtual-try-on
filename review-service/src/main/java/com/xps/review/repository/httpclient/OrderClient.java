@@ -14,4 +14,8 @@ public interface OrderClient {
     @GetMapping("${app.services.order.purchase-check-path:/internal/orders/purchases/check}")
     ApiResponse<PurchaseCheckResponse> hasPurchased(
             @RequestParam String userId, @RequestParam String productId);
+
+    @GetMapping("${app.services.order.purchase-item-check-path:/internal/orders/purchases/check-item}")
+    ApiResponse<PurchaseCheckResponse> hasPurchasedItem(
+            @RequestParam String userId, @RequestParam String orderItemId);
 }

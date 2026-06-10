@@ -35,33 +35,26 @@ public class ChatMessageService {
     ChatMessageMapper chatMessageMapper;
 
     public List<ChatMessageResponse> getMessages(String conversationId) {
-        // Validate conversationId
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
-        conversationRepository
-                .findById(conversationId)
-                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND))
-                .getParticipants()
-                .stream()
-                .filter(participantInfo -> userId.equals(participantInfo.getUserId()))
-                .findAny()
-                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+        return getMessages(userId, conversationId);
+    }
 
+    public List<ChatMessageResponse> getMessages(String userId, String conversationId) {
+        validateConversationAccess(userId, conversationId);
         var messages = chatMessageRepository.findAllByConversationIdOrderByCreatedDateDesc(conversationId);
 
-        return messages.stream().map(this::toChatMessageResponse).toList();
+        return messages.stream()
+                .map(message -> toChatMessageResponse(message, userId))
+                .toList();
     }
 
     public ChatMessageResponse create(ChatMessageRequest request) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
-        // Validate conversationId
-        conversationRepository
-                .findById(request.getConversationId())
-                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND))
-                .getParticipants()
-                .stream()
-                .filter(participantInfo -> userId.equals(participantInfo.getUserId()))
-                .findAny()
-                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+        return create(userId, request);
+    }
+
+    public ChatMessageResponse create(String userId, ChatMessageRequest request) {
+        validateConversationAccess(userId, request.getConversationId());
 
         // Get UserInfo from ProfileService
         var userResponse = profileClient.getProfile(userId);
@@ -84,12 +77,33 @@ public class ChatMessageService {
         // Create chat message
         chatMessage = chatMessageRepository.save(chatMessage);
 
+        var conversation = conversationRepository
+                .findById(request.getConversationId())
+                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+        conversation.setModifiedDate(Instant.now());
+        conversationRepository.save(conversation);
+
         // convert to Response
-        return toChatMessageResponse(chatMessage);
+        return toChatMessageResponse(chatMessage, userId);
+    }
+
+    private void validateConversationAccess(String userId, String conversationId) {
+        conversationRepository
+                .findById(conversationId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND))
+                .getParticipants()
+                .stream()
+                .filter(participantInfo -> userId.equals(participantInfo.getUserId()))
+                .findAny()
+                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
     }
 
     private ChatMessageResponse toChatMessageResponse(ChatMessage chatMessage) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return toChatMessageResponse(chatMessage, userId);
+    }
+
+    private ChatMessageResponse toChatMessageResponse(ChatMessage chatMessage, String userId) {
         var chatMessageResponse = chatMessageMapper.toChatMessageResponse(chatMessage);
 
         chatMessageResponse.setMe(userId.equals(chatMessage.getSender().getUserId()));

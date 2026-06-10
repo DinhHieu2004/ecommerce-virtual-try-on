@@ -5,8 +5,8 @@ import java.time.Instant;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import com.xps.order.kafka.dto.ProductPriceEvent;
 import com.xps.order.entity.ProductPriceMirror;
+import com.xps.order.kafka.dto.ProductPriceEvent;
 import com.xps.order.repositories.ProductPriceMirrorRepository;
 
 import lombok.RequiredArgsConstructor;

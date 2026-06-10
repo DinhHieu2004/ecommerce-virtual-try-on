@@ -53,7 +53,9 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 			""")
     int decreaseStock(@Param("variantId") String variantId, @Param("quantity") int quantity);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT v FROM ProductVariant v WHERE v.id = :id")
-    Optional<ProductVariant> findByIdWithLock(String id);
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariant v WHERE v.variantId = :id")
+    Optional<ProductVariant> findByIdWithLock(@Param("id") String id);
+
+    void deleteByProduct_ProductId(String productId);
 }

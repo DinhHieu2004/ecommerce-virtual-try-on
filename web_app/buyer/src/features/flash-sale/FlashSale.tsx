@@ -4,6 +4,7 @@ import { Card } from "../../shared/ui/Card";
 import { Button } from "../../shared/ui/Button";
 import { fetchProducts } from "./api/productApi";
 import type { Product } from "./types";
+import "./FlashSale.css";
 
 const formatPrice = (price: number) =>
     new Intl.NumberFormat("vi-VN", {
@@ -37,33 +38,14 @@ export const FlashSale = () => {
 
     if (loading) {
         return (
-            <section
-                style={{
-                    maxWidth: "1280px",
-                    margin: "0 auto",
-                    padding: "24px 16px",
-                    borderBottom: "1px solid #e5e7eb",
-                }}
-            >
-                <h2 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "16px" }}>Dang giam gia</h2>
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(4, 1fr)",
-                        gap: "12px",
-                    }}
-                >
+            <section className="flash-sale-section">
+                <h2 className="flash-sale-title">Đang giảm giá</h2>
+                <div className="flash-sale-grid">
                     {[1, 2, 3, 4].map((item) => (
-                        <Card key={item} style={{ overflow: "hidden" }}>
-                            <div style={{ height: "120px", backgroundColor: "#f3f4f6" }} />
-                            <div style={{ padding: "12px" }}>
-                                <div
-                                    style={{
-                                        height: "16px",
-                                        backgroundColor: "#f3f4f6",
-                                        borderRadius: "4px",
-                                    }}
-                                />
+                        <Card key={item} className="flash-sale-skeleton">
+                            <div className="flash-sale-skeleton-image" />
+                            <div className="flash-sale-skeleton-content">
+                                <div className="flash-sale-skeleton-text" />
                             </div>
                         </Card>
                     ))}
@@ -77,38 +59,15 @@ export const FlashSale = () => {
     }
 
     return (
-        <section
-            style={{
-                maxWidth: "1280px",
-                margin: "0 auto",
-                padding: "24px 16px",
-                borderBottom: "1px solid #e5e7eb",
-            }}
-        >
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    marginBottom: "16px",
-                }}
-            >
+        <section className="flash-sale-section">
+            <div className="flash-sale-header">
                 <div>
-                    <h2 style={{ fontSize: "14px", fontWeight: "700", margin: 0 }}>Dang giam gia</h2>
-                    <p style={{ fontSize: "12px", color: "#6b7280", margin: "4px 0 0" }}>
-                        Cac san pham dang co gia uu dai tren he thong
-                    </p>
+                    <h2 className="flash-sale-title">Đang giảm giá</h2>
+                    <p className="flash-sale-subtitle">Các sản phẩm đang có giá ưu đãi trên hệ thống</p>
                 </div>
             </div>
 
-            <div
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: "12px",
-                }}
-            >
+            <div className="flash-sale-grid">
                 {products.map((product) => (
                     <Card
                         key={product.productId}
@@ -147,7 +106,7 @@ export const FlashSale = () => {
                                 }}
                             >
                                 <span style={{ fontWeight: "700", color: "#dc2626" }}>
-                                    {product.priceFrom ? formatPrice(product.priceFrom) : "Lien he"}
+                                    {product.priceFrom ? formatPrice(product.priceFrom) : "Liên hệ"}
                                 </span>
                                 {product.originalPriceFrom &&
                                 product.priceFrom &&

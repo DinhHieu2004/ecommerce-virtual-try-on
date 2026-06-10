@@ -26,6 +26,8 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
     consumer:
       auto-offset-reset: earliest
+      properties:
+        spring.json.trusted.packages: "*"
 
   redis:
     host: localhost

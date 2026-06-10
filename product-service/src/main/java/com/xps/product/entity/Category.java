@@ -22,8 +22,11 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.UUID)
     String categoryId;
 
+    String urlImage;
+
     String categoryName;
     String categoryPath;
+    String tryOnType;
     Integer level;
 
     @ManyToOne

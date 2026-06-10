@@ -33,8 +33,10 @@ public class FileService {
 
         // Create file management info
         var fileMgmt = fileMgmtMapper.toFileMgmt(fileInfo);
-        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
-        fileMgmt.setOwnerId(userId);
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getName() != null) {
+            fileMgmt.setOwnerId(authentication.getName());
+        }
 
         fileMgmt = fileMgmtRepository.save(fileMgmt);
 
@@ -54,11 +56,11 @@ public class FileService {
     }
 
     public FileData download(String fileName) throws IOException {
-        var fileMgmt = fileMgmtRepository.findById(fileName).orElseThrow(
-                () -> new AppException(ErrorCode.FILE_NOT_FOUND));
+        var resource = fileRepository.read(fileName);
+        if (resource == null) {
+            throw new AppException(ErrorCode.FILE_NOT_FOUND);
+        }
 
-        var resource = fileRepository.read(fileMgmt);
-
-        return new FileData(fileMgmt.getContentType(), resource);
+        return new FileData(fileRepository.resolveContentType(fileName), resource);
     }
 }

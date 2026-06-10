@@ -3,6 +3,8 @@ export interface Product {
   productName: string;
   imageUrl: string;
   priceFrom: number | null;
+  ratingCount?: number | null;
+  ratingAverage?: number | null;
   originalPriceFrom?: number | null;
   onPromotion?: boolean | null;
   promotionType?: string | null;
@@ -27,6 +29,7 @@ export interface Category {
   categoryId: string;
   categoryName: string;
   categoryPath: string;
+  tryOnType?: string | null;
   level: number;
   parent: Category | null;
   children: Category[];
@@ -129,6 +132,8 @@ export interface ProductDetail {
   variants: Variant[];
   shipping: Shipping;
   shippingProviders: unknown | null;
+  ratingCount?: number | null;
+  ratingAverage?: number | null;
 }
 
 export interface CartItem {

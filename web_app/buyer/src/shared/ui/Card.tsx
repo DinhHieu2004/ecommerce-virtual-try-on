@@ -6,10 +6,11 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
     <div
         style={{
-            backgroundColor: '#fff',
-            border: '1px solid #e5e7eb',
-            borderRadius: '8px',
-            transition: 'all 0.2s',
+            backgroundColor: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: '16px',
+            boxShadow: 'var(--shadow-sm)',
+            transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
             ...style
         }}
         {...props}

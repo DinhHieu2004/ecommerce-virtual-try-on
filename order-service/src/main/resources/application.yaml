@@ -39,6 +39,12 @@ services:
     url: http://localhost:8084/file
   promotion:
     url: http://localhost:8099/promotion
+  product:
+    url: http://localhost:8089/product
+  payment:
+    url: http://localhost:8092/payment
+  vendor:
+    url: http://localhost:8086
 
 app:
   kafka:
@@ -47,7 +53,13 @@ app:
       stock-result: stock-result-topic
       product-price: product-price-topic
       promotion-sync: promotion-sync-topic
+      order-issue: order-issue-topic
+      order-delivered: order-delivered-topic
+      payment-completed: payment-completed-topic
+      payment-failed: payment-failed-topic
+      payment-refund-completed: payment-refund-completed-topic
     consumer:
       order-group: order-group
       price-sync-group: order-service-group
       promotion-sync-group: order-promotion-sync-group
+      workflow-group: order-workflow-group

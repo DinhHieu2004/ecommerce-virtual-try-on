@@ -1,19 +1,13 @@
 import httpClient from "../../../configurations/httpClient";
 import { API } from "../../../configurations/configuration";
-import type { ApiResponse, CreateShopRequest, Shop } from "../types";
+import type { ApiResponse, CreateShopRequest, Shop, UpdateShopRequest } from "../types";
 
 export async function getMyShop(): Promise<Shop | null> {
   try {
     const response = await httpClient.get<ApiResponse<Shop>>(API.VENDOR.MY_SHOP);
-    console.log("[getMyShop] Response:", response);
-    
-    if (!response.data.result) {
-      throw new Error(response.data.message || "Failed to load shop information.");
-    }
 
-    return response.data.result;
+    return response.data.result ?? null;
   } catch (error) {
-    console.error("[getMyShop] Error:", error);
     if (error instanceof Error) {
       throw error;
     }
@@ -23,10 +17,7 @@ export async function getMyShop(): Promise<Shop | null> {
 
 export async function createShop(requestBody: CreateShopRequest): Promise<Shop> {
   try {
-    const response = await httpClient.post<ApiResponse<Shop>>(
-      API.VENDOR.CREATE_SHOP,
-      requestBody
-    );
+    const response = await httpClient.post<ApiResponse<Shop>>(API.VENDOR.CREATE_SHOP, requestBody);
 
     if (!response.data.result) {
       throw new Error(response.data.message || "Failed to create shop.");
@@ -34,10 +25,40 @@ export async function createShop(requestBody: CreateShopRequest): Promise<Shop> 
 
     return response.data.result;
   } catch (error) {
-    console.error("[createShop] Error:", error);
     if (error instanceof Error) {
       throw error;
     }
     throw new Error("Failed to create shop.");
   }
+}
+
+export async function updateShop(requestBody: UpdateShopRequest): Promise<Shop> {
+  const response = await httpClient.put<ApiResponse<Shop>>(API.VENDOR.UPDATE_SHOP, requestBody);
+
+  if (!response.data.result) {
+    throw new Error(response.data.message || "Failed to update shop.");
+  }
+
+  return response.data.result;
+}
+
+export async function updateShopAvatar(file: File): Promise<Shop> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await httpClient.put<ApiResponse<Shop>>(API.VENDOR.UPDATE_AVATAR, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+
+  if (!response.data.result) {
+    throw new Error(response.data.message || "Failed to update shop avatar.");
+  }
+
+  return response.data.result;
+}
+
+export async function deleteShop(): Promise<void> {
+  await httpClient.delete<ApiResponse<void>>(API.VENDOR.DELETE_SHOP);
 }

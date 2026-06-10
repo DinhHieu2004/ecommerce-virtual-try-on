@@ -21,4 +21,6 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, Stri
     List<ProductImage> findFirstImages(List<String> productIds);
 
     List<ProductImage> findByProduct_ProductIdOrderByDisplayOrderAsc(String productId);
+
+    void deleteByProduct_ProductId(String productId);
 }

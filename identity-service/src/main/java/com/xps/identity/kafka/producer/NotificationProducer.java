@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 
 import com.xps.identity.kafka.dto.NotificationEvent;
 
-
 @Component
 public class NotificationProducer {
 

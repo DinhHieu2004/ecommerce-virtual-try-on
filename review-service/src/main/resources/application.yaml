@@ -15,6 +15,9 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  sql:
+    init:
+      mode: always
   kafka:
     bootstrap-servers: localhost:9094
     producer:
@@ -29,6 +32,9 @@ app:
     review-updated-topic: review-updated-topic
     review-deleted-topic: review-deleted-topic
   services:
+    profile:
+      url: http://localhost:8081/profile
     order:
       url: http://localhost:8087/order
       purchase-check-path: /internal/orders/purchases/check
+      purchase-item-check-path: /internal/orders/purchases/check-item

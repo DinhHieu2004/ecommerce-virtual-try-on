@@ -21,8 +21,8 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
 
   if (!token) {
     return (
-      <div style={{ textAlign: "center", padding: "20px" }}>
-        <p style={{ color: "#c33" }}>
+      <div className="auth-status-panel">
+        <p className="auth-status-message error">
           Token không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu reset mật khẩu lại.
         </p>
       </div>
@@ -54,11 +54,12 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
       ...prev,
       [name]: value,
     }));
+
     if (errors[name]) {
       setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
+        const next = { ...prev };
+        delete next[name];
+        return next;
       });
     }
   };
@@ -81,14 +82,12 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
         setTimeout(() => {
           onSuccess();
         }, 2000);
+      } else if (response.message) {
+        setErrors({ submit: response.message });
       } else {
-        if (response.message) {
-          setErrors({ submit: response.message });
-        } else {
-          setErrors({
-            submit: "Token không hợp lệ hoặc đã hết hạn",
-          });
-        }
+        setErrors({
+          submit: "Token không hợp lệ hoặc đã hết hạn",
+        });
       }
     } catch (error) {
       setErrors({
@@ -113,9 +112,7 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
           onChange={handleChange}
         />
         {errors.password && <span className="error-text">{errors.password}</span>}
-        <small style={{ color: "#666", marginTop: "4px" }}>
-          Mật khẩu phải có ít nhất 8 ký tự
-        </small>
+        <small className="auth-help-text">Mật khẩu phải có ít nhất 8 ký tự</small>
       </div>
 
       <div className="form-group">
@@ -128,15 +125,10 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
           value={formData.confirmPassword}
           onChange={handleChange}
         />
-        {errors.confirmPassword && (
-          <span className="error-text">{errors.confirmPassword}</span>
-        )}
+        {errors.confirmPassword && <span className="error-text">{errors.confirmPassword}</span>}
       </div>
 
-      {successMessage && (
-        <div className="success-message">{successMessage}</div>
-      )}
-
+      {successMessage && <div className="success-message">{successMessage}</div>}
       {errors.submit && <div className="error-message">{errors.submit}</div>}
 
       <button type="submit" className="submit-btn" disabled={loading}>

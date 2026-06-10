@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   activateFlashSale,
   deactivateFlashSale,
@@ -26,6 +27,7 @@ function formatCurrency(value: number) {
 }
 
 export const FlashSalesTab = ({ shopId }: Props) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<FlashSale[]>([]);
   const [variants, setVariants] = useState<ProductVariantOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export const FlashSalesTab = ({ shopId }: Props) => {
       setItems(flashSales.filter((item) => ownVariantIds.has(item.variantId)));
       setVariants(productVariants);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai flash sale.");
+      setError(loadError instanceof Error ? loadError.message : t("marketing.flashSales.error"));
     } finally {
       setLoading(false);
     }
@@ -64,7 +66,7 @@ export const FlashSalesTab = ({ shopId }: Props) => {
   }, [shopId]);
 
   const handleDelete = async (promotionId: string) => {
-    if (!window.confirm("Ban co chac muon xoa flash sale nay?")) {
+    if (!window.confirm(t("marketing.flashSales.deleteConfirm"))) {
       return;
     }
 
@@ -72,7 +74,7 @@ export const FlashSalesTab = ({ shopId }: Props) => {
       await deleteFlashSale(promotionId);
       setItems((current) => current.filter((item) => item.id !== promotionId));
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the xoa flash sale.");
+      setError(actionError instanceof Error ? actionError.message : t("marketing.flashSales.deleteError"));
     }
   };
 
@@ -85,7 +87,7 @@ export const FlashSalesTab = ({ shopId }: Props) => {
       }
       await fetchFlashSales();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the cap nhat flash sale.");
+      setError(actionError instanceof Error ? actionError.message : t("marketing.flashSales.updateError"));
     }
   };
 
@@ -93,8 +95,8 @@ export const FlashSalesTab = ({ shopId }: Props) => {
     <section className="marketing-section">
       <div className="marketing-toolbar">
         <div>
-          <h2>Flash sale cua shop</h2>
-          <p>Quan ly chuong trinh gia soc cho tung bien the san pham.</p>
+          <h2>{t("marketing.flashSales.section")}</h2>
+          <p>{t("marketing.flashSales.sectionDesc")}</p>
         </div>
         <button
           className="btn-primary"
@@ -104,26 +106,26 @@ export const FlashSalesTab = ({ shopId }: Props) => {
           }}
           type="button"
         >
-          + Tao flash sale
+          {t("marketing.flashSales.create")}
         </button>
       </div>
 
       <div className="marketing-summary-grid">
         <article className="summary-card">
-          <span>Tong flash sale</span>
+          <span>{t("marketing.flashSales.total")}</span>
           <strong>{items.length}</strong>
         </article>
         <article className="summary-card">
-          <span>Dang hoat dong</span>
+          <span>{t("marketing.flashSales.active")}</span>
           <strong>{items.filter((item) => item.status === "ACTIVE").length}</strong>
         </article>
         <article className="summary-card">
-          <span>Tong ton uu dai</span>
+          <span>{t("marketing.flashSales.totalDiscount")}</span>
           <strong>{items.reduce((sum, item) => sum + (item.stockLimit ?? 0), 0)}</strong>
         </article>
       </div>
 
-      {loading ? <div className="marketing-state">Dang tai flash sale...</div> : null}
+      {loading ? <div className="marketing-state">{t("marketing.flashSales.loading")}</div> : null}
       {error ? <div className="marketing-state marketing-state-error">{error}</div> : null}
 
       {!loading && !error ? (
@@ -132,12 +134,12 @@ export const FlashSalesTab = ({ shopId }: Props) => {
             <table className="marketing-table">
               <thead>
                 <tr>
-                  <th>San pham</th>
-                  <th>Gia</th>
-                  <th>Kho uu dai</th>
-                  <th>Thoi gian</th>
-                  <th>Trang thai</th>
-                  <th>Thao tac</th>
+                  <th>{t("marketing.flashSales.table.product")}</th>
+                  <th>{t("marketing.flashSales.table.price")}</th>
+                  <th>{t("marketing.flashSales.table.stock")}</th>
+                  <th>{t("marketing.flashSales.table.time")}</th>
+                  <th>{t("marketing.flashSales.table.status")}</th>
+                  <th>{t("marketing.flashSales.table.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -155,8 +157,8 @@ export const FlashSalesTab = ({ shopId }: Props) => {
                         <span className="sale-price">{formatCurrency(item.flashPrice)}</span>
                       </td>
                       <td>
-                        <span>Tong: {item.stockLimit}</span>
-                        <span>Con lai: {item.availableStock ?? item.stockLimit}</span>
+                        <span>{t("marketing.flashSales.table.stockTotal", { count: item.stockLimit })}</span>
+                        <span>{t("marketing.flashSales.table.stockRemaining", { count: item.availableStock ?? item.stockLimit })}</span>
                       </td>
                       <td>
                         <span>{formatDate(item.startTime)}</span>
@@ -175,13 +177,13 @@ export const FlashSalesTab = ({ shopId }: Props) => {
                             }}
                             type="button"
                           >
-                            Sua
+                            {t("marketing.flashSales.table.edit")}
                           </button>
                           <button className="btn-link" onClick={() => void handleToggle(item)} type="button">
-                            {item.status === "ACTIVE" ? "Tat" : "Bat"}
+                            {t("marketing.flashSales.table.toggle", { status: item.status })}
                           </button>
                           <button className="btn-link danger" onClick={() => void handleDelete(item.id)} type="button">
-                            Xoa
+                            {t("marketing.flashSales.table.delete")}
                           </button>
                         </div>
                       </td>
@@ -193,8 +195,8 @@ export const FlashSalesTab = ({ shopId }: Props) => {
           </div>
         ) : (
           <div className="marketing-empty">
-            <h3>Chua co flash sale nao</h3>
-            <p>Tao mot flash sale moi de day cac bien the uu tien len dau.</p>
+            <h3>{t("marketing.flashSales.empty")}</h3>
+            <p>{t("marketing.flashSales.emptyDesc")}</p>
           </div>
         )
       ) : null}

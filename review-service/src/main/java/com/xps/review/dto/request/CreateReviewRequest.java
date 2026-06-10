@@ -20,6 +20,9 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class CreateReviewRequest {
 
+    @NotBlank(message = "ORDER_ITEM_ID_REQUIRED")
+    String orderItemId;
+
     @NotBlank(message = "PRODUCT_ID_REQUIRED")
     String productId;
 

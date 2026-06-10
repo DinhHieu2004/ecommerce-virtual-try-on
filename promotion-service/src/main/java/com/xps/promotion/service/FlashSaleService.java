@@ -7,7 +7,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.dto.request.FlashSalePurchaseRequest;
 import com.xps.promotion.dto.response.FlashSalePurchaseResponse;
 import com.xps.promotion.entity.FlashSalePurchase;
@@ -17,6 +16,7 @@ import com.xps.promotion.entity.PromotionItem;
 import com.xps.promotion.entity.PromotionType;
 import com.xps.promotion.exception.AppException;
 import com.xps.promotion.exception.ErrorCode;
+import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.kafka.producer.FlashSalePurchaseProducer;
 import com.xps.promotion.redis.cache.FlashSaleRedisCacheService;
 import com.xps.promotion.repository.FlashSalePurchaseRepository;

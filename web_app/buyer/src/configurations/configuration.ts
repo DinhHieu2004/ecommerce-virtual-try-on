@@ -1,5 +1,6 @@
 export const CONFIG = {
   API_GATEWAY: "http://localhost:8888/api/v1",
+  CHAT_WS_URL: "ws://localhost:8085/chat/ws",
 };
 
 export const API = {
@@ -20,12 +21,28 @@ export const API = {
     USER_PROFILE: "/profile/users",
     MY_ADDRESS: "/profile/users/myAddress",
   },
+  FILE: {
+    UPLOAD: "/file/media/upload",
+  },
   CART: {
     BASE: "/cart",
     ITEMS: "/cart/items",
   },
   PRODUCT: {
     BASE: "/product/products",
+    BY_SHOP: (shopId: string) => `/product/products/shop/${shopId}`,
+  },
+  SEARCH: {
+    BASE: "/search",
+    PRODUCTS: "/search/products",
+    SHOPS: "/search/shops",
+  },
+  VENDOR: {
+    SHOP_DETAIL: (shopId: string) => `/vendor/shops/${shopId}`,
+  },
+  CHAT: {
+    CONVERSATIONS: "/chat/conversations",
+    MESSAGES: "/chat/messages",
   },
   ORDER: {
     CREATE: "/order/orders",
@@ -33,5 +50,21 @@ export const API = {
     MY_SUMMARY: "/order/orders/my-order",
     MY_SUMMARY_BY_STATUS: "/order/orders/my-order/status",
     DETAIL: "/order/orders/my-order/detail",
+    RETURN_REQUESTS: "/order/orders/returns",
+    COMPLAINTS: "/order/orders/complaints",
+  },
+  PAYMENT: {
+    BASE: "/payment",
+  },
+  REVIEW: {
+    BASE: "/review/reviews",
+    BY_PRODUCT: (productId: string) => `/review/reviews/products/${productId}`,
+    BY_ORDER_ITEM: (orderItemId: string) => `/review/reviews/order-items/${orderItemId}`,
+  },
+  NOTIFICATION: {
+    ACTIVE: "/notification/notifications/active",
+  },
+  BANNER: {
+    ACTIVE: "/notification/banners/active",
   },
 };

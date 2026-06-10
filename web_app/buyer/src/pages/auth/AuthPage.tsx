@@ -66,9 +66,9 @@ export const AuthPage = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="auth-page">
       <Header />
-      <div className="auth-container" style={{ flex: 1 }}>
+      <div className="auth-container">
         <div className="auth-card">
           <div className="auth-header">
             <h1>ShopX</h1>

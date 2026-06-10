@@ -65,6 +65,13 @@ public class ReviewController {
                 .build();
     }
 
+    @GetMapping("/order-items/{orderItemId}")
+    ApiResponse<ReviewResponse> getMyReviewByOrderItemId(@PathVariable String orderItemId) {
+        return ApiResponse.<ReviewResponse>builder()
+                .result(reviewService.getMyReviewByOrderItemId(orderItemId))
+                .build();
+    }
+
     @GetMapping("/products/{productId}")
     ApiResponse<List<ReviewResponse>> getProductReviews(@PathVariable String productId) {
         return ApiResponse.<List<ReviewResponse>>builder()

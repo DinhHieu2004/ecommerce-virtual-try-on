@@ -3,14 +3,17 @@ package com.xps.review.service;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.event.EventListener;
 
 import com.xps.review.dto.request.CreateReviewRequest;
 import com.xps.review.dto.request.UpdateReviewRequest;
+import com.xps.review.dto.response.PurchaseCheckResponse;
 import com.xps.review.dto.response.ReviewResponse;
 import com.xps.review.entity.Review;
 import com.xps.review.kafka.event.ReviewCreatedEvent;
@@ -33,24 +36,35 @@ public class ReviewService {
     ReviewRepository reviewRepository;
     ReviewMapper reviewMapper;
     OrderPurchaseVerifier orderPurchaseVerifier;
+    ReviewerDisplayService reviewerDisplayService;
     ApplicationEventPublisher applicationEventPublisher;
+
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void normalizeLegacyHiddenFlags() {
+        reviewRepository.normalizeHiddenFlags();
+    }
 
     @Transactional
     public ReviewResponse createReview(CreateReviewRequest request) {
         String userId = getCurrentUserId();
-        orderPurchaseVerifier.verifyPurchased(userId, request.getProductId());
+        var purchase = orderPurchaseVerifier.verifyPurchasedItem(userId, request.getOrderItemId());
 
-        var existingReview = reviewRepository.findByProductIdAndUserId(request.getProductId(), userId);
+        validatePurchaseMatch(request, purchase);
+
+        var existingReview = reviewRepository.findByOrderItemIdAndUserId(request.getOrderItemId(), userId);
         if (existingReview.isPresent()) {
             return handleExistingReviewForCreate(existingReview.get(), request);
         }
 
         Review review = Review.builder()
+                .orderItemId(request.getOrderItemId())
                 .productId(request.getProductId())
                 .shopId(request.getShopId())
                 .userId(userId)
                 .rating(request.getRating())
                 .comment(normalizeComment(request.getComment()))
+                .hidden(false)
                 .build();
 
         try {
@@ -64,10 +78,10 @@ public class ReviewService {
                     .comment(savedReview.getComment())
                     .createdAt(savedReview.getCreatedAt())
                     .build());
-            return reviewMapper.toResponse(savedReview);
+            return withCommenterName(reviewMapper.toResponse(savedReview));
         } catch (DataIntegrityViolationException exception) {
             Review duplicate = reviewRepository
-                    .findByProductIdAndUserId(request.getProductId(), userId)
+                    .findByOrderItemIdAndUserId(request.getOrderItemId(), userId)
                     .orElseThrow(() -> exception);
             return handleExistingReviewForCreate(duplicate, request);
         }
@@ -86,7 +100,7 @@ public class ReviewService {
         String newComment = normalizeComment(request.getComment());
 
         if (oldRating.equals(request.getRating()) && Objects.equals(oldComment, newComment)) {
-            return reviewMapper.toResponse(review);
+            return withCommenterName(reviewMapper.toResponse(review));
         }
 
         review.setRating(request.getRating());
@@ -105,7 +119,7 @@ public class ReviewService {
                 .updatedAt(savedReview.getUpdatedAt())
                 .build());
 
-        return reviewMapper.toResponse(savedReview);
+        return withCommenterName(reviewMapper.toResponse(savedReview));
     }
 
     @Transactional
@@ -133,33 +147,68 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public ReviewResponse getReview(String reviewId) {
-        return reviewMapper.toResponse(reviewRepository
-                .findById(reviewId)
-                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND)));
+        return withCommenterName(reviewMapper.toResponse(reviewRepository
+                .findByIdAndHiddenFalse(reviewId)
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND))));
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewResponse getMyReviewByOrderItemId(String orderItemId) {
+        String userId = getCurrentUserId();
+        return withCommenterName(reviewMapper.toResponse(reviewRepository
+                .findByOrderItemIdAndUserId(orderItemId, userId)
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND))));
     }
 
     @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsByProduct(String productId) {
-        return reviewRepository.findAllByProductIdOrderByCreatedAtDesc(productId).stream()
+        return reviewRepository.findAllByProductIdAndHiddenFalseOrderByCreatedAtDesc(productId).stream()
                 .map(reviewMapper::toResponse)
+                .map(this::withCommenterName)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsByUser(String userId) {
-        return reviewRepository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
+        return reviewRepository.findAllByUserIdAndHiddenFalseOrderByCreatedAtDesc(userId).stream()
+                .map(reviewMapper::toResponse)
+                .map(this::withCommenterName)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getAdminReviews() {
+        return reviewRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(reviewMapper::toResponse)
                 .toList();
     }
 
+    @Transactional
+    public ReviewResponse hideReview(String reviewId, boolean hidden) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND));
+        review.setHidden(hidden);
+        return reviewMapper.toResponse(reviewRepository.save(review));
+    }
+
+    @Transactional
+    public void adminDeleteReview(String reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND));
+        reviewRepository.delete(review);
+    }
+
     private ReviewResponse handleExistingReviewForCreate(Review existingReview, CreateReviewRequest request) {
         String normalizedComment = normalizeComment(request.getComment());
+        if (!existingReview.getProductId().equals(request.getProductId())) {
+            throw new AppException(ErrorCode.PRODUCT_ID_MISMATCH);
+        }
         validateShop(existingReview, request.getShopId());
         boolean samePayload = existingReview.getRating().equals(request.getRating())
                 && Objects.equals(existingReview.getComment(), normalizedComment);
 
         if (samePayload) {
-            return reviewMapper.toResponse(existingReview);
+            return withCommenterName(reviewMapper.toResponse(existingReview));
         }
 
         throw new AppException(ErrorCode.REVIEW_ALREADY_EXISTS);
@@ -174,6 +223,20 @@ public class ReviewService {
 
     private void validateShop(Review review, String shopId) {
         if (!review.getShopId().equals(shopId)) {
+            throw new AppException(ErrorCode.SHOP_ID_MISMATCH);
+        }
+    }
+
+    private void validatePurchaseMatch(CreateReviewRequest request, PurchaseCheckResponse purchase) {
+        if (purchase == null || !purchase.isPurchased()) {
+            throw new AppException(ErrorCode.ORDER_ITEM_NOT_PURCHASED);
+        }
+
+        if (!request.getProductId().equals(purchase.getProductId())) {
+            throw new AppException(ErrorCode.PRODUCT_ID_MISMATCH);
+        }
+
+        if (!request.getShopId().equals(purchase.getShopId())) {
             throw new AppException(ErrorCode.SHOP_ID_MISMATCH);
         }
     }
@@ -193,5 +256,14 @@ public class ReviewService {
 
         String normalized = comment.trim();
         return normalized.isEmpty() ? null : normalized;
+    }
+
+    private ReviewResponse withCommenterName(ReviewResponse response) {
+        if (response == null) {
+            return null;
+        }
+
+        response.setCommenterName(reviewerDisplayService.resolveDisplayName(response.getUserId()));
+        return response;
     }
 }

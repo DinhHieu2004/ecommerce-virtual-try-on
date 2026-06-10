@@ -1,12 +1,13 @@
 package com.xps.identity.mapper;
 
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+
 import com.xps.identity.dto.request.UserCreationRequest;
 import com.xps.identity.dto.request.UserUpdateRequest;
 import com.xps.identity.dto.response.UserResponse;
 import com.xps.identity.entity.User;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {

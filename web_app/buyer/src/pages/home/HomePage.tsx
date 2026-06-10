@@ -3,6 +3,8 @@ import { Header } from "../../features/header/Header";
 import { CategoryList } from "../../features/category/CategoryList";
 import { FlashSale } from "../../features/flash-sale/FlashSale";
 import { ProductGrid } from "../../features/product/ProductGrid";
+import { HomeBannerCarousel } from "../../features/notifications/HomeBannerCarousel";
+import "./HomePage.css";
 
 interface HomePageProps {
     onProductClick?: (productId: string) => void;
@@ -17,9 +19,10 @@ export const HomePage = ({ onProductClick }: HomePageProps) => {
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        <div className="home-page">
             <Header />
-            <div style={{ flex: 1, overflowY: 'auto' }}>
+            <div className="home-page-content">
+                <HomeBannerCarousel />
                 <CategoryList />
                 <FlashSale />
                 <ProductGrid onProductClick={handleProductClick} />

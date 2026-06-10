@@ -20,6 +20,8 @@ public class ConversationResponse {
     String conversationAvatar;
     String conversationName;
     List<ParticipantInfo> participants;
+    Integer unreadCount;
+    Instant lastReadAt;
     Instant createdDate;
     Instant modifiedDate;
 }

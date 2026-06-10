@@ -1,0 +1,46 @@
+server:
+  port: 8086
+  servlet:
+    context-path: /vendor
+
+spring:
+  application:
+    name: vendor-service
+
+  datasource:
+    url: "jdbc:postgresql://localhost:5432/ecommerce_shops"
+    driver-class-name: "org.postgresql.Driver"
+    username: root
+    password: root
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+
+  kafka:
+    bootstrap-servers: localhost:9094
+    consumer:
+      group-id: vendor-service-group
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  redis:
+    host: localhost
+    port: 6379
+    timeout: 2000ms
+
+services:
+  profile:
+    url: http://localhost:8081/profile
+  identity:
+    url: http://localhost:8080/identity
+  file:
+    url: http://localhost:8084
+app:
+  kafka:
+    review-created-topic: review-created-topic
+    review-updated-topic: review-updated-topic
+    review-deleted-topic: review-deleted-topic

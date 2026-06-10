@@ -23,6 +23,8 @@ public enum ErrorCode {
     ORDER_SERVICE_UNAVAILABLE(2012, "Unable to verify purchase from order service", HttpStatus.BAD_GATEWAY),
     REVIEW_CONFLICT(2013, "Review was modified concurrently. Please retry", HttpStatus.CONFLICT),
     SHOP_ID_MISMATCH(2014, "Shop id does not match the existing review", HttpStatus.BAD_REQUEST),
+    PRODUCT_ID_MISMATCH(2015, "Product id does not match the purchased order item", HttpStatus.BAD_REQUEST),
+    ORDER_ITEM_NOT_PURCHASED(2016, "User has not purchased this order item", HttpStatus.BAD_REQUEST),
     UNAUTHENTICATED(1002, "unauthenticated", HttpStatus.BAD_REQUEST);
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

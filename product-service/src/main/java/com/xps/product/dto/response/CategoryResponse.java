@@ -17,7 +17,9 @@ public class CategoryResponse {
 
     String categoryId;
     String categoryName;
+    String urlImage;
     String categoryPath;
+    String tryOnType;
     Integer level;
     Category parent;
     List<Category> children = new ArrayList<>();

@@ -1,17 +1,19 @@
 package com.xps.identity.service;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.xps.identity.dto.request.PermissionRequest;
 import com.xps.identity.dto.response.PermissionResponse;
 import com.xps.identity.entity.Permission;
 import com.xps.identity.mapper.PermissionMapper;
 import com.xps.identity.repository.PermissionRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor

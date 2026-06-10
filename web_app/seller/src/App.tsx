@@ -1,25 +1,27 @@
+import { useTranslation } from "react-i18next";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { SellerPortalProvider, useSellerPortal } from "./context/SellerPortalContext";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { AuthRequiredPage } from "./pages/auth/AuthRequiredPage";
 import { DashboardHomePage } from "./pages/dashboard/DashboardHomePage";
-import { CreateShopPage } from "./pages/onboarding/CreateShopPage";
-import { ProductsPage } from "./pages/products/ProductsPage";
-import { PromotionsPage } from "./pages/marketing/PromotionsPage";
 import { FlashSalesPage } from "./pages/marketing/FlashSalesPage";
+import { PromotionsPage } from "./pages/marketing/PromotionsPage";
+import { CreateShopPage } from "./pages/onboarding/CreateShopPage";
 import { OrdersPage } from "./pages/orders/OrdersPage";
+import { ReturnRequestDetailPage } from "./pages/returns/ReturnRequestDetailPage";
+import { ReturnRequestsPage } from "./pages/returns/ReturnRequestsPage";
+import { CreateProductPage } from "./pages/products/CreateProductPage";
+import { ProductDetailPage } from "./pages/products/ProductDetailPage";
+import { ProductEditPage } from "./pages/products/ProductEditPage";
+import { ProductsPage } from "./pages/products/ProductsPage";
 import { ShopPage } from "./pages/shop/ShopPage";
+import { ChatProvider } from "./features/chat";
 import "./App.css";
 
 function SellerAppRoutes() {
-  const {
-    isAuthenticated,
-    isBootstrapping,
-    bootstrapError,
-    shop,
-    logout,
-    refreshShop,
-  } = useSellerPortal();
+  const { t } = useTranslation();
+  const { isAuthenticated, isBootstrapping, bootstrapError, shop, logout, refreshShop } =
+    useSellerPortal();
 
   if (!isAuthenticated) {
     return (
@@ -33,9 +35,9 @@ function SellerAppRoutes() {
     return (
       <div className="app-state-screen">
         <div className="app-state-card">
-          <p className="app-state-kicker">Seller Bootstrap</p>
-          <h1>Dang kiem tra shop cua tai khoan hien tai...</h1>
-          <p>Frontend dang goi vendor-service de quyet dinh vao dashboard hay tao shop.</p>
+          <p className="app-state-kicker">{t("app.bootstrapTitle")}</p>
+          <h1>{t("app.bootstrapChecking")}</h1>
+          <p>{t("app.bootstrapDescription")}</p>
         </div>
       </div>
     );
@@ -45,13 +47,13 @@ function SellerAppRoutes() {
     return (
       <div className="app-state-screen">
         <div className="app-state-card">
-          <p className="app-state-kicker">Khong the khoi tao seller portal</p>
+          <p className="app-state-kicker">{t("app.bootstrapErrorTitle")}</p>
           <h1>{bootstrapError}</h1>
-          <p>Hay thu tai lai thong tin shop hoac dang xuat de dang nhap lai.</p>
+          <p>{t("app.bootstrapErrorDescription")}</p>
           <div className="app-state-actions">
-            <button onClick={() => void refreshShop()}>Thu lai</button>
+            <button onClick={() => void refreshShop()}>{t("common.retry")}</button>
             <button className="secondary" onClick={logout}>
-              Dang xuat
+              {t("logout")}
             </button>
           </div>
         </div>
@@ -74,10 +76,15 @@ function SellerAppRoutes() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardHomePage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/products/new" element={<CreateProductPage />} />
+        <Route path="/products/:productId" element={<ProductDetailPage />} />
+        <Route path="/products/:productId/edit" element={<ProductEditPage />} />
         <Route path="/marketing" element={<Navigate to="/marketing/promotions" replace />} />
         <Route path="/marketing/promotions" element={<PromotionsPage />} />
         <Route path="/marketing/flash-sales" element={<FlashSalesPage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/returns" element={<ReturnRequestsPage />} />
+        <Route path="/returns/:id" element={<ReturnRequestDetailPage />} />
         <Route path="/shop" element={<ShopPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -88,9 +95,11 @@ function SellerAppRoutes() {
 export default function App() {
   return (
     <SellerPortalProvider>
-      <BrowserRouter>
-        <SellerAppRoutes />
-      </BrowserRouter>
+      <ChatProvider>
+        <BrowserRouter>
+          <SellerAppRoutes />
+        </BrowserRouter>
+      </ChatProvider>
     </SellerPortalProvider>
   );
 }

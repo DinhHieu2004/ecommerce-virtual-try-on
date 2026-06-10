@@ -1,10 +1,11 @@
 package com.xps.identity.entity;
 
+import java.util.Set;
+
 import jakarta.persistence.*;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Set;
 
 @Getter
 @Setter
@@ -21,11 +22,9 @@ public class Role {
     String description;
 
     @ManyToMany
-
     @JoinTable(
             name = "role_permissions",
             joinColumns = @JoinColumn(name = "role_name", referencedColumnName = "name"),
-            inverseJoinColumns = @JoinColumn(name = "permission_name", referencedColumnName = "name")
-    )
+            inverseJoinColumns = @JoinColumn(name = "permission_name", referencedColumnName = "name"))
     Set<Permission> permissions;
 }

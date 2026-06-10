@@ -1,19 +1,21 @@
 package com.xps.identity.controller;
 
-import com.xps.identity.dto.request.*;
-import com.xps.identity.dto.response.AuthenticationResponse;
-import com.xps.identity.dto.response.IntrospectResponse;
-import com.xps.identity.service.AuthenticationService;
-import com.nimbusds.jose.JOSEException;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
+import java.text.ParseException;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.text.ParseException;
+import com.nimbusds.jose.JOSEException;
+import com.xps.identity.dto.request.*;
+import com.xps.identity.dto.response.AuthenticationResponse;
+import com.xps.identity.dto.response.IntrospectResponse;
+import com.xps.identity.service.AuthenticationService;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/auth")

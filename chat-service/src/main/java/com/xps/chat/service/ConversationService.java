@@ -2,6 +2,7 @@ package com.xps.chat.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.StringJoiner;
@@ -16,6 +17,7 @@ import com.xps.chat.entity.ParticipantInfo;
 import com.xps.chat.exception.AppException;
 import com.xps.chat.exception.ErrorCode;
 import com.xps.chat.mapper.ConversationMapper;
+import com.xps.chat.repository.ChatMessageRepository;
 import com.xps.chat.repository.ConversationRepository;
 import com.xps.chat.repository.httpclient.ProfileClient;
 
@@ -30,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ConversationService {
     ConversationRepository conversationRepository;
+    ChatMessageRepository chatMessageRepository;
     ProfileClient profileClient;
 
     ConversationMapper conversationMapper;
@@ -38,7 +41,9 @@ public class ConversationService {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
         List<Conversation> conversations = conversationRepository.findAllByParticipantIdsContains(userId);
 
-        return conversations.stream().map(this::toConversationResponse).toList();
+        return conversations.stream()
+                .map(conversation -> toConversationResponse(conversation, userId))
+                .toList();
     }
 
     public ConversationResponse create(ConversationRequest request) {
@@ -93,7 +98,28 @@ public class ConversationService {
                     return conversationRepository.save(newConversation);
                 });
 
-        return toConversationResponse(conversation);
+        return toConversationResponse(conversation, userId);
+    }
+
+    public ConversationResponse markAsRead(String conversationId) {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Conversation conversation = conversationRepository
+                .findById(conversationId)
+                .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+
+        boolean participantExists = conversation.getParticipants().stream()
+                .anyMatch(participantInfo -> userId.equals(participantInfo.getUserId()));
+        if (!participantExists) {
+            throw new AppException(ErrorCode.CONVERSATION_NOT_FOUND);
+        }
+
+        if (conversation.getLastReadAtByUserId() == null) {
+            conversation.setLastReadAtByUserId(new HashMap<>());
+        }
+        conversation.getLastReadAtByUserId().put(userId, Instant.now());
+
+        Conversation savedConversation = conversationRepository.save(conversation);
+        return toConversationResponse(savedConversation, userId);
     }
 
     private String generateParticipantHash(List<String> ids) {
@@ -105,10 +131,7 @@ public class ConversationService {
         return stringJoiner.toString();
     }
 
-    private ConversationResponse toConversationResponse(Conversation conversation) {
-        String currentUserId =
-                SecurityContextHolder.getContext().getAuthentication().getName();
-
+    private ConversationResponse toConversationResponse(Conversation conversation, String currentUserId) {
         ConversationResponse conversationResponse = conversationMapper.toConversationResponse(conversation);
 
         conversation.getParticipants().stream()
@@ -118,6 +141,14 @@ public class ConversationService {
                     conversationResponse.setConversationName(participantInfo.getUsername());
                     conversationResponse.setConversationAvatar(participantInfo.getAvatar());
                 });
+
+        Instant lastReadAt = conversation.getLastReadAtByUserId() == null
+                ? null
+                : conversation.getLastReadAtByUserId().get(currentUserId);
+        conversationResponse.setLastReadAt(lastReadAt);
+        conversationResponse.setUnreadCount(
+                (int) chatMessageRepository.countByConversationIdAndCreatedDateAfterAndSenderUserIdNot(
+                        conversation.getId(), lastReadAt != null ? lastReadAt : Instant.EPOCH, currentUserId));
 
         return conversationResponse;
     }

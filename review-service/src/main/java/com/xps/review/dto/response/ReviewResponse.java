@@ -16,11 +16,14 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ReviewResponse {
     String id;
+    String orderItemId;
     String productId;
     String shopId;
     String userId;
+    String commenterName;
     Integer rating;
     String comment;
+    boolean hidden;
     Instant createdAt;
     Instant updatedAt;
 }

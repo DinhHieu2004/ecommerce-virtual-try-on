@@ -6,12 +6,12 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.entity.FlashSalePurchase;
 import com.xps.promotion.entity.FlashSalePurchaseStatus;
 import com.xps.promotion.entity.PromotionItem;
 import com.xps.promotion.exception.AppException;
 import com.xps.promotion.exception.ErrorCode;
+import com.xps.promotion.kafka.dto.FlashSalePurchaseEvent;
 import com.xps.promotion.repository.FlashSalePurchaseRepository;
 import com.xps.promotion.repository.PromotionItemRepository;
 import com.xps.promotion.service.PromotionSyncOutboxService;

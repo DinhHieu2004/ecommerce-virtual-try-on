@@ -4,11 +4,18 @@ import { ChevronLeft, Heart, Share2 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { Header } from "../../features/header/Header";
 import { fetchProductDetail } from "../../features/flash-sale/api/productApi";
+import { fetchShopDetail } from "../../features/shop/api";
+import { useChat } from "../../features/chat";
 import { cartApi } from "../../features/cart/api/cartApi";
 import { saveOrderDraft } from "../../features/order/utils/orderDraft";
 import { createProductOrderDraft } from "../../features/order/utils/draftFactory";
-import type { ProductDetail, ClassificationOption, Variant, } from "../../features/flash-sale/types/index";
+import { ReviewStars } from "../../features/review/components/ReviewStars";
+import { ProductReviewsSection } from "../../features/review/components/ProductReviewsSection";
+import { TryOnModal } from "../../features/product/components/TryOnModal";
+import type { ProductDetail, ClassificationOption, Variant } from "../../features/flash-sale/types/index";
 import type { CartItemAddRequest } from "../../features/cart/types/index";
+import type { ShopDetail } from "../../features/shop/types";
+import "./ProductPage.css";
 
 interface ProductPageProps {
     productId?: string;
@@ -26,10 +33,7 @@ const getPromotionLabel = (promotionType?: string | null) => {
     return promotionType === "FLASH_SALE" ? "Flash Sale" : "Sale";
 };
 
-const getVariantLabel = (variant: Variant) => {
-    const labels = variant.options.map((entry) => entry.option.optionName).filter(Boolean);
-    return labels.length > 0 ? labels.join(" / ") : variant.sku;
-};
+const formatRating = (value?: number | null) => (value && value > 0 ? value.toFixed(1) : "0.0");
 
 export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     const navigate = useNavigate();
@@ -41,6 +45,9 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     const [selectedImage, setSelectedImage] = useState(0);
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
+    const [shopInfo, setShopInfo] = useState<ShopDetail | null>(null);
+    const [isTryOnOpen, setIsTryOnOpen] = useState(false);
+    const { openChat } = useChat();
 
     const handleBack = () => {
         if (onBack) {
@@ -115,6 +122,44 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
         saveOrderDraft(draft);
         navigate('/order', { state: { draft } });
     };
+
+    const handleOpenShopChat = () => {
+        if (!product?.userId) {
+            return;
+        }
+
+        openChat({
+            participantId: product.userId,
+            title: shopInfo?.name || product.productName,
+            avatar: shopInfo?.avatar,
+        });
+    };
+
+    const handleViewShop = () => {
+        if (!product?.shopId) {
+            return;
+        }
+
+        navigate(`/shop/${product.shopId}`);
+    };
+
+    const handleOpenTryOn = () => {
+        if (!product?.category?.tryOnType || !product?.images?.length) {
+            alert("Sản phẩm cần có loại thử đồ và ảnh thumbnail để thử đồ.");
+            return;
+        }
+
+        setIsTryOnOpen(true);
+    };
+
+    const selectedTryOnImageUrl =
+        product?.images?.[selectedImage]?.imageUrl ||
+        product?.images?.[0]?.imageUrl ||
+        selectedVariant?.variantImage ||
+        "";
+    const tryOnType = product?.category?.tryOnType || "";
+    const canTryOn = Boolean(tryOnType && selectedTryOnImageUrl);
+
     useEffect(() => {
         const loadProduct = async () => {
             try {
@@ -122,6 +167,17 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                 setError(null);
                 const data = await fetchProductDetail(effectiveProductId);
                 setProduct(data);
+                setShopInfo(null);
+
+                if (data.shopId) {
+                    try {
+                        const shop = await fetchShopDetail(data.shopId);
+                        setShopInfo(shop);
+                    } catch (shopError) {
+                        console.warn("Failed to load shop info:", shopError);
+                    }
+                }
+
                 const initOptions: Record<string, string> = {};
                 data.classifications.forEach(classification => {
                     if (classification.options.length > 0) {
@@ -154,32 +210,15 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+            <div className="product-page-container">
                 <Header />
-                <header style={{
-                    borderBottom: '1px solid #e5e7eb',
-                    padding: '12px 16px',
-                    position: 'sticky',
-                    top: 0,
-                    backgroundColor: '#fff',
-                    zIndex: 100,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px'
-                }}>
-                    <button onClick={handleBack} style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: '8px',
-                        display: 'flex',
-                        alignItems: 'center'
-                    }}>
+                <header className="product-header">
+                    <button className="product-header-btn" onClick={handleBack}>
                         <ChevronLeft size={24} />
                     </button>
                     <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
                 </header>
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#999' }}>
+                <div className="product-loading">
                     Đang tải...
                 </div>
             </div>
@@ -188,40 +227,15 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     if (error || !product) {
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+            <div className="product-page-container">
                 <Header />
-                <header style={{
-                    borderBottom: '1px solid #e5e7eb',
-                    padding: '12px 16px',
-                    position: 'sticky',
-                    top: 0,
-                    backgroundColor: '#fff',
-                    zIndex: 100,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px'
-                }}>
-                    <button onClick={handleBack} style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: '8px',
-                        display: 'flex',
-                        alignItems: 'center'
-                    }}>
+                <header className="product-header">
+                    <button className="product-header-btn" onClick={handleBack}>
                         <ChevronLeft size={24} />
                     </button>
                     <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
                 </header>
-                <div style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '24px',
-                    color: '#991b1b',
-                    backgroundColor: '#fee2e2'
-                }}>
+                <div className="product-error">
                     {error || 'Không tìm thấy sản phẩm'}
                 </div>
             </div>
@@ -229,182 +243,169 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     }
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        <div className="product-page-container">
             <Header />
-            {/* Header */}
-            <header style={{
-                borderBottom: '1px solid #e5e7eb',
-                padding: '12px 16px',
-                position: 'sticky',
-                top: 0,
-                backgroundColor: '#fff',
-                zIndex: 100,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px'
-            }}>
-                <button onClick={handleBack} style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '8px',
-                    display: 'flex',
-                    alignItems: 'center'
-                }}>
+            <header className="product-header">
+                <button className="product-header-btn" onClick={handleBack}>
                     <ChevronLeft size={24} />
                 </button>
                 <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
             </header>
 
-            {/* Content */}
-            <div style={{ flex: 1, overflowY: 'auto' }}>
-                <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0' }}>
+            <div className="product-content">
+                <div className="product-wrapper">
                     {/* Product Images */}
-                    <div style={{
-                        backgroundColor: '#f3f4f6',
-                        height: '500px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden'
-                    }}>
+                    <div className="product-images-container">
                         {product.images.length > 0 ? (
                             <img
                                 src={product.images[selectedImage]?.imageUrl}
                                 alt={product.productName}
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover'
-                                }}
+                                className="product-main-image"
                             />
                         ) : (
-                            <span style={{ color: '#999' }}>Không có hình ảnh</span>
+                            <span className="product-image-placeholder">Không có hình ảnh</span>
                         )}
                     </div>
 
                     {/* Image Thumbnails */}
                     {product.images.length > 1 && (
-                        <div style={{
-                            display: 'flex',
-                            gap: '8px',
-                            padding: '12px 16px',
-                            overflowX: 'auto',
-                            borderBottom: '1px solid #e5e7eb'
-                        }}>
+                        <div className="product-thumbnails">
                             {product.images.map((img, idx) => (
                                 <button
                                     key={idx}
                                     onClick={() => setSelectedImage(idx)}
-                                    style={{
-                                        width: '60px',
-                                        height: '60px',
-                                        borderRadius: '6px',
-                                        border: selectedImage === idx ? '2px solid #000' : '1px solid #d1d5db',
-                                        padding: '2px',
-                                        cursor: 'pointer',
-                                        overflow: 'hidden',
-                                        flexShrink: 0
-                                    }}
+                                    className={`product-thumbnail-btn ${selectedImage === idx ? 'selected' : ''}`}
                                 >
-                                    <img
-                                        src={img.imageUrl}
-                                        alt=""
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                    />
+                                    <img src={img.imageUrl} alt="" className="product-thumbnail-img" />
                                 </button>
                             ))}
                         </div>
                     )}
 
+                    {canTryOn ? (
+                        <div className="try-on-cta">
+                            <div className="try-on-cta__content">
+                                <div className="try-on-cta__eyebrow">AI Virtual Try-On</div>
+                                <h3 className="try-on-cta__title">Thử đồ trên ảnh của bạn</h3>
+                                <p className="try-on-cta__description">
+                                    Chọn một ảnh cá nhân, hệ thống sẽ ghép sản phẩm lên ảnh thật của bạn.
+                                </p>
+                            </div>
+                            <Button
+                                onClick={handleOpenTryOn}
+                                className="try-on-cta__button"
+                                style={{ backgroundColor: "#111827", color: "#fff" }}
+                            >
+                                Thử đồ AI
+                            </Button>
+                        </div>
+                    ) : null}
+
                     {/* Product Info */}
-                    <div style={{ padding: '24px 16px' }}>
+                    <div className="product-info">
                         {/* Brand & Category */}
-                        <div style={{ fontSize: '12px', color: '#999', marginBottom: '8px' }}>
-                            {product.category.categoryName} • {product.brand.brandName}
+                        <div className="product-category">
+                            <span>{product.category?.categoryName || "Danh mục"}</span>
+                            <span>•</span>
+                            <span>{product.brand?.brandName || "Chưa có thương hiệu"}</span>
                         </div>
 
                         {/* Title */}
-                        <h1 style={{ fontSize: '18px', fontWeight: '600', margin: '0 0 12px 0', color: '#000' }}>
-                            {product.productName}
-                        </h1>
+                        <h1 className="product-title">{product.productName}</h1>
 
-                        {product.variants.some((variant) => variant.onPromotion) ? (
-                            <div
-                                style={{
-                                    marginBottom: '16px',
-                                    padding: '12px 14px',
-                                    borderRadius: '8px',
-                                    backgroundColor: '#fff1f2',
-                                    border: '1px solid #fecdd3',
-                                    display: 'grid',
-                                    gap: '8px'
-                                }}
-                            >
-                                <div style={{ fontSize: '12px', fontWeight: '700', color: '#be123c', textTransform: 'uppercase' }}>
-                                    Bien the dang co uu dai
+                        <div className="product-brand-row">
+                            <span className="product-brand-label">Thương hiệu</span>
+                            <span className="product-brand-value">
+                                {product.brand?.brandName || "Chưa có thương hiệu"}
+                            </span>
+                        </div>
+
+                        <div className="product-rating-card">
+                            <div>
+                                <div className="product-rating-label">Đánh giá sản phẩm</div>
+                                <div className="product-rating-score">
+                                    <strong>{formatRating(product.ratingAverage)}</strong>
+                                    <span>/5</span>
                                 </div>
-                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                    {product.variants
-                                        .filter((variant) => variant.onPromotion)
-                                        .map((variant) => (
-                                            <span
-                                                key={variant.variantId}
-                                                style={{
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    padding: '6px 10px',
-                                                    borderRadius: '999px',
-                                                    backgroundColor: selectedVariant?.variantId === variant.variantId ? '#111827' : '#ffffff',
-                                                    color: selectedVariant?.variantId === variant.variantId ? '#ffffff' : '#111827',
-                                                    border: '1px solid #fda4af',
-                                                    fontSize: '12px',
-                                                    fontWeight: '600'
-                                                }}
-                                            >
-                                                {getVariantLabel(variant)}
-                                                <span style={{ color: selectedVariant?.variantId === variant.variantId ? '#fda4af' : '#be123c' }}>
-                                                    {getPromotionLabel(variant.promotionType)}
-                                                </span>
-                                            </span>
-                                        ))}
+                                <div className="product-rating-count">
+                                    {product.ratingCount || 0} lượt đánh giá
                                 </div>
                             </div>
-                        ) : null}
+                            <ReviewStars value={Math.round(product.ratingAverage || 0)} disabled />
+                        </div>
+
+                        {/* Shop Info Card */}
+                        <div className="shop-info-card">
+                            <div className="shop-info-header">
+                                <div className="shop-avatar">
+                                    {shopInfo?.avatar ? (
+                                        <img src={shopInfo.avatar} alt={shopInfo.name} className="shop-avatar-img" />
+                                    ) : (
+                                        <span>{shopInfo?.name?.charAt(0).toUpperCase() || 'S'}</span>
+                                    )}
+                                </div>
+                                <div className="shop-details">
+                                    <div className="shop-label">Thông tin shop</div>
+                                    <div className="shop-name">{shopInfo?.name || 'Đang tải shop...'}</div>
+                                    <div className="shop-description">
+                                        {shopInfo?.description || 'Nơi bán và mô tả cho sản phẩm này.'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="shop-rating-mini">
+                                <strong>{formatRating(shopInfo?.ratingAverage)}</strong>
+                                <span>/5</span>
+                                <span>·</span>
+                                <span>{shopInfo?.ratingCount || 0} đánh giá shop</span>
+                            </div>
+
+                            <div className="shop-actions">
+                                <button
+                                    onClick={handleOpenShopChat}
+                                    disabled={!product?.userId}
+                                    className="shop-action-btn primary"
+                                >
+                                    Chat với shop
+                                </button>
+                                <button
+                                    onClick={handleViewShop}
+                                    disabled={!product?.shopId}
+                                    className="shop-action-btn"
+                                >
+                                    Xem shop
+                                </button>
+                            </div>
+                        </div>
 
                         {/* Description */}
                         {product.description && (
-                            <div style={{ marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid #e5e7eb' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
-                                    Mô tả sản phẩm
-                                </h3>
-                                <p style={{ fontSize: '13px', color: '#666', lineHeight: '1.6' }}>
-                                    {product.description}
-                                </p>
+                            <div className="product-description">
+                                <h3 className="section-title">Mô tả sản phẩm</h3>
+                                <p className="product-description-text">{product.description}</p>
                             </div>
                         )}
 
                         {/* Attributes */}
                         {product.attributes.length > 0 && (
-                            <div style={{ marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid #e5e7eb' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '12px' }}>
-                                    Thông tin chung
-                                </h3>
-                                <div style={{ display: 'grid', gap: '8px', fontSize: '13px' }}>
+                            <div className="product-attributes">
+                                <h3 className="section-title">Thông tin chung</h3>
+                                <div className="attributes-grid">
                                     {product.attributes.map((attr) => (
-                                        <div key={attr.attributeId} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <span style={{ color: '#666' }}>{attr.attributeName}:</span>
-                                            <span style={{ fontWeight: '500' }}>{attr.attributeValue}</span>
+                                        <div key={attr.attributeId} className="attribute-row">
+                                            <span className="attribute-label">{attr.attributeName}:</span>
+                                            <span className="attribute-value">{attr.attributeValue}</span>
                                         </div>
                                     ))}
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                        <span style={{ color: '#666' }}>Bảo hành:</span>
-                                        <span style={{ fontWeight: '500' }}>{product.warrantyType} - {product.warrantyPeriod}</span>
+                                    <div className="attribute-row">
+                                        <span className="attribute-label">Bảo hành:</span>
+                                        <span className="attribute-value">
+                                            {product.warrantyType} - {product.warrantyPeriod}
+                                        </span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                        <span style={{ color: '#666' }}>Nước sản xuất:</span>
-                                        <span style={{ fontWeight: '500' }}>{product.originCountry}</span>
+                                    <div className="attribute-row">
+                                        <span className="attribute-label">Nước sản xuất:</span>
+                                        <span className="attribute-value">{product.originCountry}</span>
                                     </div>
                                 </div>
                             </div>
@@ -412,69 +413,37 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
                         {/* Classifications (phân loại) */}
                         {product.classifications.length > 0 && (
-                            <div style={{ marginBottom: '24px' }}>
+                            <div className="classifications-section">
                                 {product.classifications.map((classification) => (
-                                    <div key={classification.classificationId} style={{ marginBottom: '16px' }}>
-                                        <h3 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '12px' }}>
-                                            {classification.classificationName}
-                                        </h3>
-                                        <div style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
-                                            gap: '8px'
-                                        }}>
-                                            {classification.options.map((option: ClassificationOption) => (
-                                                (() => {
-                                                    const optionVariants = product.variants.filter((variant) =>
-                                                        variant.options.some((entry) => entry.option.optionId === option.optionId)
-                                                    );
-                                                    const promotedVariant = optionVariants.find((variant) => variant.onPromotion);
-                                                    const isPromoted = Boolean(promotedVariant);
+                                    <div key={classification.classificationId} className="classification-group">
+                                        <h3 className="section-title">{classification.classificationName}</h3>
+                                        <div className="classification-options">
+                                            {classification.options.map((option: ClassificationOption) => {
+                                                const optionVariants = product.variants.filter((variant) =>
+                                                    variant.options.some((entry) => entry.option.optionId === option.optionId)
+                                                );
+                                                const promotedVariant = optionVariants.find((variant) => variant.onPromotion);
+                                                const isPromoted = Boolean(promotedVariant);
+                                                const isSelected = selectedOptions[classification.classificationId] === option.optionId;
 
-                                                    return (
-                                                <button
-                                                    key={option.optionId}
-                                                    onClick={() => setSelectedOptions({
-                                                        ...selectedOptions,
-                                                        [classification.classificationId]: option.optionId
-                                                    })}
-                                                    style={{
-                                                        padding: '10px 12px',
-                                                        border: selectedOptions[classification.classificationId] === option.optionId
-                                                            ? '2px solid #000'
-                                                            : '1px solid #d1d5db',
-                                                        borderRadius: '6px',
-                                                        fontSize: '13px',
-                                                        fontWeight: '500',
-                                                        backgroundColor:
-                                                            selectedOptions[classification.classificationId] === option.optionId
-                                                                ? '#000'
-                                                                : '#fff',
-                                                        color:
-                                                            selectedOptions[classification.classificationId] === option.optionId
-                                                                ? '#fff'
-                                                                : '#000',
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s'
-                                                    }}
-                                                >
-                                                    <span>{option.optionName}</span>
-                                                    {isPromoted ? (
-                                                        <span style={{
-                                                            display: 'block',
-                                                            marginTop: '4px',
-                                                            fontSize: '10px',
-                                                            fontWeight: '700',
-                                                            color: selectedOptions[classification.classificationId] === option.optionId ? '#fca5a5' : '#be123c',
-                                                            textTransform: 'uppercase'
-                                                        }}>
-                                                            {getPromotionLabel(promotedVariant?.promotionType)}
-                                                        </span>
-                                                    ) : null}
-                                                </button>
-                                                    );
-                                                })()
-                                            ))}
+                                                return (
+                                                    <button
+                                                        key={option.optionId}
+                                                        onClick={() => setSelectedOptions({
+                                                            ...selectedOptions,
+                                                            [classification.classificationId]: option.optionId
+                                                        })}
+                                                        className={`option-button ${isSelected ? 'selected' : ''}`}
+                                                    >
+                                                        <span>{option.optionName}</span>
+                                                        {isPromoted ? (
+                                                            <span className="option-promotion-label">
+                                                                {getPromotionLabel(promotedVariant?.promotionType)}
+                                                            </span>
+                                                        ) : null}
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
                                 ))}
@@ -483,106 +452,46 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
                         {/* Variant Information */}
                         {selectedVariant && (
-                            <div style={{
-                                marginBottom: '24px',
-                                padding: '16px',
-                                backgroundColor: '#f9fafb',
-                                borderRadius: '8px',
-                                border: '1px solid #e5e7eb'
-                            }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '12px', marginTop: 0 }}>
-                                    Thông tin chi tiết
-                                </h3>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', alignItems: 'start' }}>
+                            <div className="variant-info-card">
+                                <h3 className="section-title">Thông tin chi tiết</h3>
+                                <div className="variant-detail-grid">
                                     {/* Variant Image */}
-                                    <div style={{
-                                        width: '100%',
-                                        height: '120px',
-                                        backgroundColor: '#fff',
-                                        borderRadius: '6px',
-                                        border: '1px solid #d1d5db',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        overflow: 'hidden'
-                                    }}>
+                                    <div className="variant-image-container">
                                         {selectedVariant.variantImage ? (
-                                            <img
-                                                src={selectedVariant.variantImage}
-                                                alt="Variant"
-                                                style={{
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    objectFit: 'cover'
-                                                }}
-                                            />
+                                            <img src={selectedVariant.variantImage} alt="Variant" className="variant-image" />
                                         ) : (
                                             <span style={{ color: '#999', fontSize: '12px' }}>Không có ảnh</span>
                                         )}
                                     </div>
 
                                     {/* Variant Details */}
-                                    <div style={{ display: 'grid', gap: '12px' }}>
-                                        <div>
-                                            <span style={{ fontSize: '12px', color: '#666' }}>Mã SKU:</span>
-                                            <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: '500' }}>
-                                                {selectedVariant.sku}
-                                            </p>
+                                    <div className="variant-details">
+                                        <div className="detail-group">
+                                            <span className="detail-label">Mã SKU:</span>
+                                            <p className="detail-value">{selectedVariant.sku}</p>
                                         </div>
 
-                                        <div>
-                                            <span style={{ fontSize: '12px', color: '#666' }}>Giá:</span>
-                                            <p style={{
-                                                margin: '4px 0 0 0',
-                                                fontSize: '18px',
-                                                fontWeight: '700',
-                                                color: '#d97706'
-                                            }}>
-                                                {formatCurrency(selectedVariant.price)}
-                                            </p>
+                                        <div className="detail-group">
+                                            <span className="detail-label">Giá:</span>
+                                            <p className="variant-price">{formatCurrency(selectedVariant.price)}</p>
                                             {selectedVariant.onPromotion &&
                                             selectedVariant.originalPrice &&
                                             selectedVariant.originalPrice > selectedVariant.price ? (
-                                                <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                                    <span style={{
-                                                        fontSize: '13px',
-                                                        color: '#9ca3af',
-                                                        textDecoration: 'line-through'
-                                                    }}>
+                                                <div className="price-row">
+                                                    <span className="original-price">
                                                         {formatCurrency(selectedVariant.originalPrice)}
                                                     </span>
-                                                    <span style={{
-                                                        display: 'inline-flex',
-                                                        padding: '2px 8px',
-                                                        borderRadius: '999px',
-                                                        backgroundColor: '#fee2e2',
-                                                        color: '#b91c1c',
-                                                        fontSize: '10px',
-                                                        fontWeight: '700',
-                                                        textTransform: 'uppercase',
-                                                        letterSpacing: '0.04em'
-                                                    }}>
+                                                    <span className="discount-badge">
                                                         {getPromotionLabel(selectedVariant.promotionType)}
                                                     </span>
                                                 </div>
                                             ) : null}
                                         </div>
 
-                                        <div>
-                                            <span style={{ fontSize: '12px', color: '#666' }}>Kho hàng:</span>
-                                            <div style={{
-                                                margin: '4px 0 0 0',
-                                                padding: '8px 12px',
-                                                backgroundColor: '#fff',
-                                                borderRadius: '4px',
-                                                display: 'inline-block',
-                                                border: '1px solid #e5e7eb'
-                                            }}>
-                                                <span style={{
-                                                    fontSize: '13px',
-                                                    fontWeight: '600',
-                                                    color: selectedVariant.stockQuantity > 0 ? '#065f46' : '#991b1b'
-                                                }}>
+                                        <div className="detail-group">
+                                            <span className="detail-label">Kho hàng:</span>
+                                            <div className="stock-badge">
+                                                <span className={`stock-${selectedVariant.stockQuantity > 0 ? 'available' : 'unavailable'}`}>
                                                     {selectedVariant.stockQuantity > 0
                                                         ? `${selectedVariant.stockQuantity} sản phẩm có sẵn`
                                                         : 'Hết hàng'}
@@ -593,21 +502,18 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 </div>
                             </div>
                         )}
-
                         {/* Shipping Info */}
                         {product.shipping && (
-                            <div style={{ marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid #e5e7eb' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '12px' }}>
-                                    Thông tin vận chuyển
-                                </h3>
-                                <div style={{ display: 'grid', gap: '8px', fontSize: '13px' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                        <span style={{ color: '#666' }}>Trọng lượng:</span>
-                                        <span style={{ fontWeight: '500' }}>{product.shipping.packageWeight}g</span>
+                            <div className="shipping-info">
+                                <h3 className="section-title">Thông tin vận chuyển</h3>
+                                <div className="shipping-grid">
+                                    <div className="attribute-row">
+                                        <span className="attribute-label">Trọng lượng:</span>
+                                        <span className="attribute-value">{product.shipping.packageWeight}g</span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                        <span style={{ color: '#666' }}>Kích thước:</span>
-                                        <span style={{ fontWeight: '500' }}>
+                                    <div className="attribute-row">
+                                        <span className="attribute-label">Kích thước:</span>
+                                        <span className="attribute-value">
                                             {product.shipping.packageLength} x {product.shipping.packageWidth} x {product.shipping.packageHeight} cm
                                         </span>
                                     </div>
@@ -615,87 +521,48 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                             </div>
                         )}
 
+                        <ProductReviewsSection productId={product.productId} />
+
                         {/* Bottom Buttons */}
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: '1fr 1fr',
-                            gap: '12px',
-                            marginBottom: '24px'
-                        }}>
-                            <button style={{
-                                padding: '12px',
-                                border: '1px solid #e5e7eb',
-                                borderRadius: '6px',
-                                backgroundColor: '#fff',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px',
-                                fontSize: '13px'
-                            }}>
+                        <div className="product-actions">
+                            <button className="action-btn">
                                 <Heart size={16} />
                                 Yêu thích
                             </button>
-                            <button style={{
-                                padding: '12px',
-                                border: '1px solid #e5e7eb',
-                                borderRadius: '6px',
-                                backgroundColor: '#fff',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px',
-                                fontSize: '13px'
-                            }}>
+                            <button className="action-btn">
                                 <Share2 size={16} />
                                 Chia sẻ
                             </button>
                         </div>
 
-                        <div style={
-                            {
-                                display: "flex",
-                                gap: "12px"
-                            }
-                        }>
+                        {/* Main Actions */}
+                        <div className="main-actions">
                             <Button
                                 onClick={handleAddToCart}
-                                style={{
-                                    width: '100%',
-                                    padding: '14px',
-                                    backgroundColor: '#000',
-                                    color: '#fff',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    fontSize: '14px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}>
+                                className="main-action-btn"
+                            >
                                 Thêm vào giỏ hàng
                             </Button>
-
                             <Button
                                 onClick={handleBuyNow}
-                                style={{
-                                    width: '100%',
-                                    padding: '14px',
-                                    backgroundColor: '#000',
-                                    color: '#fff',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    fontSize: '14px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}>
+                                className="main-action-btn"
+                            >
                                 Mua ngay
                             </Button>
-
                         </div>
                     </div>
                 </div>
             </div>
+
+            {canTryOn ? (
+                <TryOnModal
+                    open={isTryOnOpen}
+                    onClose={() => setIsTryOnOpen(false)}
+                    productName={product.productName}
+                    productImageUrl={selectedTryOnImageUrl}
+                    tryOnType={tryOnType}
+                />
+            ) : null}
         </div>
     );
 };

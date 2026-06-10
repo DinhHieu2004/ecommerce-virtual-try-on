@@ -5,8 +5,8 @@ import java.time.Instant;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import com.xps.product.kafka.dto.PromotionSyncEvent;
 import com.xps.product.entity.VariantPromotionMirror;
+import com.xps.product.kafka.dto.PromotionSyncEvent;
 import com.xps.product.repository.VariantPromotionMirrorRepository;
 
 import lombok.AccessLevel;

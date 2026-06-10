@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createPromotion, getPromotion, updatePromotion } from "../api/promotions";
 import { ProductPicker } from "./ProductPicker";
 import type { DiscountType, ProductVariantOption, PromotionUpsertPayload } from "../types/promotion";
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }: Props) => {
+  useTranslation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>("PERCENTAGE");
@@ -80,7 +82,7 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
     if (discountType === "PERCENTAGE" && (discountValue <= 0 || discountValue > 100)) {
       return "Giam theo phan tram chi hop le trong khoang 1 den 100.";
     }
-    if (discountType === "AMOUNT" && discountValue <= 0) {
+    if (discountType === "FIXED_AMOUNT" && discountValue <= 0) {
       return "So tien giam phai lon hon 0.";
     }
     return null;
@@ -174,7 +176,7 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
               value={discountType}
             >
               <option value="PERCENTAGE">Giam theo %</option>
-              <option value="AMOUNT">Giam theo so tien</option>
+              <option value="FIXED_AMOUNT">Giam theo so tien</option>
             </select>
           </label>
 

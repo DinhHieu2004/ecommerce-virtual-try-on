@@ -1,8 +1,8 @@
 .cart-summary {
-  background-color: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 24px;
+  background-color: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 16px;
   position: sticky;
   top: 100px;
 }
@@ -10,91 +10,90 @@
 .summary-content {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .summary-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .summary-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1a1a1a;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
   margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #f0f0f0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
-  color: #555555;
+  font-size: 13px;
+  color: #666;
 }
 
 .summary-label {
   font-weight: 500;
-  color: #666666;
+  color: #6b7280;
 }
 
 .summary-value {
-  color: #1a1a1a;
+  color: #111827;
 }
 
 .summary-divider {
   height: 1px;
-  background-color: #e0e0e0;
-  margin: 8px 0;
+  background-color: #e5e7eb;
+  margin: 4px 0;
 }
 
 .total-row {
   padding-top: 8px;
-  border-top: 2px solid #f0f0f0;
-  font-size: 16px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 13px;
 }
 
 .total-row .summary-label {
-  font-size: 16px;
-  font-weight: 700;
-  color: #1a1a1a;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
 }
 
 .summary-total {
-  font-size: 24px;
+  font-size: 16px;
   font-weight: 700;
-  color: #ff6b6b;
+  color: #111827;
 }
 
 .summary-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .checkout-btn {
   width: 100%;
-  padding: 12px 20px;
-  background-color: #ff6b6b;
-  color: #ffffff;
+  padding: 10px 12px;
+  background-color: #111827;
+  color: #fff;
   border: none;
   border-radius: 6px;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s;
 }
 
 .checkout-btn:hover:not(:disabled) {
-  background-color: #ff5252;
-  box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+  background-color: #1f2937;
 }
 
 .checkout-btn:disabled {
-  background-color: #cccccc;
+  background-color: #d1d5db;
   cursor: not-allowed;
   opacity: 0.6;
 }

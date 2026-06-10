@@ -1,5 +1,24 @@
 package com.xps.identity.service;
 
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.Objects;
+import java.util.StringJoiner;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.xps.identity.dto.request.AuthenticationRequest;
 import com.xps.identity.dto.request.IntrospectRequest;
 import com.xps.identity.dto.request.LogoutRequest;
@@ -8,33 +27,17 @@ import com.xps.identity.dto.response.AuthenticationResponse;
 import com.xps.identity.dto.response.IntrospectResponse;
 import com.xps.identity.entity.InvalidatedToken;
 import com.xps.identity.entity.User;
+import com.xps.identity.entity.UserStatus;
 import com.xps.identity.exception.AppException;
 import com.xps.identity.exception.ErrorCode;
 import com.xps.identity.repository.InvalidatedTokenRepository;
 import com.xps.identity.repository.UserRepository;
-import com.nimbusds.jose.*;
-import com.nimbusds.jose.crypto.MACSigner;
-import com.nimbusds.jose.crypto.MACVerifier;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
-
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.Objects;
-import java.util.StringJoiner;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -67,6 +70,15 @@ public class AuthenticationService {
             isValid = false;
         }
 
+        if (isValid && Objects.nonNull(jwt)) {
+            String userId = jwt.getJWTClaimsSet().getSubject();
+            User user = userRepository.findById(userId).orElse(null);
+
+            if (user == null || normalizeStatus(user.getStatus()) != UserStatus.ACTIVE) {
+                isValid = false;
+            }
+        }
+
         return IntrospectResponse.builder()
                 .userId(Objects.nonNull(jwt) ? jwt.getJWTClaimsSet().getSubject() : null)
                 .valid(isValid)
@@ -82,6 +94,7 @@ public class AuthenticationService {
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
+        if (normalizeStatus(user.getStatus()) != UserStatus.ACTIVE) throw new AppException(ErrorCode.UNAUTHENTICATED);
 
         var token = generateToken(user);
 
@@ -119,6 +132,9 @@ public class AuthenticationService {
 
         var user =
                 userRepository.findByUsername(username).orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+        if (normalizeStatus(user.getStatus()) != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
         var token = generateToken(user);
 
@@ -186,6 +202,10 @@ public class AuthenticationService {
             });
 
         return stringJoiner.toString();
+    }
+
+    private UserStatus normalizeStatus(UserStatus status) {
+        return status == null ? UserStatus.ACTIVE : status;
     }
 
     private record TokenInfo(String token, Date expiryDate) {}

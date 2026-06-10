@@ -1,9 +1,11 @@
 package com.xps.identity.dto.response;
 
+import java.util.Set;
+
+import com.xps.identity.entity.UserStatus;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Set;
 
 @Data
 @NoArgsConstructor
@@ -15,5 +17,6 @@ public class UserResponse {
     String username;
     String email;
     boolean emailVerified;
+    UserStatus status;
     Set<RoleResponse> roles;
 }

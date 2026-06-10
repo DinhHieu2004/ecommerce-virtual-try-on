@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { orderApi } from "../../features/order/api/orderApi";
-import type { OrderResponse } from "../../features/order/types";
+import { getOrderStatusLabel } from "../../features/order/status";
+import type { ComplaintResponse, OrderResponse, ReturnRequestResponse } from "../../features/order/types";
+import { OrderItemReviewPanel } from "../../features/review/components/OrderItemReviewPanel";
 import "./OrdersPage.css";
 
 const formatCurrency = (value: number) =>
@@ -20,12 +22,19 @@ const formatDate = (value: string) =>
     year: "numeric",
   });
 
+const RETURN_WINDOW_DAYS = 15;
+const RETURN_WINDOW_MS = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
 export const OrderDetailPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const [order, setOrder] = useState<OrderResponse | null>(null);
+  const [returnRequests, setReturnRequests] = useState<ReturnRequestResponse[]>([]);
+  const [complaints, setComplaints] = useState<ComplaintResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     const loadOrder = async () => {
@@ -38,8 +47,14 @@ export const OrderDetailPage = () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await orderApi.getDetailOrder(id);
+        const [data, myReturnRequests, myComplaints] = await Promise.all([
+          orderApi.getDetailOrder(id),
+          orderApi.getMyReturnRequests(),
+          orderApi.getMyComplaints(),
+        ]);
         setOrder(data);
+        setReturnRequests(myReturnRequests);
+        setComplaints(myComplaints);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unable to load order details.");
       } finally {
@@ -62,6 +77,44 @@ export const OrderDetailPage = () => {
   }, [order]);
 
   const getOriginalLinePrice = (unitPrice: number, quantity: number) => unitPrice * quantity;
+  const completedOrder = order?.status === "COMPLETED";
+  const refundEligible =
+    completedOrder &&
+    !order.refundCompleted &&
+    Boolean(order.completedAt) &&
+    Date.now() - new Date(order.completedAt || "").getTime() <= RETURN_WINDOW_MS;
+  const refundButtonLabel = !order
+    ? "Hoàn tiền"
+    : order.refundCompleted
+      ? "Đã hoàn tiền"
+      : !order.completedAt
+        ? "Chưa đủ dữ liệu"
+        : refundEligible
+          ? "Hoàn tiền"
+          : "Hết hạn hoàn tiền";
+  const orderStatusLabel = order ? getOrderStatusLabel(order.status) : "";
+  const returnStatusByItemId = useMemo(
+    () => Object.fromEntries(returnRequests.map((item) => [item.orderItemId, item.status])),
+    [returnRequests],
+  );
+  const complaintStatusByKey = useMemo(
+    () => Object.fromEntries(complaints.map((item) => [item.orderItemId || item.orderId, item.status])),
+    [complaints],
+  );
+
+  useEffect(() => {
+    const reviewOrderItemId = (location.state as { reviewOrderItemId?: string } | null)?.reviewOrderItemId;
+    if (!reviewOrderItemId || !order) {
+      return;
+    }
+
+    const target = itemRefs.current[reviewOrderItemId];
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.add("order-detail-item-highlight");
+      window.setTimeout(() => target.classList.remove("order-detail-item-highlight"), 2200);
+    }
+  }, [location.state, order]);
 
   return (
     <div className="orders-page">
@@ -90,7 +143,7 @@ export const OrderDetailPage = () => {
                     <strong>#{order.orderId}</strong>
                     <p>{formatDate(order.createdAt)}</p>
                   </div>
-                  <span className="order-status">{order.status}</span>
+                    <span className="order-status">{orderStatusLabel}</span>
                 </div>
               </div>
 
@@ -98,34 +151,114 @@ export const OrderDetailPage = () => {
                 <h3>Items</h3>
                 <div className="order-detail-items">
                   {order.items.map((item) => (
-                    <button
+                    <div
                       key={item.orderItemId}
-                      className="order-detail-item"
-                      onClick={() => navigate(`/product/${item.productId}`)}
+                      ref={(node) => {
+                        itemRefs.current[item.orderItemId] = node;
+                      }}
+                      className="order-detail-item-group"
                     >
-                      <img src={item.productImage} alt={item.productName} />
-                      <div className="order-detail-item-info">
-                        <strong>{item.productName}</strong>
-                        <span>Variant: {item.variantInfo || item.skuCode}</span>
-                        <span>Quantity: {item.quantity}</span>
-                        {item.discountAmount > 0 ? (
-                          <>
-                            <span
-                              style={{
-                                color: "#9ca3af",
-                                textDecoration: "line-through",
+                      {returnStatusByItemId[item.orderItemId] ? (
+                        <div className={`order-mini-status return ${returnStatusByItemId[item.orderItemId]!.toLowerCase()}`}>
+                          Hoàn tiền: {returnStatusByItemId[item.orderItemId]}
+                        </div>
+                      ) : null}
+                      {complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId] ? (
+                        <div className={`order-mini-status complaint ${(complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId])!.toLowerCase()}`}>
+                          Khiếu nại: {complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId]}
+                        </div>
+                      ) : null}
+                      <div
+                        className="order-detail-item"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/product/${item.productId}`)}
+                      >
+                        <img src={item.productImage} alt={item.productName} />
+                        <div className="order-detail-item-info">
+                          <strong>{item.productName}</strong>
+                          <span>Variant: {item.variantInfo || item.skuCode}</span>
+                          <span>Quantity: {item.quantity}</span>
+                          {item.discountAmount > 0 ? (
+                            <>
+                              <span
+                                style={{
+                                  color: "#9ca3af",
+                                  textDecoration: "line-through",
+                                }}
+                              >
+                                Original: {formatCurrency(getOriginalLinePrice(item.unitPrice, item.quantity))}
+                              </span>
+                              <span>Discount: -{formatCurrency(item.discountAmount)}</span>
+                              <span>Price: {formatCurrency(item.finalPrice)}</span>
+                            </>
+                          ) : (
+                            <span>Price: {formatCurrency(item.finalPrice || item.subtotal || item.unitPrice)}</span>
+                          )}
+                          {completedOrder ? (
+                          <button
+                            type="button"
+                            className="order-review-btn secondary refund-inline-btn"
+                            disabled={!refundEligible}
+                              title={refundButtonLabel}
+                              onClick={(event) => {
+                                event.stopPropagation();
+
+                                if (!refundEligible) {
+                                  return;
+                                }
+
+                                navigate(`/orders/${order.orderId}/refund/${item.orderItemId}`);
                               }}
                             >
-                              Original: {formatCurrency(getOriginalLinePrice(item.unitPrice, item.quantity))}
-                            </span>
-                            <span>Discount: -{formatCurrency(item.discountAmount)}</span>
-                            <span>Price: {formatCurrency(item.finalPrice)}</span>
-                          </>
-                        ) : (
-                          <span>Price: {formatCurrency(item.finalPrice || item.subtotal || item.unitPrice)}</span>
-                        )}
+                              {refundButtonLabel}
+                            </button>
+                          ) : null}
+                          {order.status === "SHIPPING" ? (
+                            <button
+                              type="button"
+                              className="order-review-btn secondary refund-inline-btn"
+                              onClick={async (event) => {
+                                event.stopPropagation();
+
+                                try {
+                                  const updated = await orderApi.confirmDelivered(order.orderId);
+                                  setOrder(updated);
+                                } catch (confirmError) {
+                                  setError(confirmError instanceof Error ? confirmError.message : "Unable to confirm delivery.");
+                                }
+                              }}
+                            >
+                              Xác nhận đã nhận hàng
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="order-review-btn secondary refund-inline-btn"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              navigate("/complaints", {
+                                state: {
+                                  orderId: order.orderId,
+                                  orderItemId: item.orderItemId,
+                                },
+                              });
+                            }}
+                          >
+                            Khiếu nại
+                          </button>
+                        </div>
                       </div>
-                    </button>
+
+                      <OrderItemReviewPanel
+                        orderItemId={item.orderItemId}
+                        orderStatus={order.status}
+                        productId={item.productId}
+                        productName={item.productName}
+                        productImage={item.productImage}
+                        shopId={item.shopId}
+                      />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -144,7 +277,7 @@ export const OrderDetailPage = () => {
               <div className="order-detail-card">
                 <h3>Summary</h3>
                 <div className="order-info-list">
-                  <p><strong>Status:</strong> {order.status}</p>
+                  <p><strong>Status:</strong> {orderStatusLabel}</p>
                   <p><strong>Total:</strong> {formatCurrency(order.totalPrice)}</p>
                   <p><strong>Subtotal:</strong> {formatCurrency(order.totalAmount)}</p>
                 </div>

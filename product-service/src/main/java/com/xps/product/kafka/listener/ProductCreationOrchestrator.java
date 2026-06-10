@@ -4,13 +4,13 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.xps.product.dto.request.ProductRequest;
+import com.xps.product.kafka.producer.ProductImageTaskProducer;
+import com.xps.product.kafka.producer.ProductShippingTaskProducer;
+import com.xps.product.kafka.producer.ProductVariantTaskProducer;
 import com.xps.product.kafka.task.ImageTask;
 import com.xps.product.kafka.task.ProductCreationTask;
 import com.xps.product.kafka.task.ShippingTask;
 import com.xps.product.kafka.task.VariantTask;
-import com.xps.product.kafka.producer.ProductImageTaskProducer;
-import com.xps.product.kafka.producer.ProductShippingTaskProducer;
-import com.xps.product.kafka.producer.ProductVariantTaskProducer;
 import com.xps.product.service.ProductAttributeService;
 import com.xps.product.service.ProductClassificationService;
 

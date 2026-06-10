@@ -1,70 +1,73 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import { LanguageSwitcher } from "../../components/LanguageSwitcher";
+import { TranslationSample } from "../../components/TranslationSample";
 import { useSellerPortal } from "../../context/SellerPortalContext";
 import "./DashboardHomePage.css";
 
 export function DashboardHomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { shop } = useSellerPortal();
 
-  const createdDate = shop?.createdAt
-    ? new Date(shop.createdAt).toLocaleDateString("vi-VN")
-    : "--";
+  const createdDate = shop?.createdAt ? new Date(shop.createdAt).toLocaleDateString("vi-VN") : "--";
+  const fallbackName = shop?.name ?? t("layout.defaultSeller");
 
   return (
     <div className="seller-home">
       <section className="seller-home-hero">
         <div>
-          <p className="section-kicker">Seller Dashboard</p>
-          <h1>{shop?.name ?? "Shop cua ban"} da san sang van hanh.</h1>
-          <p>
-            Seller flow da duoc khoi tao theo dung spec: login xong, frontend tu kiem tra shop
-            trong vendor-service va dieu huong vao dashboard nay.
-          </p>
+          <p className="section-kicker">{t("dashboard.kicker")}</p>
+          <h1>{t("dashboard.title", { name: fallbackName })}</h1>
+          <p>{t("dashboard.description")}</p>
         </div>
 
         <div className="hero-actions">
-          <button onClick={() => navigate("/products")}>Quan ly san pham</button>
+          <button onClick={() => navigate("/products")}>{t("dashboard.manageProducts")}</button>
           <button className="ghost" onClick={() => navigate("/shop")}>
-            Xem thong tin shop
+            {t("dashboard.viewShop")}
           </button>
+          <LanguageSwitcher />
         </div>
       </section>
 
+      <TranslationSample name={fallbackName} />
+
       <section className="seller-home-grid">
         <article className="overview-card accent">
-          <span>Trang thai shop</span>
+          <span>{t("dashboard.shopStatus")}</span>
           <strong>{shop?.status ?? "ACTIVE"}</strong>
-          <p>Du lieu nay lay truc tiep tu vendor-service cua nguoi ban.</p>
+          <p>{t("dashboard.shopStatusDescription")}</p>
         </article>
         <article className="overview-card">
-          <span>Ma shop</span>
-          <strong>{shop?.shopId ?? "--"}</strong>
-          <p>Shop ID se duoc frontend dung de goi cac API seller tiep theo.</p>
+          <span>{t("dashboard.shopCode")}</span>
+          <strong>{shop?.shopId ?? t("common.notAvailable")}</strong>
+          <p>{t("dashboard.shopCodeDescription")}</p>
         </article>
         <article className="overview-card">
-          <span>Ngay tao</span>
+          <span>{t("dashboard.createdDate")}</span>
           <strong>{createdDate}</strong>
-          <p>Ngay bat dau seller workspace cua tai khoan hien tai.</p>
+          <p>{t("dashboard.createdDateDescription")}</p>
         </article>
       </section>
 
       <section className="next-step-panel">
         <div>
-          <p className="section-kicker">Buoc dau da xong</p>
-          <h2>Nhung luong da hoat dong</h2>
+          <p className="section-kicker">{t("dashboard.firstStep")}</p>
+          <h2>{t("dashboard.flowsTitle")}</h2>
         </div>
         <div className="next-step-list">
           <div>
-            <strong>Login</strong>
-            <p>Dung lai API dang nhap hien co tu identity service.</p>
+            <strong>{t("dashboard.flowLoginTitle")}</strong>
+            <p>{t("dashboard.flowLoginDescription")}</p>
           </div>
           <div>
-            <strong>Check shop</strong>
-            <p>Frontend tu goi vendor-service qua endpoint `my-shop`.</p>
+            <strong>{t("dashboard.flowShopTitle")}</strong>
+            <p>{t("dashboard.flowShopDescription")}</p>
           </div>
           <div>
-            <strong>Danh sach san pham</strong>
-            <p>Trang san pham da goi API theo `shopId` trong product-service.</p>
+            <strong>{t("dashboard.flowProductsTitle")}</strong>
+            <p>{t("dashboard.flowProductsDescription")}</p>
           </div>
         </div>
       </section>

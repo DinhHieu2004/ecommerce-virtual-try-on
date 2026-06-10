@@ -1,0 +1,88 @@
+.system-announcements {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.system-announcement-strip {
+  display: grid;
+  gap: 10px;
+}
+
+.system-announcement-pill {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(19, 78, 74, 0.12), rgba(14, 165, 233, 0.1));
+  border: 1px solid rgba(15, 118, 110, 0.18);
+}
+
+.system-announcement-pill strong {
+  font-size: 0.95rem;
+}
+
+.system-announcement-pill p {
+  margin: 0;
+  color: #52616a;
+  line-height: 1.45;
+}
+
+.system-banner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.system-banner-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 18px 30px rgba(15, 23, 42, 0.18);
+}
+
+.system-banner-copy span {
+  display: inline-flex;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.system-banner-copy h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.system-banner-copy p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.5;
+}
+
+.system-banner-card img {
+  width: 120px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+@media (max-width: 720px) {
+  .system-banner-card {
+    grid-template-columns: 1fr;
+  }
+
+  .system-banner-card img {
+    width: 100%;
+    height: 160px;
+  }
+}

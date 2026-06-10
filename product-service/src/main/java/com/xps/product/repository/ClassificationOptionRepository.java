@@ -18,4 +18,6 @@ public interface ClassificationOptionRepository extends JpaRepository<Classifica
      */
     Optional<ClassificationOption> findByClassificationProductProductIdAndClassificationClassificationNameAndOptionName(
             String productId, String classificationName, String optionName);
+
+    void deleteByClassification_Product_ProductId(String productId);
 }

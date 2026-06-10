@@ -41,6 +41,9 @@ app:
   kafka:
     topic:
       product-creation-start: product-creation-start-topic
+      product-created: product-created-topic
+      product-updated: product-updated-topic
+      product-deleted: product-deleted-topic
       product-images: product-images
       product-shipping: product-shipping
       product-variants: product-variants
@@ -63,3 +66,7 @@ app:
       url: http://localhost:8084/file
     promotion:
       url: http://localhost:8099/promotion
+    virtual-try-on:
+      url: https://6a2d-34-125-132-158.ngrok-free.app/process
+      connect-timeout-ms: 60000
+      read-timeout-ms: 60000

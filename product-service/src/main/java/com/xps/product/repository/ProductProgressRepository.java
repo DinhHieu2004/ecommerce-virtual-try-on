@@ -10,4 +10,6 @@ public interface ProductProgressRepository extends JpaRepository<ProductProgress
     Optional<ProductProgress> findByProductId(String productId);
 
     boolean existsByProductId(String productId);
+
+    void deleteByProductId(String productId);
 }

@@ -1,86 +1,101 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { UserMenu } from "../auth/components/UserMenu";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { MiniCart } from "../cart/components/MiniCart";
 import "./Header.css";
 
 export const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { t } = useTranslation();
   const { profile, loading, logout } = useAuth();
+  const { language, setLanguage } = useLanguage();
+  const [keyword, setKeyword] = useState("");
+
+  useEffect(() => {
+    if (!location.pathname.startsWith("/search")) {
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+    setKeyword(params.get("keyword") || "");
+  }, [location.pathname, location.search]);
+
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextKeyword = keyword.trim();
+    navigate(nextKeyword ? `/search?keyword=${encodeURIComponent(nextKeyword)}` : "/search");
+  };
+
+  if (location.pathname.startsWith("/auth")) {
+    return null;
+  }
 
   return (
-    <header style={{
-        borderBottom: '1px solid #e5e7eb',
-        padding: '12px 16px',
-        position: 'sticky',
-        top: 0,
-        backgroundColor: '#fff',
-        zIndex: 100
-    }}>
-        <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            maxWidth: '1280px',
-            margin: '0 auto'
-        }}>
-            {/* Logo */}
-            <div 
-              style={{ fontSize: '18px', fontWeight: '600', cursor: 'pointer' }} 
-              onClick={() => navigate("/")}
-            >
-              ShopX
-            </div>
+    <header className="buyer-header">
+      <div className="buyer-header__inner">
+        <button className="buyer-brand" onClick={() => navigate("/")}>
+          ShopX
+        </button>
 
-            {/* Menu điều hướng */}
-            <div style={{
-                display: 'flex',
-                gap: '24px',
-                fontSize: '14px',
-                color: '#666'
-            }}>
-                <span style={{ cursor: 'pointer' }}>Danh mục</span>
-                <span style={{ cursor: 'pointer' }}>Flash Sale</span>
-                <span style={{ cursor: 'pointer' }}>Xu hướng</span>
-            </div>
+        <div className="buyer-header__center">
+          <nav className="buyer-header__nav" aria-label="Primary">
+            <button type="button">{t("header.categories")}</button>
+            <button type="button">{t("header.flashSale")}</button>
+            <button type="button">{t("header.trending")}</button>
+            <button type="button" onClick={() => navigate("/complaints")}>
+              Khiếu nại
+            </button>
+          </nav>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                <MiniCart />
-                
-              
-                {!loading && (
-                    profile ? (
-                      <UserMenu 
-                        userName={profile.firstName ? `${profile.firstName} ${profile.lastName}` : profile.username} 
-                        onLogout={logout}
-                      />
-                    ) : (
-                      <div className="auth-links" style={{ display: 'flex', gap: '12px' }}>
-                          <button 
-                            onClick={() => navigate("/auth?mode=register")} 
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px' }}
-                          >
-                            Đăng ký
-                          </button>
-                          <button 
-                            onClick={() => navigate("/auth")} 
-                            style={{ 
-                              background: '#000', 
-                              color: '#fff', 
-                              padding: '6px 16px', 
-                              borderRadius: '4px', 
-                              border: 'none', 
-                              cursor: 'pointer',
-                              fontSize: '14px'
-                            }}
-                          >
-                            Đăng nhập
-                          </button>
-                      </div>
-                    )
-                )}
-            </div>
+          <form className="buyer-header__search" onSubmit={submitSearch}>
+            <input
+              className="buyer-header__search-input"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder={t("products.search")}
+              aria-label={t("common.search")}
+            />
+            <button className="buyer-header__search-button" type="submit">
+              {t("common.search")}
+            </button>
+          </form>
         </div>
+
+        <div className="buyer-header__actions">
+          <MiniCart />
+
+          <div className="language-toggle" aria-label="Language switcher">
+            <button type="button" onClick={() => setLanguage("en")} className={language === "en" ? "active" : ""}>
+              EN
+            </button>
+            <button type="button" onClick={() => setLanguage("vi")} className={language === "vi" ? "active" : ""}>
+              VI
+            </button>
+          </div>
+
+          {!loading ? (
+            profile ? (
+              <UserMenu
+                userName={profile.firstName ? `${profile.firstName} ${profile.lastName}` : profile.username}
+                onLogout={logout}
+              />
+            ) : (
+              <div className="auth-links">
+                <button type="button" onClick={() => navigate("/auth?mode=register")}>
+                  {t("header.signup")}
+                </button>
+                <button type="button" className="buyer-header__login" onClick={() => navigate("/auth")}>
+                  {t("header.login")}
+                </button>
+              </div>
+            )
+          ) : null}
+        </div>
+      </div>
     </header>
   );
 };

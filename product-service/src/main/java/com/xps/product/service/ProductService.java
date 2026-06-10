@@ -13,6 +13,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.xps.product.dto.ApiResponse;
@@ -32,19 +34,25 @@ import com.xps.product.entity.ProductStatus;
 import com.xps.product.entity.ProductVariant;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
+import com.xps.product.kafka.dto.ProductSearchEvent;
 import com.xps.product.kafka.producer.ProductCreationTaskProducer;
+import com.xps.product.kafka.producer.ProductSearchEventProducer;
 import com.xps.product.mapper.ProductAttributeMapper;
 import com.xps.product.mapper.ProductImageMapper;
 import com.xps.product.mapper.ProductMapper;
 import com.xps.product.mapper.ProductShippingMapper;
 import com.xps.product.mapper.ProductVariantMapper;
+import com.xps.product.repository.CategoryRepository;
 import com.xps.product.repository.ProductAttributeRepository;
 import com.xps.product.repository.ProductClassificationRepository;
 import com.xps.product.repository.ProductImageRepository;
 import com.xps.product.repository.ProductProgressRepository;
 import com.xps.product.repository.ProductRepository;
 import com.xps.product.repository.ProductShippingRepository;
+import com.xps.product.repository.ProductShippingServiceRepository;
 import com.xps.product.repository.ProductVariantRepository;
+import com.xps.product.repository.ClassificationOptionRepository;
+import com.xps.product.repository.VariantOptionRepository;
 import com.xps.product.repository.httpClient.FileClient;
 
 import lombok.AccessLevel;
@@ -61,28 +69,37 @@ public class ProductService {
 
     ProductRepository productRepository;
     ProductProgressRepository progressRepository;
+    CategoryRepository categoryRepository;
     ProductMapper productMapper;
     ProductImageRepository productImageRepository;
     FileClient fileClient;
     ProductCreationTaskProducer productCreationTaskProducer;
+    ProductSearchEventProducer productSearchEventProducer;
     ProductProgressService progressService;
     ProductVariantRepository productVariantRepository;
     PromotionPricingFacade promotionPricingFacade;
+    ProductClassificationService productClassificationService;
+    ProductVariantService productVariantService;
+    ProductShippingProviderService productShippingProviderService;
 
     // Repositories and mappers for related data
     ProductAttributeRepository productAttributeRepository;
     ProductClassificationRepository productClassificationRepository;
+    ClassificationOptionRepository classificationOptionRepository;
     ProductShippingRepository productShippingRepository;
+    ProductShippingServiceRepository productShippingServiceRepository;
+    VariantOptionRepository variantOptionRepository;
 
     ProductImageMapper productImageMapper;
     ProductVariantMapper productVariantMapper;
     ProductAttributeMapper productAttributeMapper;
     ProductShippingMapper productShippingMapper;
 
+    @Transactional(readOnly = true)
     public ProductResponse getDetailProduct(String id) {
         // Load product
         Product product =
-                productRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+                productRepository.findByProductId(id).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
         // Map base product to response
         ProductResponse response = productMapper.toProductResponse(product);
@@ -178,6 +195,8 @@ public class ProductService {
         shippingOpt.ifPresent(
                 shipping -> response.setShipping(productShippingMapper.toProductShippingResponse(shipping)));
 
+        response.setShippingProviders(productShippingProviderService.getShippingProviders(id));
+
         return response;
     }
 
@@ -238,6 +257,7 @@ public class ProductService {
         product.setStatus(ProductStatus.creating);
         product.setUserId(userId);
         product = productRepository.save(product);
+        Product savedProduct = product;
 
         ProductProgress productProgress =
                 ProductProgress.builder().productId(product.getProductId()).build();
@@ -246,14 +266,155 @@ public class ProductService {
 
         progressService.initProgress(product.getProductId());
 
+        productShippingProviderService.syncShippingProviders(
+                product.getProductId(), productRequest.getShippingProviderIds());
+
         List<String> uploadedProductImages = uploadProductImages(productImages);
 
         Map<String, String> uploadedVariantImages = uploadVariantImages(variantImages);
 
         productCreationTaskProducer.publishCreationTask(
-                productRequest, product.getProductId(), uploadedProductImages, uploadedVariantImages);
+                productRequest, savedProduct.getProductId(), uploadedProductImages, uploadedVariantImages);
+        publishAfterCommit(
+                () -> productSearchEventProducer.publishCreated(buildSearchEvent(savedProduct, productRequest)));
 
-        return productMapper.toProductResponse(product);
+        return productMapper.toProductResponse(savedProduct);
+    }
+
+    @Transactional
+    public ProductResponse updateProduct(String productId, ProductRequest productRequest) {
+        return updateProduct(productId, productRequest, null, null);
+    }
+
+    @Transactional
+    public ProductResponse updateProduct(
+            String productId,
+            ProductRequest productRequest,
+            MultipartFile[] productImages,
+            Map<String, MultipartFile> variantImages) {
+        Product existing = productRepository
+                .findByProductId(productId)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+
+        Map<String, String> existingVariantImages = productVariantRepository.findByProduct_ProductId(productId).stream()
+                .filter(variant -> variant.getSku() != null && !variant.getSku().isBlank())
+                .filter(variant -> variant.getVariantImage() != null && !variant.getVariantImage().isBlank())
+                .collect(Collectors.toMap(
+                        ProductVariant::getSku,
+                        ProductVariant::getVariantImage,
+                        (left, right) -> left));
+
+        List<String> uploadedProductImages = uploadProductImages(productImages);
+        Map<String, String> uploadedVariantImages = mergeVariantImageMaps(
+                existingVariantImages, uploadVariantImages(variantImages));
+
+        Product updated = productMapper.toProduct(productRequest);
+        updated.setProductId(existing.getProductId());
+        updated.setUserId(existing.getUserId());
+        updated.setStatus(existing.getStatus());
+        updated.setRatingCount(existing.getRatingCount());
+        updated.setRatingTotal(existing.getRatingTotal());
+        updated.setRatingAverage(existing.getRatingAverage());
+        updated.setCreatedAt(existing.getCreatedAt());
+
+        Product savedProduct = productRepository.save(updated);
+
+        syncRelatedData(savedProduct.getProductId(), productRequest, uploadedProductImages, uploadedVariantImages);
+
+        publishAfterCommit(
+                () -> productSearchEventProducer.publishUpdated(buildSearchEvent(savedProduct, productRequest)));
+
+        return getDetailProduct(savedProduct.getProductId());
+    }
+
+    @Transactional
+    public void deleteProduct(String productId) {
+        Product product = productRepository
+                .findByProductId(productId)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+        ProductSearchEvent event = buildSearchEvent(product, null);
+
+        productShippingRepository.deleteByProduct_ProductId(productId);
+        productShippingServiceRepository.deleteByProduct_ProductId(productId);
+        productAttributeRepository.deleteByProduct_ProductId(productId);
+        variantOptionRepository.deleteByVariant_Product_ProductId(productId);
+        classificationOptionRepository.deleteByClassification_Product_ProductId(productId);
+        productClassificationRepository.deleteByProduct_ProductId(productId);
+        productImageRepository.deleteByProduct_ProductId(productId);
+        productVariantRepository.deleteByProduct_ProductId(productId);
+        progressRepository.deleteByProductId(productId);
+        productRepository.delete(product);
+
+        publishAfterCommit(() -> productSearchEventProducer.publishDeleted(event));
+    }
+
+    private void syncRelatedData(
+            String productId,
+            ProductRequest request,
+            List<String> productImageUrls,
+            Map<String, String> variantImageUrls) {
+        if (request == null) {
+            return;
+        }
+
+        if (request.getShippingProviderIds() != null) {
+            productShippingProviderService.syncShippingProviders(productId, request.getShippingProviderIds());
+        }
+
+        if (request.getShipping() != null) {
+            productShippingRepository.deleteByProduct_ProductId(productId);
+            var shipping = productShippingMapper.toProductShipping(request.getShipping());
+            shipping.setProduct(productRepository.getReferenceById(productId));
+            productShippingRepository.save(shipping);
+        }
+
+        if (productImageUrls != null && !productImageUrls.isEmpty()) {
+            productImageRepository.deleteByProduct_ProductId(productId);
+            var productRef = productRepository.getReferenceById(productId);
+            List<ProductImage> imageEntities = IntStream.range(0, productImageUrls.size())
+                    .mapToObj(index -> ProductImage.builder()
+                            .product(productRef)
+                            .imageUrl(productImageUrls.get(index))
+                            .imageType(com.xps.product.entity.ImageType.gallery)
+                            .displayOrder(index + 1)
+                            .build())
+                    .toList();
+            productImageRepository.saveAll(imageEntities);
+        }
+
+        if (request.getAttributes() != null) {
+            productAttributeRepository.deleteByProduct_ProductId(productId);
+            var productRef = productRepository.getReferenceById(productId);
+            productAttributeRepository.saveAll(request.getAttributes().stream()
+                    .map(productAttributeMapper::toProductAttribute)
+                    .peek(attribute -> attribute.setProduct(productRef))
+                    .toList());
+        }
+
+        if (request.getClassifications() != null) {
+            variantOptionRepository.deleteByVariant_Product_ProductId(productId);
+            classificationOptionRepository.deleteByClassification_Product_ProductId(productId);
+            productClassificationRepository.deleteByProduct_ProductId(productId);
+            productClassificationService.createClassifications(productId, request.getClassifications());
+        }
+
+        if (request.getVariants() != null) {
+            productVariantRepository.deleteByProduct_ProductId(productId);
+            productVariantService.createVariants(
+                    productId, request.getVariants(), variantImageUrls == null ? Collections.emptyMap() : variantImageUrls);
+        }
+    }
+
+    private Map<String, String> mergeVariantImageMaps(Map<String, String> existing, Map<String, String> uploaded) {
+        if ((existing == null || existing.isEmpty()) && (uploaded == null || uploaded.isEmpty())) {
+            return Collections.emptyMap();
+        }
+
+        Map<String, String> merged = existing == null ? new java.util.HashMap<>() : new java.util.HashMap<>(existing);
+        if (uploaded != null && !uploaded.isEmpty()) {
+            merged.putAll(uploaded);
+        }
+        return merged;
     }
 
     private List<String> uploadProductImages(MultipartFile[] files) {
@@ -380,5 +541,45 @@ public class ProductService {
                 .ratingCount(defaultRatingCount(product))
                 .ratingAverage(defaultRatingAverage(product))
                 .build();
+    }
+
+    private ProductSearchEvent buildSearchEvent(Product product, ProductRequest request) {
+        String categoryName = null;
+        if (request != null && request.getCategoryId() != null) {
+            categoryName = categoryRepository
+                    .findById(request.getCategoryId())
+                    .map(category -> category.getCategoryName())
+                    .orElse(request.getCategoryId());
+        } else if (product.getCategory() != null) {
+            categoryName = product.getCategory().getCategoryName();
+        }
+
+        return ProductSearchEvent.builder()
+                .productId(product.getProductId())
+                .shopId(product.getShopId())
+                .name(
+                        request != null && request.getProductName() != null
+                                ? request.getProductName()
+                                : product.getProductName())
+                .description(
+                        request != null && request.getDescription() != null
+                                ? request.getDescription()
+                                : product.getDescription())
+                .category(categoryName)
+                .build();
+    }
+
+    private void publishAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+            return;
+        }
+
+        action.run();
     }
 }

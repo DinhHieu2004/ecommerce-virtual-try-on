@@ -1,32 +1,39 @@
 package com.xps.identity.service;
 
-import com.xps.identity.kafka.dto.NotificationEvent;
-import com.xps.identity.constant.PredefinedRole;
-import com.xps.identity.dto.request.UserCreationRequest;
-import com.xps.identity.dto.request.UserUpdateRequest;
-import com.xps.identity.dto.response.UserResponse;
-import com.xps.identity.entity.Role;
-import com.xps.identity.entity.User;
-import com.xps.identity.exception.AppException;
-import com.xps.identity.exception.ErrorCode;
-import com.xps.identity.mapper.ProfileMapper;
-import com.xps.identity.mapper.UserMapper;
-import com.xps.identity.kafka.producer.NotificationProducer;
-import com.xps.identity.repository.RoleRepository;
-import com.xps.identity.repository.UserRepository;
-import com.xps.identity.repository.httpclient.ProfileClient;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
-import java.util.List;
+import com.xps.identity.constant.PredefinedRole;
+import com.xps.identity.dto.request.UserCreationRequest;
+import com.xps.identity.dto.request.UserUpdateRequest;
+import com.xps.identity.dto.response.PageResponse;
+import com.xps.identity.dto.response.UserResponse;
+import com.xps.identity.entity.Role;
+import com.xps.identity.entity.User;
+import com.xps.identity.entity.UserStatus;
+import com.xps.identity.exception.AppException;
+import com.xps.identity.exception.ErrorCode;
+import com.xps.identity.kafka.dto.NotificationEvent;
+import com.xps.identity.kafka.producer.NotificationProducer;
+import com.xps.identity.mapper.ProfileMapper;
+import com.xps.identity.mapper.UserMapper;
+import com.xps.identity.repository.RoleRepository;
+import com.xps.identity.repository.UserRepository;
+import com.xps.identity.repository.httpclient.ProfileClient;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -50,6 +57,7 @@ public class UserService {
 
         user.setRoles(roles);
         user.setEmailVerified(false);
+        user.setStatus(UserStatus.ACTIVE);
 
         try {
             user = userRepository.save(user);
@@ -79,10 +87,13 @@ public class UserService {
 
     public UserResponse getMyInfo() {
         var context = SecurityContextHolder.getContext();
-        String name = context.getAuthentication().getName();
+        String id = context.getAuthentication().getName();
 
-        User user = userRepository.findByUsername(name).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        log.info("userId: {}", id);
 
+        User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        assertActive(user);
         return userMapper.toUserResponse(user);
     }
 
@@ -107,12 +118,114 @@ public class UserService {
     @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getUsers() {
         log.info("In method get Users");
-        return userRepository.findAll().stream().map(userMapper::toUserResponse).toList();
+        return userRepository.findAll().stream().map(this::normalizeAndMap).toList();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse getUser(String id) {
-        return userMapper.toUserResponse(
+        return normalizeAndMap(
                 userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public PageResponse<UserResponse> getAdminUsers(String search, String role, UserStatus status, int page, int size) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.max(1, size);
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String normalizedRole = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+
+        List<UserResponse> filtered = userRepository.findAll().stream()
+                .map(this::normalizeAndMap)
+                .filter(user -> matchesSearch(user, normalizedSearch))
+                .filter(user -> matchesRole(user, normalizedRole))
+                .filter(user -> status == null || normalizeStatus(user.getStatus()) == status)
+                .sorted(Comparator.comparing(UserResponse::getUsername, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        int totalElements = filtered.size();
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        int fromIndex = Math.min((safePage - 1) * safeSize, totalElements);
+        int toIndex = Math.min(fromIndex + safeSize, totalElements);
+
+        List<UserResponse> content = fromIndex >= toIndex ? List.of() : filtered.subList(fromIndex, toIndex);
+
+        return PageResponse.<UserResponse>builder()
+                .content(content)
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(totalElements)
+                .totalPages(totalPages)
+                .hasNext(safePage < totalPages)
+                .hasPrevious(safePage > 1 && totalElements > 0)
+                .build();
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public UserResponse getAdminUser(String id) {
+        return normalizeAndMap(
+                userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public UserResponse updateUserStatus(String id, UserStatus status) {
+        if (status == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+
+        User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        user.setStatus(status);
+        return normalizeAndMap(userRepository.save(user));
+    }
+
+    public void assertActive(User user) {
+        if (normalizeStatus(user.getStatus()) != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+    }
+
+    private UserResponse normalizeAndMap(User user) {
+        if (user.getStatus() == null) {
+            user.setStatus(UserStatus.ACTIVE);
+        }
+        return userMapper.toUserResponse(user);
+    }
+
+    private UserStatus normalizeStatus(UserStatus status) {
+        return status == null ? UserStatus.ACTIVE : status;
+    }
+
+    private boolean matchesSearch(UserResponse user, String search) {
+        if (search == null || search.isBlank()) {
+            return true;
+        }
+
+        String roleNames = user.getRoles() == null
+                ? ""
+                : user.getRoles().stream()
+                        .map(role -> role.getName().toLowerCase(Locale.ROOT))
+                        .collect(Collectors.joining(" "));
+
+        return user.getUsername().toLowerCase(Locale.ROOT).contains(search)
+                || user.getEmail().toLowerCase(Locale.ROOT).contains(search)
+                || user.getId().toLowerCase(Locale.ROOT).contains(search)
+                || roleNames.contains(search);
+    }
+
+    private boolean matchesRole(UserResponse user, String role) {
+        if (role == null || role.isBlank() || "ALL".equals(role)) {
+            return true;
+        }
+
+        boolean isAdmin = user.getRoles() != null
+                && user.getRoles().stream().anyMatch(item -> "ADMIN".equalsIgnoreCase(item.getName()));
+        if ("ADMIN".equals(role)) {
+            return isAdmin;
+        }
+        if ("USER".equals(role)) {
+            return !isAdmin;
+        }
+
+        return user.getRoles() != null
+                && user.getRoles().stream().anyMatch(item -> role.equalsIgnoreCase(item.getName()));
     }
 }

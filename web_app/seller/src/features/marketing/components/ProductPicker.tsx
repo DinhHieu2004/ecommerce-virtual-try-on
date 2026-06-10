@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { listProductVariantsByShop } from "../api/products";
 import type { ProductVariantOption } from "../types/promotion";
 
@@ -29,6 +30,7 @@ export const ProductPicker = ({
   onChange,
   onItemsChange,
 }: Props) => {
+  const { t } = useTranslation();
   const [variants, setVariants] = useState<ProductVariantOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("");
@@ -42,7 +44,7 @@ export const ProductPicker = ({
       const result = await listProductVariantsByShop(shopId, { q: keyword, page: 1, size: 50 });
       setVariants(result);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach bien the.");
+      setError(loadError instanceof Error ? loadError.message : t("marketing.productPicker.loadError") || "Could not load variants.");
     } finally {
       setLoading(false);
     }
@@ -77,12 +79,12 @@ export const ProductPicker = ({
       <div className="picker-toolbar">
         <input
           className="picker-search"
-          placeholder="Tim theo ten san pham"
+          placeholder={t("marketing.productPicker.placeholder")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         <button className="btn-secondary" type="button" onClick={() => void fetchVariants()}>
-          Tim
+          {t("marketing.productPicker.searchButton") || "Search"}
         </button>
       </div>
 
@@ -96,7 +98,7 @@ export const ProductPicker = ({
         </div>
       ) : null}
 
-      {loading ? <div className="picker-state">Dang tai bien the san pham...</div> : null}
+      {loading ? <div className="picker-state">{t("marketing.productPicker.loading") || "Loading..."}</div> : null}
       {error ? <div className="picker-state picker-state-error">{error}</div> : null}
 
       {!loading && !error ? (
@@ -110,18 +112,18 @@ export const ProductPicker = ({
                   type={multiple ? "checkbox" : "radio"}
                 />
                 <div className="picker-thumb">
-                  {item.imageUrl ? <img alt={item.productName} src={item.imageUrl} /> : <span>No image</span>}
+                  {item.imageUrl ? <img alt={item.productName} src={item.imageUrl} /> : <span>{t("products.imageFallback")}</span>}
                 </div>
                 <div className="picker-copy">
                   <strong>{item.productName}</strong>
                   <span>{item.variantName}</span>
                   <span>{formatCurrency(item.originalPrice)}</span>
-                  <span>Kho: {item.stockQuantity ?? "--"}</span>
+                  <span>{t("marketing.productPicker.stock") || "Stock"}: {item.stockQuantity ?? "--"}</span>
                 </div>
               </label>
             ))
           ) : (
-            <div className="picker-state">Khong co bien the nao phu hop.</div>
+            <div className="picker-state">{t("marketing.productPicker.empty") || "No matching variants."}</div>
           )}
         </div>
       ) : null}

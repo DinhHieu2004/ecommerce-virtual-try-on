@@ -35,4 +35,11 @@ public class ConversationController {
                 .result(conversationService.myConversations())
                 .build();
     }
+
+    @PostMapping("/{conversationId}/read")
+    ApiResponse<ConversationResponse> markAsRead(@PathVariable String conversationId) {
+        return ApiResponse.<ConversationResponse>builder()
+                .result(conversationService.markAsRead(conversationId))
+                .build();
+    }
 }

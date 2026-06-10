@@ -14,4 +14,9 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PurchaseCheckResponse {
     boolean purchased;
+    String orderItemId;
+    String orderId;
+    String productId;
+    String shopId;
+    java.time.Instant purchasedAt;
 }

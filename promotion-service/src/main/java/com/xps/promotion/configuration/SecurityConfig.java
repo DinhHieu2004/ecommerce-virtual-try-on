@@ -34,6 +34,14 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/internal/promotions/normal-sale/quote")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/internal/order-discounts/sitewide")
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, "/internal/order-discounts/voucher/validate")
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, "/internal/order-discounts/voucher/usages")
+                .permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/internal/order-discounts/voucher/usages/*")
+                .permitAll()
                 .anyRequest()
                 .authenticated());
 

@@ -41,6 +41,8 @@ interface OrderPreviewGroupResponse {
   shopName?: string;
   totalAmount: number;
   totalDiscount: number;
+  itemDiscountAmount?: number;
+  orderLevelDiscountAmount?: number;
   totalPrice: number;
   items: OrderPreviewItemResponse[];
 }
@@ -48,6 +50,8 @@ interface OrderPreviewGroupResponse {
 interface OrderPreviewResponse {
   totalAmount: number;
   totalDiscount: number;
+  itemDiscountAmount?: number;
+  orderLevelDiscountAmount?: number;
   totalPrice: number;
   groups: OrderPreviewGroupResponse[];
 }
@@ -65,7 +69,9 @@ const buildAddressLabel = (address: AddressResponse) =>
 
 const buildCreateOrderRequest = (
   draft: OrderDraft,
-  selectedAddress: AddressResponse
+  selectedAddress: AddressResponse,
+  paymentMethod: "COD" | "VNPAY",
+  voucherCode: string
 ): CreateOrderRequest => ({
   items: draft.items.map((item) => ({
     productId: item.productId,
@@ -84,9 +90,13 @@ const buildCreateOrderRequest = (
     district: selectedAddress.district,
     city: selectedAddress.city,
   },
+  paymentMethod,
+  returnUrl: `${window.location.origin}/orders`,
+  cancelUrl: `${window.location.origin}/orders`,
+  voucherCode: voucherCode.trim() || undefined,
 });
 
-const buildPreviewRequest = (draft: OrderDraft): CreateOrderRequest => ({
+const buildPreviewRequest = (draft: OrderDraft, voucherCode: string): CreateOrderRequest => ({
   items: draft.items.map((item) => ({
     productId: item.productId,
     variantId: item.variantId,
@@ -104,6 +114,7 @@ const buildPreviewRequest = (draft: OrderDraft): CreateOrderRequest => ({
     district: "",
     city: "",
   },
+  voucherCode: voucherCode.trim() || undefined,
 });
 
 export const OrderPage = () => {
@@ -112,11 +123,13 @@ export const OrderPage = () => {
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [addresses, setAddresses] = useState<AddressResponse[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "ONLINE">("COD");
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "VNPAY">("COD");
+  const [voucherCode, setVoucherCode] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [preview, setPreview] = useState<OrderPreviewResponse | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -172,14 +185,23 @@ export const OrderPage = () => {
     const loadPreview = async () => {
       if (!draft || draft.items.length === 0) {
         setPreview(null);
+        setPreviewError(null);
+        return;
+      }
+
+      const token = getAccessToken();
+      if (!token) {
+        setPreview(null);
+        setPreviewError(null);
         return;
       }
 
       try {
         setPreviewLoading(true);
+        setPreviewError(null);
         const response = await httpClient.post<ApiResponse<OrderPreviewResponse>>(
           API.ORDER.PREVIEW,
-          buildPreviewRequest(draft)
+          buildPreviewRequest(draft, voucherCode)
         );
 
         if (response.data.code !== 1000 || !response.data.result) {
@@ -189,6 +211,7 @@ export const OrderPage = () => {
         setPreview(response.data.result);
       } catch (err) {
         console.error("Failed to preview order:", err);
+        setPreviewError(err instanceof Error ? err.message : "Failed to preview order.");
         setPreview(null);
       } finally {
         setPreviewLoading(false);
@@ -196,7 +219,7 @@ export const OrderPage = () => {
     };
 
     loadPreview();
-  }, [draft]);
+  }, [draft, voucherCode]);
 
   const totalItems = useMemo(
     () => draft?.items.reduce((sum, item) => sum + item.quantity, 0) || 0,
@@ -266,7 +289,7 @@ export const OrderPage = () => {
 
     try {
       const response = await orderApi.createOrder(
-        buildCreateOrderRequest(draft, selectedAddress)
+        buildCreateOrderRequest(draft, selectedAddress, paymentMethod, voucherCode)
       );
 
       if (draft.source === "cart") {
@@ -277,11 +300,31 @@ export const OrderPage = () => {
       }
 
       clearOrderDraft();
+      const paymentUrls = response
+        .map((item) => item.paymentUrl)
+        .filter((url): url is string => Boolean(url));
+      const primaryPaymentUrl = paymentUrls.length === 1 ? paymentUrls[0] : null;
       setSuccessMessage(
-        `Order created successfully. ${response.length} order group(s) are now pending confirmation.`
+        paymentMethod === "VNPAY"
+          ? response.length === 1
+            ? "Order created successfully. Redirecting to VNPAY..."
+            : "Order created successfully. Multiple shop orders were created, so you can pay each order from the order list."
+          : `Order created successfully. ${response.length} order group(s) have been confirmed and will move to shipping.`
       );
       setDraft(null);
       setPreview(null);
+
+      if (primaryPaymentUrl) {
+        window.location.href = primaryPaymentUrl;
+      } else if (paymentMethod === "VNPAY") {
+        navigate("/orders", {
+          replace: true,
+          state: {
+            message:
+              "Multiple shop orders were created. Open the order list to pay each pending order.",
+          },
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create order.");
     } finally {
@@ -376,6 +419,7 @@ export const OrderPage = () => {
         </section>
 
         {error && <div className="order-message error">{error}</div>}
+        {previewError && <div className="order-message error">{previewError}</div>}
         {successMessage && <div className="order-message success">{successMessage}</div>}
 
         <div className="order-layout">
@@ -432,10 +476,27 @@ export const OrderPage = () => {
             <section className="order-panel">
               <div className="order-panel-header">
                 <div>
+                  <h3>Voucher</h3>
+                  <p>Nhập mã voucher nếu bạn muốn áp dụng giảm giá đơn hàng.</p>
+                </div>
+              </div>
+
+              <label className="order-voucher-input">
+                <span style={{ display: "block", marginBottom: 8, fontWeight: 600 }}>Voucher code</span>
+                <input
+                  value={voucherCode}
+                  onChange={(event) => setVoucherCode(event.target.value)}
+                  placeholder="VD: TET2026"
+                />
+              </label>
+            </section>
+
+            <section className="order-panel">
+              <div className="order-panel-header">
+                <div>
                   <h3>Payment method</h3>
                   <p>
-                    Online payment is visible for future support. The current completion
-                    flow is COD.
+                    Online payment uses VNPAY and follows the orchestration flow.
                   </p>
                 </div>
               </div>
@@ -465,26 +526,26 @@ export const OrderPage = () => {
 
                 <div
                   className={`order-payment-card ${
-                    paymentMethod === "ONLINE" ? "selected" : ""
+                    paymentMethod === "VNPAY" ? "selected" : ""
                   }`}
                 >
                   <input
                     type="radio"
                     name="payment"
-                    checked={paymentMethod === "ONLINE"}
-                    onChange={() => setPaymentMethod("ONLINE")}
+                    checked={paymentMethod === "VNPAY"}
+                    onChange={() => setPaymentMethod("VNPAY")}
                   />
                   <label
                     className="order-payment-content"
-                    onClick={() => setPaymentMethod("ONLINE")}
+                    onClick={() => setPaymentMethod("VNPAY")}
                   >
                     <div className="order-payment-title">
                       <strong>Online payment</strong>
-                      <span className="order-payment-tag">Coming later</span>
+                      <span className="order-payment-tag">VNPAY</span>
                     </div>
                     <p className="order-payment-text">
-                      This option is displayed in the interface now, but the backend payment
-                      API is not integrated yet. The order still proceeds as COD.
+                      This option sends the checkout through the payment service and then
+                      redirects you to VNPAY.
                     </p>
                   </label>
                 </div>
@@ -597,7 +658,7 @@ export const OrderPage = () => {
               </div>
               <div className="order-summary-row">
                 <span>Method</span>
-                <strong>{paymentMethod === "COD" ? "COD" : "Online (pending API)"}</strong>
+                <strong>{paymentMethod === "COD" ? "COD" : "Online (VNPAY)"}</strong>
               </div>
               <div className="order-summary-total">
                 <div>
@@ -607,10 +668,9 @@ export const OrderPage = () => {
               </div>
             </div>
 
-            {paymentMethod === "ONLINE" && (
+            {paymentMethod === "VNPAY" && (
               <div className="order-note">
-                Online payment is not connected yet. Confirming now still sends a normal
-                order request and treats the order as COD.
+                After confirmation you will be redirected to the VNPAY payment page.
               </div>
             )}
 
