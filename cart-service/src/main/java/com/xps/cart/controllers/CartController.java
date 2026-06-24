@@ -26,12 +26,10 @@ public class CartController {
                 .result(cartService.getCartForCurrentUser())
                 .build();
     }
+
     @GetMapping("/get")
     ApiResponse<CartResponse> getCartForCurrentUse1r() {
-        return ApiResponse.<CartResponse>builder()
-                .result(null)
-                .message("test")
-                .build();
+        return ApiResponse.<CartResponse>builder().result(null).message("test").build();
     }
 
     @PostMapping("/items")

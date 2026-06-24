@@ -22,6 +22,7 @@ import lombok.experimental.FieldDefaults;
 public class ProductResponse {
     String productId;
     String shopId;
+    String userId;
     String productName;
     String description;
     CategoryResponse category;

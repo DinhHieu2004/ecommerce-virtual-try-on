@@ -1,12 +1,12 @@
 package com.xps.profile.entity;
 
-
-import lombok.*;
-import lombok.experimental.FieldDefaults;
 import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.support.UUIDStringGenerator;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -31,5 +31,4 @@ public class Address {
     String city;
 
     boolean isDefault;
-
 }

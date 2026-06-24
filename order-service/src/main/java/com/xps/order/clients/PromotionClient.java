@@ -3,15 +3,15 @@ package com.xps.order.clients;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import com.xps.order.configuration.AuthenticationRequestInterceptor;
 import com.xps.order.dto.ApiResponse;
 import com.xps.order.dto.request.PromotionPricingRequest;
-import com.xps.order.dto.request.VoucherValidationRequest;
 import com.xps.order.dto.request.VoucherUsageRequest;
+import com.xps.order.dto.request.VoucherValidationRequest;
 import com.xps.order.dto.response.OrderDiscountQuoteResponse;
 import com.xps.order.dto.response.PromotionPricingResponse;
 

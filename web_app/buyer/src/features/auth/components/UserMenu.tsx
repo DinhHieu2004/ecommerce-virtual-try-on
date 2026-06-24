@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { User, LogOut, Settings, Package } from "lucide-react";
 import { clearAuthData, getAccessToken } from "../api/authApi";
 import "./UserMenu.css";
@@ -10,6 +11,7 @@ interface UserMenuProps {
 }
 
 export const UserMenu = ({ userName, onLogout }: UserMenuProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -66,12 +68,12 @@ export const UserMenu = ({ userName, onLogout }: UserMenuProps) => {
 
           <button className="user-menu-item" onClick={handleProfileClick}>
             <User size={16} />
-            <span>Profile</span>
+            <span>{t("user.menuProfile")}</span>
           </button>
 
           <button className="user-menu-item" onClick={handleOrdersClick}>
             <Package size={16} />
-            <span>My Orders</span>
+            <span>{t("user.menuOrders")}</span>
           </button>
 
           <button
@@ -82,14 +84,14 @@ export const UserMenu = ({ userName, onLogout }: UserMenuProps) => {
             }}
           >
             <Settings size={16} />
-            <span>Change Password</span>
+            <span>{t("user.menuPassword")}</span>
           </button>
 
           <div className="user-menu-divider" />
 
           <button className="user-menu-item logout" onClick={handleLogout}>
             <LogOut size={16} />
-            <span>Log Out</span>
+            <span>{t("user.menuLogout")}</span>
           </button>
         </div>
       )}

@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 import com.xps.product.entity.ProcessedEvent;
 import com.xps.product.exception.AppException;
-import com.xps.product.exception.ErrorCode;
 import com.xps.product.kafka.dto.OrderEvent;
 import com.xps.product.kafka.dto.StockResultEvent;
 import com.xps.product.kafka.dto.StockStatus;
@@ -36,19 +35,22 @@ public class StockListener {
         try {
             productVariantService.reserveStock(event.items());
 
-            processedEventRepository.save(ProcessedEvent.builder().orderId(event.orderId()).build());
+            processedEventRepository.save(
+                    ProcessedEvent.builder().orderId(event.orderId()).build());
             stockResultProducer.publishStockResult(StockResultEvent.builder()
                     .orderId(event.orderId())
                     .status(StockStatus.SUCCESS)
                     .build());
         } catch (AppException appException) {
-            StockStatus status = switch (appException.getErrorCode()) {
-                case STOCK_NOT_ENOUGH -> StockStatus.OUT_OF_STOCK;
-                case VARIANT_NOT_FOUND, PRODUCT_NOT_FOUND -> StockStatus.PRODUCT_NOT_FOUND;
-                default -> StockStatus.FAILED;
-            };
+            StockStatus status =
+                    switch (appException.getErrorCode()) {
+                        case STOCK_NOT_ENOUGH -> StockStatus.OUT_OF_STOCK;
+                        case VARIANT_NOT_FOUND, PRODUCT_NOT_FOUND -> StockStatus.PRODUCT_NOT_FOUND;
+                        default -> StockStatus.FAILED;
+                    };
 
-            processedEventRepository.save(ProcessedEvent.builder().orderId(event.orderId()).build());
+            processedEventRepository.save(
+                    ProcessedEvent.builder().orderId(event.orderId()).build());
             stockResultProducer.publishStockResult(StockResultEvent.builder()
                     .orderId(event.orderId())
                     .status(status)

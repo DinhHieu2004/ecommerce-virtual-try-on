@@ -5,11 +5,11 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 
-import com.xps.promotion.dto.internal.OrderDiscountQuoteResponse;
-import com.xps.promotion.dto.internal.VoucherValidationRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.xps.promotion.dto.internal.OrderDiscountQuoteResponse;
+import com.xps.promotion.dto.internal.VoucherValidationRequest;
 import com.xps.promotion.dto.request.VoucherUpsertRequest;
 import com.xps.promotion.dto.response.VoucherResponse;
 import com.xps.promotion.entity.Voucher;
@@ -76,7 +76,8 @@ public class VoucherService {
                     .build();
         }
 
-        Voucher voucher = voucherRepository.findByCode(request.getVoucherCode().trim().toUpperCase())
+        Voucher voucher = voucherRepository
+                .findByCode(request.getVoucherCode().trim().toUpperCase())
                 .orElse(null);
         if (voucher == null) {
             return OrderDiscountQuoteResponse.builder()

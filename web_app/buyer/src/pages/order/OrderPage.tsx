@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "../../features/header/Header";
 import { Button } from "../../shared/ui/Button";
 import { cartApi } from "../../features/cart/api/cartApi";
@@ -118,6 +119,7 @@ const buildPreviewRequest = (draft: OrderDraft, voucherCode: string): CreateOrde
 });
 
 export const OrderPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [draft, setDraft] = useState<OrderDraft | null>(null);
@@ -154,7 +156,7 @@ export const OrderPage = () => {
 
       const token = getAccessToken();
       if (!token) {
-        setError("Please sign in before placing an order.");
+        setError(t("order.errorSignIn"));
         setLoading(false);
         return;
       }
@@ -171,7 +173,7 @@ export const OrderPage = () => {
         }
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to load shipping addresses."
+          err instanceof Error ? err.message : t("order.errorLoadAddress")
         );
       } finally {
         setLoading(false);
@@ -179,7 +181,7 @@ export const OrderPage = () => {
     };
 
     loadAddresses();
-  }, [draft]);
+  }, [draft, t]);
 
   useEffect(() => {
     const loadPreview = async () => {
@@ -205,13 +207,13 @@ export const OrderPage = () => {
         );
 
         if (response.data.code !== 1000 || !response.data.result) {
-          throw new Error(response.data.message || "Failed to preview order");
+          throw new Error(response.data.message || t("order.errorPreview"));
         }
 
         setPreview(response.data.result);
       } catch (err) {
         console.error("Failed to preview order:", err);
-        setPreviewError(err instanceof Error ? err.message : "Failed to preview order.");
+        setPreviewError(err instanceof Error ? err.message : t("order.errorPreview"));
         setPreview(null);
       } finally {
         setPreviewLoading(false);
@@ -219,7 +221,7 @@ export const OrderPage = () => {
     };
 
     loadPreview();
-  }, [draft, voucherCode]);
+  }, [draft, voucherCode, t]);
 
   const totalItems = useMemo(
     () => draft?.items.reduce((sum, item) => sum + item.quantity, 0) || 0,
@@ -274,12 +276,12 @@ export const OrderPage = () => {
 
   const handleConfirmOrder = async () => {
     if (!draft || draft.items.length === 0) {
-      setError("Your order does not contain any items.");
+      setError(t("order.errorNoItems"));
       return;
     }
 
     if (!selectedAddress) {
-      setError("Please choose a shipping address.");
+      setError(t("order.errorNoAddress"));
       return;
     }
 
@@ -307,9 +309,9 @@ export const OrderPage = () => {
       setSuccessMessage(
         paymentMethod === "VNPAY"
           ? response.length === 1
-            ? "Order created successfully. Redirecting to VNPAY..."
-            : "Order created successfully. Multiple shop orders were created, so you can pay each order from the order list."
-          : `Order created successfully. ${response.length} order group(s) have been confirmed and will move to shipping.`
+            ? t("order.successVnpay")
+            : t("order.successMultipleVnpay")
+          : t("order.successCod", { count: response.length })
       );
       setDraft(null);
       setPreview(null);
@@ -320,13 +322,12 @@ export const OrderPage = () => {
         navigate("/orders", {
           replace: true,
           state: {
-            message:
-              "Multiple shop orders were created. Open the order list to pay each pending order.",
+            message: t("order.successMultipleDesc"),
           },
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create order.");
+      setError(err instanceof Error ? err.message : t("order.errorCreate"));
     } finally {
       setSubmitting(false);
     }
@@ -337,7 +338,7 @@ export const OrderPage = () => {
       <div className="order-page">
         <Header />
         <div className="order-shell">
-          <div className="order-loading">Loading your order information...</div>
+          <div className="order-loading">{t("order.loadingInfo")}</div>
         </div>
       </div>
     );
@@ -350,10 +351,10 @@ export const OrderPage = () => {
         <div className="order-shell">
           {successMessage && <div className="order-message success">{successMessage}</div>}
           <div className="order-empty">
-            <h2>No order data available</h2>
-            <p>Start from a product page or your cart to create a new order draft.</p>
+            <h2>{t("order.noData")}</h2>
+            <p>{t("order.noDataDesc")}</p>
             <Button className="order-secondary-btn" onClick={() => navigate("/")}>
-              Back to home
+              {t("common.backToHome")}
             </Button>
           </div>
         </div>
@@ -367,51 +368,46 @@ export const OrderPage = () => {
       <div className="order-shell">
         <section className="order-hero">
           <div className="order-hero-card">
-            <div className="order-badge">Order workspace</div>
+            <div className="order-badge">{t("order.workspace")}</div>
             <h1 className="order-hero-title">
-              Review the last details
-              <span>before the order is locked in.</span>
+              {t("order.reviewDetails")}
+              <span>{t("order.reviewLocked")}</span>
             </h1>
             <p className="order-hero-copy">
-              This screen combines your shipping address, payment choice, and item
-              overview in one place. Promotion totals are now previewed directly
-              from the order service before you confirm.
+              {t("order.heroCopy")}
             </p>
             <div className="order-hero-points">
               <div className="order-hero-point">
-                <strong>{draft.source === "cart" ? "Cart checkout" : "Buy now"}</strong>
-                <p>Prepared from your current shopping flow without losing item details.</p>
+                <strong>{draft.source === "cart" ? t("order.cartCheckout") : t("order.buyNow")}</strong>
+                <p>{t("order.preparedFlow")}</p>
               </div>
               <div className="order-hero-point">
-                <strong>{totalItems} item(s)</strong>
-                <p>Grouped and submitted with full product, SKU, and shop information.</p>
+                <strong>{t("order.itemCount", { count: totalItems })}</strong>
+                <p>{t("order.groupedInfo")}</p>
               </div>
               <div className="order-hero-point">
-                <strong>{previewLoading ? "Refreshing" : formatCurrency(totalPrice)}</strong>
-                <p>Final charge reflects the latest promotion calculation from backend preview.</p>
+                <strong>{previewLoading ? t("common.refreshing") : formatCurrency(totalPrice)}</strong>
+                <p>{t("order.finalChargeInfo")}</p>
               </div>
             </div>
           </div>
 
           <aside className="order-hero-aside">
             <div>
-              <h2>Ready for delivery</h2>
-              <p>
-                The gateway call uses your authenticated session and sends the same
-                receiver data structure expected by the order service.
-              </p>
+              <h2>{t("order.readyForDelivery")}</h2>
+              <p>{t("order.gatewayInfo")}</p>
             </div>
             <div className="order-highlight">
               <div className="order-highlight-row">
-                <span>Draft source</span>
-                <span>{draft.source === "cart" ? "Shopping cart" : "Product detail"}</span>
+                <span>{t("order.draftSource")}</span>
+                <span>{draft.source === "cart" ? t("order.cartCheckout") : t("order.buyNow")}</span>
               </div>
               <div className="order-highlight-row">
-                <span>Promotion savings</span>
+                <span>{t("order.promotionSavings")}</span>
                 <span>{formatCurrency(totalDiscount)}</span>
               </div>
               <div className="order-highlight-row">
-                <span>Estimated charge</span>
+                <span>{t("order.estimatedCharge")}</span>
                 <span>{formatCurrency(totalPrice)}</span>
               </div>
             </div>
@@ -427,16 +423,15 @@ export const OrderPage = () => {
             <section className="order-panel">
               <div className="order-panel-header">
                 <div>
-                  <h3>Shipping address</h3>
-                  <p>Select one of the saved addresses returned by `myAddress`.</p>
+                  <h3>{t("order.shippingAddress")}</h3>
+                  <p>{t("order.addressSelectInfo")}</p>
                 </div>
-                {selectedAddress && <span className="order-pill">Selected</span>}
+                {selectedAddress && <span className="order-pill">{t("common.selected")}</span>}
               </div>
 
               {addresses.length === 0 ? (
                 <div className="order-note">
-                  No saved address found. Add an address in your profile before confirming
-                  the order.
+                  {t("order.noAddress")}
                 </div>
               ) : (
                 <div className="order-address-list">
@@ -459,7 +454,7 @@ export const OrderPage = () => {
                       >
                         <div className="order-address-top">
                           <strong>{address.receiverName}</strong>
-                          {address.isDefault && <span className="order-pill">Default</span>}
+                          {address.isDefault && <span className="order-pill">{t("common.default")}</span>}
                         </div>
                         <p className="order-address-text">
                           {address.phone}
@@ -476,17 +471,17 @@ export const OrderPage = () => {
             <section className="order-panel">
               <div className="order-panel-header">
                 <div>
-                  <h3>Voucher</h3>
-                  <p>Nhập mã voucher nếu bạn muốn áp dụng giảm giá đơn hàng.</p>
+                  <h3>{t("order.voucher")}</h3>
+                  <p>{t("order.voucherInfo")}</p>
                 </div>
               </div>
 
               <label className="order-voucher-input">
-                <span style={{ display: "block", marginBottom: 8, fontWeight: 600 }}>Voucher code</span>
+                <span style={{ display: "block", marginBottom: 8, fontWeight: 600 }}>{t("order.voucherCode")}</span>
                 <input
                   value={voucherCode}
                   onChange={(event) => setVoucherCode(event.target.value)}
-                  placeholder="VD: TET2026"
+                  placeholder={t("order.voucherPlaceholder")}
                 />
               </label>
             </section>
@@ -494,10 +489,8 @@ export const OrderPage = () => {
             <section className="order-panel">
               <div className="order-panel-header">
                 <div>
-                  <h3>Payment method</h3>
-                  <p>
-                    Online payment uses VNPAY and follows the orchestration flow.
-                  </p>
+                  <h3>{t("order.paymentMethod")}</h3>
+                  <p>{t("order.paymentInfo")}</p>
                 </div>
               </div>
 
@@ -515,11 +508,11 @@ export const OrderPage = () => {
                   />
                   <label className="order-payment-content" onClick={() => setPaymentMethod("COD")}>
                     <div className="order-payment-title">
-                      <strong>Cash on delivery</strong>
-                      <span className="order-payment-tag">Available now</span>
+                      <strong>{t("order.cod")}</strong>
+                      <span className="order-payment-tag">{t("order.availableNow")}</span>
                     </div>
                     <p className="order-payment-text">
-                      Confirm the order now and collect payment when the package arrives.
+                      {t("order.codInfo")}
                     </p>
                   </label>
                 </div>
@@ -540,12 +533,11 @@ export const OrderPage = () => {
                     onClick={() => setPaymentMethod("VNPAY")}
                   >
                     <div className="order-payment-title">
-                      <strong>Online payment</strong>
+                      <strong>{t("order.onlinePayment")}</strong>
                       <span className="order-payment-tag">VNPAY</span>
                     </div>
                     <p className="order-payment-text">
-                      This option sends the checkout through the payment service and then
-                      redirects you to VNPAY.
+                      {t("order.onlinePaymentInfo")}
                     </p>
                   </label>
                 </div>
@@ -555,13 +547,10 @@ export const OrderPage = () => {
             <section className="order-panel">
               <div className="order-panel-header">
                 <div>
-                  <h3>Order items</h3>
-                  <p>
-                    Every line now reflects the latest promotion preview from the order
-                    service before confirmation.
-                  </p>
+                  <h3>{t("order.itemsTitle")}</h3>
+                  <p>{t("order.previewInfo")}</p>
                 </div>
-                {previewLoading ? <span className="order-pill">Refreshing prices</span> : null}
+                {previewLoading ? <span className="order-pill">{t("order.refreshingPrices")}</span> : null}
               </div>
 
               <div className="order-item-list">
@@ -588,7 +577,7 @@ export const OrderPage = () => {
                         <div className="order-meta">
                           <span>SKU: {item.skuCode || item.variantId}</span>
                           <span>Shop ID: {item.shopId}</span>
-                          <span>Quantity: {item.quantity}</span>
+                          <span>{t("common.quantity")}: {item.quantity}</span>
                         </div>
                         {hasDiscount ? (
                           <div
@@ -599,12 +588,12 @@ export const OrderPage = () => {
                               color: "#b91c1c",
                             }}
                           >
-                            Saved {formatCurrency(discountAmount)} on this item
+                            {t("order.savedAmount", { amount: formatCurrency(discountAmount) })}
                           </div>
                         ) : null}
                       </div>
                       <div className="order-item-price">
-                        <span>{formatCurrency(unitPrice)} each</span>
+                        <span>{t("order.unitPrice", { price: formatCurrency(unitPrice) })}</span>
                         {hasDiscount ? (
                           <div style={{ display: "grid", gap: "4px" }}>
                             <span
@@ -630,39 +619,39 @@ export const OrderPage = () => {
           </main>
 
           <aside className="order-summary">
-            <h3>Payment summary</h3>
+            <h3>{t("order.summary")}</h3>
 
             <div className="order-summary-block">
               <div className="order-summary-row">
-                <span>Items</span>
+                <span>{t("common.products")}</span>
                 <strong>{totalItems}</strong>
               </div>
               <div className="order-summary-row">
-                <span>Subtotal</span>
+                <span>{t("order.subtotal")}</span>
                 <strong>{formatCurrency(totalAmount)}</strong>
               </div>
               <div className="order-summary-row">
-                <span>Promotion savings</span>
+                <span>{t("order.promotionSavings")}</span>
                 <strong style={{ color: "#b91c1c" }}>-{formatCurrency(totalDiscount)}</strong>
               </div>
               <div className="order-summary-row">
-                <span>Shipping</span>
-                <strong>Calculated later</strong>
+                <span>{t("order.shipping")}</span>
+                <strong>{t("order.calculatedLater")}</strong>
               </div>
             </div>
 
             <div className="order-summary-block">
               <div className="order-summary-row">
-                <span>Deliver to</span>
-                <strong>{selectedAddress ? selectedAddress.receiverName : "Choose address"}</strong>
+                <span>{t("order.deliverTo")}</span>
+                <strong>{selectedAddress ? selectedAddress.receiverName : t("order.chooseAddress")}</strong>
               </div>
               <div className="order-summary-row">
-                <span>Method</span>
-                <strong>{paymentMethod === "COD" ? "COD" : "Online (VNPAY)"}</strong>
+                <span>{t("order.method")}</span>
+                <strong>{paymentMethod === "COD" ? t("order.cod") : t("order.methodOnline")}</strong>
               </div>
               <div className="order-summary-total">
                 <div>
-                  <span>Total to confirm</span>
+                  <span>{t("order.totalToConfirm")}</span>
                   <strong>{formatCurrency(totalPrice)}</strong>
                 </div>
               </div>
@@ -670,7 +659,7 @@ export const OrderPage = () => {
 
             {paymentMethod === "VNPAY" && (
               <div className="order-note">
-                After confirmation you will be redirected to the VNPAY payment page.
+                {t("order.vnpayRedirect")}
               </div>
             )}
 
@@ -680,10 +669,10 @@ export const OrderPage = () => {
                 onClick={handleConfirmOrder}
                 disabled={submitting || addresses.length === 0}
               >
-                {submitting ? "Submitting order..." : "Confirm order"}
+                {submitting ? t("order.submitting") : t("order.confirm")}
               </Button>
               <Button className="order-secondary-btn" onClick={handleBack} disabled={submitting}>
-                Back
+                {t("common.back")}
               </Button>
             </div>
           </aside>

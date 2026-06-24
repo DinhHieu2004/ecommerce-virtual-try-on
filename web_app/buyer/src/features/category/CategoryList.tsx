@@ -1,6 +1,6 @@
-import { Card } from "../../shared/ui/Card";
-import "./CategoryList.css";
 import { useEffect, useState } from "react";
+import { Card } from "../../shared/ui/Card";
+import { LayoutGrid } from "lucide-react";
 
 type Category = {
     categoryId: string;
@@ -18,55 +18,69 @@ export const CategoryList = () => {
             try {
                 setLoading(true);
                 setError(null);
-                console.log("Fetching categories...");
                 const res = await fetch(`http://localhost:8888/api/v1/product/categories`);
-                console.log("Response status:", res.status);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                console.log("Categories data:", data);
-                // API returns { code, result: [] }
                 const cats = data.result && Array.isArray(data.result) ? data.result : [];
-                console.log("Setting categories:", cats);
                 setCategories(cats);
             } catch (err: any) {
-                console.error("Error fetching categories:", err);
                 setError(err.message || "Failed to load categories");
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchCategories();
+        void fetchCategories();
     }, []);
 
     if (loading) return (
-        <section className="category-section">
-            <h2 className="category-title">Danh mục nổi bật</h2>
-            <div className="category-list">Đang tải...</div>
+        <section className="animate-pulse py-4">
+            <div className="h-5 w-36 bg-[var(--surface-2)] rounded mb-4" />
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
+                {[1, 2, 3, 4, 5, 6].map(i => (
+                    <div key={i} className="h-20 bg-[var(--surface-2)] rounded-lg" />
+                ))}
+            </div>
         </section>
     );
 
-    if (error) return (
-        <section className="category-section">
-            <h2 className="category-title">Danh mục nổi bật</h2>
-            <div className="category-list">Lỗi: {error}</div>
-        </section>
-    );
+    if (error || categories.length === 0) return null;
 
     return (
-        <section className="category-section">
-            <h2 className="category-title">Danh mục nổi bật</h2>
-            <div className="category-list">
+        <section className="py-4">
+            <div className="flex items-center gap-2 mb-4">
+                <div className="p-1.5 bg-[var(--accent)]/10 rounded text-[var(--accent)]">
+                    <LayoutGrid size={15} />
+                </div>
+                <h2 className="text-sm font-semibold text-[var(--text)] tracking-tight">
+                    Popular Categories
+                </h2>
+            </div>
+            
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-4">
                 {categories.map((c) => (
-                    <Card key={c.categoryId || c.categoryName} className="category-item">
+                    <Card 
+                        key={c.categoryId || c.categoryName} 
+                        hoverable 
+                        className="p-3.5 flex flex-col items-center justify-center gap-2 text-center group"
+                    >
                         {c.urlImage ? (
-                            <div style={{display:'flex',alignItems:'center',gap:8}}>
-                                <img src={c.urlImage} alt={c.categoryName} style={{width:48,height:48,objectFit:'cover',borderRadius:8}} />
-                                <span>{c.categoryName}</span>
+                            <div className="w-12 h-12 rounded-lg overflow-hidden bg-[var(--surface-2)] group-hover:scale-105 transition-transform duration-300">
+                                <img 
+                                    src={c.urlImage} 
+                                    alt={c.categoryName} 
+                                    className="w-full h-full object-cover select-none" 
+                                    loading="lazy"
+                                />
                             </div>
                         ) : (
-                            c.categoryName
+                            <div className="w-12 h-12 rounded-lg bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-soft)]">
+                                <LayoutGrid size={18} />
+                            </div>
                         )}
+                        <span className="text-xs font-medium text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors line-clamp-1">
+                            {c.categoryName}
+                        </span>
                     </Card>
                 ))}
             </div>

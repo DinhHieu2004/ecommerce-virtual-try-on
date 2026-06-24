@@ -1,18 +1,30 @@
 import React from "react";
 
-export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
-    style = {},
-    ...props
-}) => (
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  hoverable?: boolean;
+  className?: string;
+}
+
+export const Card: React.FC<CardProps> = ({
+  hoverable = false,
+  className = "",
+  children,
+  ...props
+}) => {
+  return (
     <div
-        style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            boxShadow: 'var(--shadow-sm)',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-            ...style
-        }}
-        {...props}
-    />
-);
+      className={`
+        bg-[var(--surface)] 
+        border border-[var(--border)] 
+        rounded-lg 
+        shadow-sm 
+        transition-all duration-200
+        ${hoverable ? "hover:shadow-md hover:-translate-y-0.5 hover:border-[var(--border-strong)] cursor-pointer" : ""}
+        ${className}
+      `}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};

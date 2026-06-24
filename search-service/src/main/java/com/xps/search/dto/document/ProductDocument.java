@@ -30,6 +30,9 @@ public class ProductDocument {
     @Field(type = FieldType.Keyword)
     String shopId;
 
+    @Field(type = FieldType.Keyword)
+    String ownerId;
+
     @Field(type = FieldType.Text)
     String name;
 

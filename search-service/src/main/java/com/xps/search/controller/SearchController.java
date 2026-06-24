@@ -11,10 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.xps.search.dto.ApiResponse;
 import com.xps.search.dto.request.ProductSearchCriteria;
-import com.xps.search.dto.response.ProductSearchResult;
-import com.xps.search.dto.response.ReindexResponse;
-import com.xps.search.dto.response.SearchResponse;
-import com.xps.search.dto.response.ShopSearchResponse;
+import com.xps.search.dto.response.*;
 import com.xps.search.service.SearchQueryService;
 import com.xps.search.service.SearchReindexService;
 
@@ -47,6 +44,23 @@ public class SearchController {
         return ApiResponse.<List<ShopSearchResponse>>builder()
                 .result(searchQueryService.searchShops(keyword))
                 .build();
+    }
+
+    @GetMapping("/followed-products")
+    public ApiResponse<List<ProductSearchResponse>> getFollowedProducts() {
+        return ApiResponse.<List<ProductSearchResponse>>builder()
+                .result(searchQueryService.findFollowedProducts())
+                .build();
+    }
+
+    @GetMapping("/debug-followed-ids")
+    public ApiResponse<List<String>> getDebugFollowedIds() {
+        try {
+            var response = searchQueryService.getFollowedUserIds();
+            return ApiResponse.<List<String>>builder().result(response).build();
+        } catch (Exception e) {
+            return ApiResponse.<List<String>>builder().message(e.getMessage()).build();
+        }
     }
 
     @PostMapping("/reindex")

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, Heart, Share2 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { Header } from "../../features/header/Header";
@@ -29,13 +30,10 @@ const formatCurrency = (value: number) =>
         maximumFractionDigits: 0,
     }).format(value);
 
-const getPromotionLabel = (promotionType?: string | null) => {
-    return promotionType === "FLASH_SALE" ? "Flash Sale" : "Sale";
-};
-
 const formatRating = (value?: number | null) => (value && value > 0 ? value.toFixed(1) : "0.0");
 
 export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams<{ id?: string }>();
     const effectiveProductId = id || productId;
@@ -48,6 +46,10 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     const [shopInfo, setShopInfo] = useState<ShopDetail | null>(null);
     const [isTryOnOpen, setIsTryOnOpen] = useState(false);
     const { openChat } = useChat();
+
+    const getPromotionLabel = (promotionType?: string | null) => {
+        return promotionType === "FLASH_SALE" ? t("header.flashSale") : "Sale";
+    };
 
     const handleBack = () => {
         if (onBack) {
@@ -80,7 +82,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     const handleAddToCart = async () => {
         if (!product || !selectedVariant) {
-            alert('Vui lòng chọn phân loại sản phẩm');
+            alert(t("product.detail.selectVariant"));
             return;
         }
 
@@ -92,19 +94,19 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
         try {
             await cartApi.addItemToCart(cartItem);
-            alert('Thêm vào giỏ hàng thành công!');
+            alert(t("common.success"));
         } catch (error) {
-            alert('Lỗi khi thêm vào giỏ hàng: ' + (error instanceof Error ? error.message : 'Unknown error'));
+            alert(t("common.error") + ': ' + (error instanceof Error ? error.message : 'Unknown error'));
         }
     };
     const handleBuyNow = () => {
         if (!product || !selectedVariant) {
-            alert('Vui lòng chọn phân loại sản phẩm');
+            alert(t("product.detail.selectVariant"));
             return;
         }
 
         if (selectedVariant.stockQuantity <= 0) {
-            alert('Sản phẩm này hiện đang hết hàng');
+            alert(t("products.outOfStock"));
             return;
         }
 
@@ -145,7 +147,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     const handleOpenTryOn = () => {
         if (!product?.category?.tryOnType || !product?.images?.length) {
-            alert("Sản phẩm cần có loại thử đồ và ảnh thumbnail để thử đồ.");
+            alert("Product needs a try-on type and thumbnail images.");
             return;
         }
 
@@ -198,14 +200,14 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     useEffect(() => {
         const selectedIds = getSelectedOptionIds();
-        console.log("--- Các Option ID đang được chọn ---");
-        console.log("Dạng Object:", selectedOptions);
-        console.log("Dạng Mảng (Gom lại):", selectedIds);
+        console.log("--- Selected Option IDs ---");
+        console.log("Object format:", selectedOptions);
+        console.log("Array format (Combined):", selectedIds);
         
-        // Tìm variant phù hợp
+        // Find matching variant
         const matchingVariant = findMatchingVariant(selectedOptions);
         setSelectedVariant(matchingVariant);
-        console.log("Variant được chọn:", matchingVariant);
+        console.log("Selected Variant:", matchingVariant);
     }, [selectedOptions, product]);
 
     if (loading) {
@@ -216,10 +218,10 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                     <button className="product-header-btn" onClick={handleBack}>
                         <ChevronLeft size={24} />
                     </button>
-                    <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
+                    <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
                 </header>
                 <div className="product-loading">
-                    Đang tải...
+                    {t("common.loading")}
                 </div>
             </div>
         );
@@ -233,10 +235,10 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                     <button className="product-header-btn" onClick={handleBack}>
                         <ChevronLeft size={24} />
                     </button>
-                    <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
+                    <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
                 </header>
                 <div className="product-error">
-                    {error || 'Không tìm thấy sản phẩm'}
+                    {error || t("common.error")}
                 </div>
             </div>
         );
@@ -249,7 +251,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                 <button className="product-header-btn" onClick={handleBack}>
                     <ChevronLeft size={24} />
                 </button>
-                <span style={{ fontSize: '14px', fontWeight: '600' }}>Chi tiết sản phẩm</span>
+                <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
             </header>
 
             <div className="product-content">
@@ -263,7 +265,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 className="product-main-image"
                             />
                         ) : (
-                            <span className="product-image-placeholder">Không có hình ảnh</span>
+                            <span className="product-image-placeholder">{t("product.detail.noImage")}</span>
                         )}
                     </div>
 
@@ -285,10 +287,10 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                     {canTryOn ? (
                         <div className="try-on-cta">
                             <div className="try-on-cta__content">
-                                <div className="try-on-cta__eyebrow">AI Virtual Try-On</div>
-                                <h3 className="try-on-cta__title">Thử đồ trên ảnh của bạn</h3>
+                                <div className="try-on-cta__eyebrow">{t("product.detail.tryOn.eyebrow")}</div>
+                                <h3 className="try-on-cta__title">{t("product.detail.tryOn.title")}</h3>
                                 <p className="try-on-cta__description">
-                                    Chọn một ảnh cá nhân, hệ thống sẽ ghép sản phẩm lên ảnh thật của bạn.
+                                    {t("product.detail.tryOn.description")}
                                 </p>
                             </div>
                             <Button
@@ -296,7 +298,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 className="try-on-cta__button"
                                 style={{ backgroundColor: "#111827", color: "#fff" }}
                             >
-                                Thử đồ AI
+                                {t("product.detail.tryOn.button")}
                             </Button>
                         </div>
                     ) : null}
@@ -305,30 +307,30 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                     <div className="product-info">
                         {/* Brand & Category */}
                         <div className="product-category">
-                            <span>{product.category?.categoryName || "Danh mục"}</span>
+                            <span>{product.category?.categoryName || t("product.detail.category")}</span>
                             <span>•</span>
-                            <span>{product.brand?.brandName || "Chưa có thương hiệu"}</span>
+                            <span>{product.brand?.brandName || t("product.detail.noBrand")}</span>
                         </div>
 
                         {/* Title */}
                         <h1 className="product-title">{product.productName}</h1>
 
                         <div className="product-brand-row">
-                            <span className="product-brand-label">Thương hiệu</span>
+                            <span className="product-brand-label">{t("product.detail.brand")}</span>
                             <span className="product-brand-value">
-                                {product.brand?.brandName || "Chưa có thương hiệu"}
+                                {product.brand?.brandName || t("product.detail.noBrand")}
                             </span>
                         </div>
 
                         <div className="product-rating-card">
                             <div>
-                                <div className="product-rating-label">Đánh giá sản phẩm</div>
+                                <div className="product-rating-label">{t("product.detail.rating")}</div>
                                 <div className="product-rating-score">
                                     <strong>{formatRating(product.ratingAverage)}</strong>
                                     <span>/5</span>
                                 </div>
                                 <div className="product-rating-count">
-                                    {product.ratingCount || 0} lượt đánh giá
+                                    {t("product.detail.reviews", { count: product.ratingCount || 0 })}
                                 </div>
                             </div>
                             <ReviewStars value={Math.round(product.ratingAverage || 0)} disabled />
@@ -345,10 +347,10 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                     )}
                                 </div>
                                 <div className="shop-details">
-                                    <div className="shop-label">Thông tin shop</div>
-                                    <div className="shop-name">{shopInfo?.name || 'Đang tải shop...'}</div>
+                                    <div className="shop-label">{t("product.detail.shopInfo")}</div>
+                                    <div className="shop-name">{shopInfo?.name || t("common.loading")}</div>
                                     <div className="shop-description">
-                                        {shopInfo?.description || 'Nơi bán và mô tả cho sản phẩm này.'}
+                                        {shopInfo?.description || 'Shop description for this product.'}
                                     </div>
                                 </div>
                             </div>
@@ -357,7 +359,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 <strong>{formatRating(shopInfo?.ratingAverage)}</strong>
                                 <span>/5</span>
                                 <span>·</span>
-                                <span>{shopInfo?.ratingCount || 0} đánh giá shop</span>
+                                <span>{t("product.detail.reviews", { count: shopInfo?.ratingCount || 0 })}</span>
                             </div>
 
                             <div className="shop-actions">
@@ -366,14 +368,14 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                     disabled={!product?.userId}
                                     className="shop-action-btn primary"
                                 >
-                                    Chat với shop
+                                    {t("product.detail.chat")}
                                 </button>
                                 <button
                                     onClick={handleViewShop}
                                     disabled={!product?.shopId}
                                     className="shop-action-btn"
                                 >
-                                    Xem shop
+                                    {t("product.detail.viewShop")}
                                 </button>
                             </div>
                         </div>
@@ -381,7 +383,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         {/* Description */}
                         {product.description && (
                             <div className="product-description">
-                                <h3 className="section-title">Mô tả sản phẩm</h3>
+                                <h3 className="section-title">{t("product.detail.description")}</h3>
                                 <p className="product-description-text">{product.description}</p>
                             </div>
                         )}
@@ -389,7 +391,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         {/* Attributes */}
                         {product.attributes.length > 0 && (
                             <div className="product-attributes">
-                                <h3 className="section-title">Thông tin chung</h3>
+                                <h3 className="section-title">{t("product.detail.generalInfo")}</h3>
                                 <div className="attributes-grid">
                                     {product.attributes.map((attr) => (
                                         <div key={attr.attributeId} className="attribute-row">
@@ -398,13 +400,13 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                         </div>
                                     ))}
                                     <div className="attribute-row">
-                                        <span className="attribute-label">Bảo hành:</span>
+                                        <span className="attribute-label">{t("product.detail.warranty")}:</span>
                                         <span className="attribute-value">
                                             {product.warrantyType} - {product.warrantyPeriod}
                                         </span>
                                     </div>
                                     <div className="attribute-row">
-                                        <span className="attribute-label">Nước sản xuất:</span>
+                                        <span className="attribute-label">{t("product.detail.origin")}:</span>
                                         <span className="attribute-value">{product.originCountry}</span>
                                     </div>
                                 </div>
@@ -453,26 +455,26 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         {/* Variant Information */}
                         {selectedVariant && (
                             <div className="variant-info-card">
-                                <h3 className="section-title">Thông tin chi tiết</h3>
+                                <h3 className="section-title">{t("product.detail.variantInfo")}</h3>
                                 <div className="variant-detail-grid">
                                     {/* Variant Image */}
                                     <div className="variant-image-container">
                                         {selectedVariant.variantImage ? (
                                             <img src={selectedVariant.variantImage} alt="Variant" className="variant-image" />
                                         ) : (
-                                            <span style={{ color: '#999', fontSize: '12px' }}>Không có ảnh</span>
+                                            <span style={{ color: '#999', fontSize: '12px' }}>{t("product.detail.noImage")}</span>
                                         )}
                                     </div>
 
                                     {/* Variant Details */}
                                     <div className="variant-details">
                                         <div className="detail-group">
-                                            <span className="detail-label">Mã SKU:</span>
+                                            <span className="detail-label">{t("product.detail.sku")}:</span>
                                             <p className="detail-value">{selectedVariant.sku}</p>
                                         </div>
 
                                         <div className="detail-group">
-                                            <span className="detail-label">Giá:</span>
+                                            <span className="detail-label">{t("product.detail.price")}:</span>
                                             <p className="variant-price">{formatCurrency(selectedVariant.price)}</p>
                                             {selectedVariant.onPromotion &&
                                             selectedVariant.originalPrice &&
@@ -489,12 +491,12 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                         </div>
 
                                         <div className="detail-group">
-                                            <span className="detail-label">Kho hàng:</span>
+                                            <span className="detail-label">{t("product.detail.stock")}:</span>
                                             <div className="stock-badge">
                                                 <span className={`stock-${selectedVariant.stockQuantity > 0 ? 'available' : 'unavailable'}`}>
                                                     {selectedVariant.stockQuantity > 0
-                                                        ? `${selectedVariant.stockQuantity} sản phẩm có sẵn`
-                                                        : 'Hết hàng'}
+                                                        ? t("product.detail.inStock", { count: selectedVariant.stockQuantity })
+                                                        : t("product.detail.outOfStock")}
                                                 </span>
                                             </div>
                                         </div>
@@ -505,14 +507,14 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         {/* Shipping Info */}
                         {product.shipping && (
                             <div className="shipping-info">
-                                <h3 className="section-title">Thông tin vận chuyển</h3>
+                                <h3 className="section-title">{t("product.detail.shipping")}</h3>
                                 <div className="shipping-grid">
                                     <div className="attribute-row">
-                                        <span className="attribute-label">Trọng lượng:</span>
+                                        <span className="attribute-label">{t("product.detail.weight")}:</span>
                                         <span className="attribute-value">{product.shipping.packageWeight}g</span>
                                     </div>
                                     <div className="attribute-row">
-                                        <span className="attribute-label">Kích thước:</span>
+                                        <span className="attribute-label">{t("product.detail.dimensions")}:</span>
                                         <span className="attribute-value">
                                             {product.shipping.packageLength} x {product.shipping.packageWidth} x {product.shipping.packageHeight} cm
                                         </span>
@@ -527,11 +529,11 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         <div className="product-actions">
                             <button className="action-btn">
                                 <Heart size={16} />
-                                Yêu thích
+                                {t("product.detail.favorite")}
                             </button>
                             <button className="action-btn">
                                 <Share2 size={16} />
-                                Chia sẻ
+                                {t("product.detail.share")}
                             </button>
                         </div>
 
@@ -541,13 +543,13 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 onClick={handleAddToCart}
                                 className="main-action-btn"
                             >
-                                Thêm vào giỏ hàng
+                                {t("product.detail.addToCart")}
                             </Button>
                             <Button
                                 onClick={handleBuyNow}
                                 className="main-action-btn"
                             >
-                                Mua ngay
+                                {t("product.detail.buyNow")}
                             </Button>
                         </div>
                     </div>

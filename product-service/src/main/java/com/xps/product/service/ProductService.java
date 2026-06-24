@@ -43,6 +43,7 @@ import com.xps.product.mapper.ProductMapper;
 import com.xps.product.mapper.ProductShippingMapper;
 import com.xps.product.mapper.ProductVariantMapper;
 import com.xps.product.repository.CategoryRepository;
+import com.xps.product.repository.ClassificationOptionRepository;
 import com.xps.product.repository.ProductAttributeRepository;
 import com.xps.product.repository.ProductClassificationRepository;
 import com.xps.product.repository.ProductImageRepository;
@@ -51,7 +52,6 @@ import com.xps.product.repository.ProductRepository;
 import com.xps.product.repository.ProductShippingRepository;
 import com.xps.product.repository.ProductShippingServiceRepository;
 import com.xps.product.repository.ProductVariantRepository;
-import com.xps.product.repository.ClassificationOptionRepository;
 import com.xps.product.repository.VariantOptionRepository;
 import com.xps.product.repository.httpClient.FileClient;
 
@@ -298,15 +298,14 @@ public class ProductService {
 
         Map<String, String> existingVariantImages = productVariantRepository.findByProduct_ProductId(productId).stream()
                 .filter(variant -> variant.getSku() != null && !variant.getSku().isBlank())
-                .filter(variant -> variant.getVariantImage() != null && !variant.getVariantImage().isBlank())
+                .filter(variant -> variant.getVariantImage() != null
+                        && !variant.getVariantImage().isBlank())
                 .collect(Collectors.toMap(
-                        ProductVariant::getSku,
-                        ProductVariant::getVariantImage,
-                        (left, right) -> left));
+                        ProductVariant::getSku, ProductVariant::getVariantImage, (left, right) -> left));
 
         List<String> uploadedProductImages = uploadProductImages(productImages);
-        Map<String, String> uploadedVariantImages = mergeVariantImageMaps(
-                existingVariantImages, uploadVariantImages(variantImages));
+        Map<String, String> uploadedVariantImages =
+                mergeVariantImageMaps(existingVariantImages, uploadVariantImages(variantImages));
 
         Product updated = productMapper.toProduct(productRequest);
         updated.setProductId(existing.getProductId());
@@ -401,7 +400,9 @@ public class ProductService {
         if (request.getVariants() != null) {
             productVariantRepository.deleteByProduct_ProductId(productId);
             productVariantService.createVariants(
-                    productId, request.getVariants(), variantImageUrls == null ? Collections.emptyMap() : variantImageUrls);
+                    productId,
+                    request.getVariants(),
+                    variantImageUrls == null ? Collections.emptyMap() : variantImageUrls);
         }
     }
 

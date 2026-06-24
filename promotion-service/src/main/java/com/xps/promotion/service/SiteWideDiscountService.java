@@ -77,13 +77,11 @@ public class SiteWideDiscountService {
                 .filter(this::isActiveNow)
                 .findFirst();
 
-        return discount
-                .map(this::toQuote)
-                .orElseGet(() -> OrderDiscountQuoteResponse.builder()
-                        .discountSource("SITE_WIDE")
-                        .applicable(false)
-                        .reason("No active site-wide discount")
-                        .build());
+        return discount.map(this::toQuote).orElseGet(() -> OrderDiscountQuoteResponse.builder()
+                .discountSource("SITE_WIDE")
+                .applicable(false)
+                .reason("No active site-wide discount")
+                .build());
     }
 
     private SiteWideDiscount find(String discountId) {

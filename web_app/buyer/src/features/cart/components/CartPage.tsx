@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Header } from '../../header/Header';
 import { useCart } from '../hooks/useCart';
 import { CartItemComponent } from './CartItem';
@@ -9,6 +10,7 @@ import { createCartOrderDraft } from '../../order/utils/draftFactory';
 import './CartPage.css';
 
 export const CartPage: React.FC = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { cart, loading, error, removeItem, updateQuantity, clearCartItems, fetchCart, toggleItemSelection, selectAllItems, deselectAllItems } = useCart();
     const [operationLoading, setOperationLoading] = useState(false);
@@ -33,7 +35,7 @@ export const CartPage: React.FC = () => {
     };
 
     const handleRemoveItem = async (productId: string, variantId: string) => {
-        const shouldRemove = window.confirm('Are you sure you want to remove this item?');
+        const shouldRemove = window.confirm(t('common.confirmRemove'));
         if (shouldRemove) {
             setOperationLoading(true);
             try {
@@ -48,7 +50,7 @@ export const CartPage: React.FC = () => {
     };
 
     const handleClearCart = async () => {
-        const shouldClear = window.confirm('Are you sure you want to clear your entire cart?');
+        const shouldClear = window.confirm(t('common.confirmClear'));
         if (shouldClear) {
             setOperationLoading(true);
             try {
@@ -84,7 +86,7 @@ export const CartPage: React.FC = () => {
             saveOrderDraft(draft);
             navigate('/order', { state: { draft } });
         } catch (error) {
-            setCheckoutError(error instanceof Error ? error.message : 'Failed to prepare order');
+            setCheckoutError(error instanceof Error ? error.message : t('cart.prepareError'));
         } finally {
             setOperationLoading(false);
         }
@@ -122,7 +124,7 @@ export const CartPage: React.FC = () => {
                 <div className="cart-page">
                     <div className="cart-loading">
                         <div className="loading-spinner"></div>
-                        <p>Đang tải giỏ hàng của bạn...</p>
+                        <p>{t('cart.loading')}</p>
                     </div>
                 </div>
             </div>
@@ -137,14 +139,14 @@ export const CartPage: React.FC = () => {
             <div className="cart-page" style={{ flex: 1, overflowY: 'auto' }}>
                 <div className="cart-container">
                     <div className="cart-header">
-                        <h1 className="cart-title">Giỏ hàng</h1>
+                        <h1 className="cart-title">{t('cart.pageTitle')}</h1>
                         {!isEmpty && (
                             <button
                                 className="clear-cart-btn"
                                 onClick={handleClearCart}
                                 disabled={operationLoading}
                             >
-                                Xóa tất cả
+                                {t('cart.clearAll')}
                             </button>
                         )}
                     </div>
@@ -152,7 +154,7 @@ export const CartPage: React.FC = () => {
                     {(error || checkoutError) && (
                         <div className="cart-error">
                             <p>{checkoutError || error}</p>
-                            <button onClick={() => window.location.reload()}>Thử lại</button>
+                            <button onClick={() => window.location.reload()}>{t('common.retry')}</button>
                         </div>
                     )}
 
@@ -161,13 +163,13 @@ export const CartPage: React.FC = () => {
                             {isEmpty ? (
                                 <div className="empty-cart">
                                     <div className="empty-cart-icon">🛒</div>
-                                    <h2>Giỏ hàng của bạn trống</h2>
-                                    <p>Duyệt các sản phẩm và thêm vào giỏ hàng</p>
+                                    <h2>{t('cart.empty')}</h2>
+                                    <p>{t('cart.emptyMessage')}</p>
                                     <button
                                         className="continue-shopping-link"
                                         onClick={handleContinueShopping}
                                     >
-                                        Bắt đầu mua sắm
+                                        {t('common.startShopping')}
                                     </button>
                                 </div>
                             ) : (
@@ -177,15 +179,15 @@ export const CartPage: React.FC = () => {
                                             <button
                                                 className="select-all-btn"
                                                 onClick={handleSelectAllClick}
-                                                title={allItemsSelected ? 'Deselect all' : 'Select all'}
+                                                title={allItemsSelected ? t('common.deselectAll') : t('common.selectAll')}
                                             >
                                                 {allItemsSelected ? '☑' : '☐'}
                                             </button>
                                         </div>
-                                        <div className="header-col-image">Sản phẩm</div>
+                                        <div className="header-col-image">{t('cart.itemsHeader')}</div>
                                         <div className="header-col-details"></div>
-                                        <div className="header-col-quantity">Số lượng</div>
-                                        <div className="header-col-total">Tổng cộng</div>
+                                        <div className="header-col-quantity">{t('common.quantity')}</div>
+                                        <div className="header-col-total">{t('common.total')}</div>
                                         <div className="header-col-action"></div>
                                     </div>
 

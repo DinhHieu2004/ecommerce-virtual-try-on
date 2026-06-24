@@ -12,7 +12,9 @@ import com.xps.order.dto.responses.SellerOrderSummaryResponse;
 import com.xps.order.entity.Order;
 import com.xps.order.entity.OrderStatus;
 
-@Mapper(componentModel = "spring", uses = {OrderItemMapper.class, ReceiverInfoMapper.class})
+@Mapper(
+        componentModel = "spring",
+        uses = {OrderItemMapper.class, ReceiverInfoMapper.class})
 public interface OrderMapper {
 
     @Mapping(target = "items", ignore = true)

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { Header } from "../../features/header/Header";
 import {
@@ -12,6 +13,7 @@ import { ChangePasswordForm } from "../../features/auth/components/ChangePasswor
 import "./ProfilePage.css";
 
 export const ProfilePage = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState<UserResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,11 +46,11 @@ export const ProfilePage = () => {
             phone: response.result.phone,
           });
         } else {
-          setError("Không thể tải thông tin user");
+          setError(t("profile.loadError"));
           navigate("/auth");
         }
       } catch (err) {
-        setError("Lỗi kết nối");
+        setError(t("profile.connError"));
         console.error("Error loading user:", err);
       } finally {
         setLoading(false);
@@ -56,14 +58,14 @@ export const ProfilePage = () => {
     };
 
     loadUser();
-  }, [navigate]);
+  }, [navigate, t]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const token = getAccessToken();
     if (!token) {
-      setError("Bạn cần đăng nhập");
+      setError(t("profile.loginRequired"));
       return;
     }
 
@@ -73,14 +75,14 @@ export const ProfilePage = () => {
 
       if (response.code === 1000 && response.result) {
         setUser(response.result);
-        setUpdateMessage("Cập nhật profile thành công!");
+        setUpdateMessage(t("profile.updateSuccess"));
         setIsEditing(false);
         setTimeout(() => setUpdateMessage(""), 3000);
       } else {
-        setError("Không thể cập nhật profile");
+        setError(t("profile.updateError"));
       }
     } catch (err) {
-      setError("Lỗi kết nối");
+      setError(t("profile.connError"));
       console.error("Error updating profile:", err);
     } finally {
       setUpdateLoading(false);
@@ -106,7 +108,7 @@ export const ProfilePage = () => {
         <Header />
         <div className="profile-container">
           <div className="profile-empty-state">
-            <p>Đang tải...</p>
+            <p>{t("common.loading")}</p>
           </div>
         </div>
       </div>
@@ -119,7 +121,7 @@ export const ProfilePage = () => {
         <Header />
         <div className="profile-container">
           <div className="profile-empty-state">
-            <p className="profile-empty-state__error">Không thể tải thông tin user</p>
+            <p className="profile-empty-state__error">{t("profile.loadError")}</p>
           </div>
         </div>
       </div>
@@ -133,7 +135,7 @@ export const ProfilePage = () => {
         <button onClick={() => navigate("/")} className="back-button">
           <ChevronLeft size={24} />
         </button>
-        <h1>Hồ sơ cá nhân</h1>
+        <h1>{t("profile.pageTitle")}</h1>
         <div />
       </header>
 
@@ -145,13 +147,13 @@ export const ProfilePage = () => {
             className={`tab ${activeTab === "profile" ? "active" : ""}`}
             onClick={() => setActiveTab("profile")}
           >
-            Thông tin Profile
+            {t("profile.infoTab")}
           </button>
           <button
             className={`tab ${activeTab === "password" ? "active" : ""}`}
             onClick={() => setActiveTab("password")}
           >
-            Đổi mật khẩu
+            {t("profile.passwordTab")}
           </button>
         </div>
 
@@ -162,61 +164,61 @@ export const ProfilePage = () => {
                 <>
                   <div className="profile-info">
                     <div className="info-item">
-                      <label>Email</label>
+                      <label>{t("auth.email")}</label>
                       <p>{user.email}</p>
                     </div>
                     <div className="info-item">
-                      <label>Tên</label>
-                      <p>{user.fullName || "Chưa cập nhật"}</p>
+                      <label>{t("auth.firstName")}</label>
+                      <p>{user.fullName || t("profile.notUpdated")}</p>
                     </div>
                     <div className="info-item">
-                      <label>Số điện thoại</label>
-                      <p>{user.phone || "Chưa cập nhật"}</p>
+                      <label>{t("auth.phone")}</label>
+                      <p>{user.phone || t("profile.notUpdated")}</p>
                     </div>
                     <div className="info-item">
-                      <label>Xác minh</label>
-                      <p>{user.verified ? "✓ Đã xác minh" : "✗ Chưa xác minh"}</p>
+                      <label>{t("auth.verify") || "Verification"}</label>
+                      <p>{user.verified ? `✓ ${t("profile.verified")}` : `✗ ${t("profile.notVerified")}`}</p>
                     </div>
                     <div className="info-item">
-                      <label>Ngày tạo</label>
-                      <p>{new Date(user.createdAt).toLocaleDateString("vi-VN")}</p>
+                      <label>{t("profile.createdAt")}</label>
+                      <p>{new Date(user.createdAt).toLocaleDateString(i18n.language === "vi" ? "vi-VN" : "en-US")}</p>
                     </div>
                     {user.roles && user.roles.length > 0 && (
                       <div className="info-item">
-                        <label>Vai trò</label>
+                        <label>{t("profile.roles")}</label>
                         <p>{user.roles.join(", ")}</p>
                       </div>
                     )}
                   </div>
                   <button onClick={() => setIsEditing(true)} className="edit-button">
-                    Chỉnh sửa thông tin
+                    {t("profile.editInfo")}
                   </button>
                 </>
               ) : (
                 <form onSubmit={handleUpdateProfile} className="edit-form">
                   <div className="form-group">
-                    <label>Email</label>
+                    <label>{t("auth.email")}</label>
                     <input type="email" value={user.email} disabled className="profile-input-disabled" />
-                    <small>Email không thể thay đổi</small>
+                    <small>{t("profile.emailCantChange")}</small>
                   </div>
 
                   <div className="form-group">
-                    <label>Tên</label>
+                    <label>{t("auth.firstName")}</label>
                     <input
                       type="text"
                       value={editData.fullName || ""}
                       onChange={(e) => setEditData({ ...editData, fullName: e.target.value })}
-                      placeholder="Nhập tên của bạn"
+                      placeholder={t("profile.namePlaceholder")}
                     />
                   </div>
 
                   <div className="form-group">
-                    <label>Số điện thoại</label>
+                    <label>{t("auth.phone")}</label>
                     <input
                       type="tel"
                       value={editData.phone || ""}
                       onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
-                      placeholder="Nhập số điện thoại"
+                      placeholder={t("profile.phonePlaceholder")}
                     />
                   </div>
 
@@ -224,10 +226,10 @@ export const ProfilePage = () => {
 
                   <div className="button-group">
                     <button type="submit" className="submit-btn" disabled={updateLoading}>
-                      {updateLoading ? "Đang lưu..." : "Lưu thay đổi"}
+                      {updateLoading ? t("profile.saving") : t("common.saveChanges")}
                     </button>
                     <button type="button" className="cancel-btn" onClick={() => setIsEditing(false)}>
-                      Hủy
+                      {t("common.cancel")}
                     </button>
                   </div>
                 </form>
@@ -241,7 +243,7 @@ export const ProfilePage = () => {
             <div className="profile-card">
               <ChangePasswordForm
                 onSuccess={() => {
-                  setUpdateMessage("Mật khẩu đã được thay đổi!");
+                  setUpdateMessage(t("profile.updateSuccess"));
                   setTimeout(() => setUpdateMessage(""), 3000);
                 }}
               />
@@ -251,7 +253,7 @@ export const ProfilePage = () => {
 
         <div className="profile-footer">
           <button onClick={handleLogout} className="logout-btn">
-            Đăng xuất
+            {t("header.logout")}
           </button>
         </div>
       </div>

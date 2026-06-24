@@ -183,13 +183,15 @@ public class ProductVariantService {
 
             Integer currentStock = variant.getStockQuantity();
             Integer requestQuantity = item.quantity();
-            log.info("Reserve stock check variantId={}, currentStock={}, requestQuantity={}",
+            log.info(
+                    "Reserve stock check variantId={}, currentStock={}, requestQuantity={}",
                     item.variantId(),
                     currentStock,
                     requestQuantity);
 
             if (currentStock == null || requestQuantity == null || currentStock < requestQuantity) {
-                log.warn("Out of stock for variant: {}, currentStock={}, requestQuantity={}",
+                log.warn(
+                        "Out of stock for variant: {}, currentStock={}, requestQuantity={}",
                         item.variantId(),
                         currentStock,
                         requestQuantity);

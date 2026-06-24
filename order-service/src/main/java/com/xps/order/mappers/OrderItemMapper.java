@@ -5,8 +5,8 @@ import java.math.BigDecimal;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import com.xps.order.dto.responses.OrderItemSummaryResponse;
 import com.xps.order.dto.responses.OrderItemResponse;
+import com.xps.order.dto.responses.OrderItemSummaryResponse;
 import com.xps.order.entity.OrderItem;
 
 @Mapper(componentModel = "spring")

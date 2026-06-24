@@ -39,13 +39,13 @@ public class OrderPricingEngine {
             DiscountStrategy strategy = discountStrategyFactory.fromQuote(siteWideQuote);
             component = new SiteWideDiscountDecorator(component, strategy);
             BigDecimal afterSiteWide = component.getTotalPrice();
-            siteWideDiscountAmount = basePrice.subtract(afterSiteWide).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            siteWideDiscountAmount =
+                    basePrice.subtract(afterSiteWide).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
             basePrice = afterSiteWide;
         }
 
         if (StringUtils.hasText(voucherCode)) {
-            OrderDiscountQuoteResponse voucherQuote =
-                    validateVoucher(userId, voucherCode, basePrice);
+            OrderDiscountQuoteResponse voucherQuote = validateVoucher(userId, voucherCode, basePrice);
             if (voucherQuote == null || !voucherQuote.isApplicable()) {
                 throw new AppException(ErrorCode.VOUCHER_NOT_APPLICABLE);
             }
@@ -53,13 +53,16 @@ public class OrderPricingEngine {
             DiscountStrategy strategy = discountStrategyFactory.fromQuote(voucherQuote);
             component = new VoucherDecorator(component, strategy);
             BigDecimal afterVoucher = component.getTotalPrice();
-            voucherDiscountAmount = basePrice.subtract(afterVoucher).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            voucherDiscountAmount =
+                    basePrice.subtract(afterVoucher).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
             basePrice = afterVoucher;
         }
 
         BigDecimal finalPrice = component.getTotalPrice();
-        BigDecimal totalDiscountAmount =
-                normalize(currentPrice).subtract(finalPrice).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalDiscountAmount = normalize(currentPrice)
+                .subtract(finalPrice)
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
 
         return OrderPricingResult.builder()
                 .basePrice(normalize(currentPrice))
@@ -103,6 +106,8 @@ public class OrderPricingEngine {
     }
 
     private BigDecimal normalize(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP) : value.setScale(2, RoundingMode.HALF_UP);
+        return value == null
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : value.setScale(2, RoundingMode.HALF_UP);
     }
 }

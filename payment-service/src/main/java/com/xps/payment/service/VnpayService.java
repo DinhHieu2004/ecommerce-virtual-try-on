@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
-
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -40,7 +39,11 @@ public class VnpayService {
                     .queryParam("vnp_ResponseCode", "00")
                     .queryParam("vnp_TransactionStatus", "00")
                     .queryParam("vnp_TransactionNo", "MOCK-" + payment.getPaymentCode())
-                    .queryParam("vnp_Amount", payment.getAmount().multiply(BigDecimal.valueOf(100)).toPlainString())
+                    .queryParam(
+                            "vnp_Amount",
+                            payment.getAmount()
+                                    .multiply(BigDecimal.valueOf(100))
+                                    .toPlainString())
                     .build()
                     .toUriString();
         }
@@ -49,17 +52,25 @@ public class VnpayService {
         params.put("vnp_Version", properties.getVersion());
         params.put("vnp_Command", properties.getCommand());
         params.put("vnp_TmnCode", properties.getTmnCode());
-        params.put("vnp_Amount", payment.getAmount().multiply(BigDecimal.valueOf(100)).toPlainString());
+        params.put(
+                "vnp_Amount",
+                payment.getAmount().multiply(BigDecimal.valueOf(100)).toPlainString());
         params.put("vnp_CurrCode", properties.getCurrencyCode());
         params.put("vnp_TxnRef", payment.getPaymentCode());
         params.put("vnp_OrderInfo", buildOrderInfo(payment));
         params.put("vnp_OrderType", properties.getOrderType());
         params.put("vnp_Locale", properties.getLocale());
-        params.put("vnp_ReturnUrl", appendPaymentId(firstNonBlank(returnUrl, payment.getReturnUrl(), defaultReturnUrl(payment)), payment));
+        params.put(
+                "vnp_ReturnUrl",
+                appendPaymentId(firstNonBlank(returnUrl, payment.getReturnUrl(), defaultReturnUrl(payment)), payment));
         params.put("vnp_IpAddr", firstNonBlank(ipAddress, "127.0.0.1", "127.0.0.1"));
         params.put("vnp_CreateDate", VNPAY_DATE_TIME_FORMATTER.format(Instant.now()));
-        params.put("vnp_ExpireDate", VNPAY_DATE_TIME_FORMATTER.format(Instant.now().plusSeconds(properties.getTimeoutMinutes() * 60L)));
-        params.put("vnp_CancelUrl", appendPaymentId(firstNonBlank(cancelUrl, payment.getCancelUrl(), defaultReturnUrl(payment)), payment));
+        params.put(
+                "vnp_ExpireDate",
+                VNPAY_DATE_TIME_FORMATTER.format(Instant.now().plusSeconds(properties.getTimeoutMinutes() * 60L)));
+        params.put(
+                "vnp_CancelUrl",
+                appendPaymentId(firstNonBlank(cancelUrl, payment.getCancelUrl(), defaultReturnUrl(payment)), payment));
 
         String query = buildQueryString(params);
         String secureHash = hmacSHA512(properties.getHashSecret(), query);
@@ -140,8 +151,7 @@ public class VnpayService {
     private String hmacSHA512(String secretKey, String data) {
         try {
             Mac hmac512 = Mac.getInstance("HmacSHA512");
-            SecretKeySpec secretKeySpec =
-                    new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA512");
+            SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA512");
             hmac512.init(secretKeySpec);
             byte[] bytes = hmac512.doFinal(data.getBytes(StandardCharsets.UTF_8));
             StringBuilder hash = new StringBuilder();

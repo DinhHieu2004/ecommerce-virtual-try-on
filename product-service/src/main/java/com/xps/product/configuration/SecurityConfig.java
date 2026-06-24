@@ -17,11 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-        "/categories/**",
-        "/products/**",
-        "/variant/**",
-        "/brands/**",
-        "/shipping-providers/**"
+        "/categories/**", "/products/**", "/variant/**", "/brands/**", "/shipping-providers/**"
     };
 
     private final CustomJwtDecoder customJwtDecoder;

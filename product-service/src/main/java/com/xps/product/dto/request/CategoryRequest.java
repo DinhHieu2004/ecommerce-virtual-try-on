@@ -14,5 +14,6 @@ public class CategoryRequest {
 
     @NotNull
     String categoryName;
+
     String tryOnType;
 }

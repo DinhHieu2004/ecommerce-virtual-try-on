@@ -2,7 +2,6 @@ package com.xps.product.controller;
 
 import java.util.List;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +15,7 @@ import com.xps.product.service.ProductVariantService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequiredArgsConstructor
@@ -41,8 +41,10 @@ public class InternalStockController {
     }
 
     private List<OrderEvent.Item> toOrderItems(List<StockReservationRequest.Item> items) {
-        return items == null ? List.of() : items.stream()
-                .map(item -> new OrderEvent.Item(item.getProductId(), item.getVariantId(), item.getQuantity()))
-                .toList();
+        return items == null
+                ? List.of()
+                : items.stream()
+                        .map(item -> new OrderEvent.Item(item.getProductId(), item.getVariantId(), item.getQuantity()))
+                        .toList();
     }
 }

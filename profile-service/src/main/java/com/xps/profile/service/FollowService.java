@@ -1,0 +1,83 @@
+package com.xps.profile.service;
+
+import java.util.List;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import com.xps.profile.dto.event.FollowEvent;
+import com.xps.profile.dto.response.UserProfileResponse;
+import com.xps.profile.exception.AppException;
+import com.xps.profile.exception.ErrorCode;
+import com.xps.profile.kafka.FollowProducer;
+import com.xps.profile.mapper.UserProfileMapper;
+import com.xps.profile.repository.UserProfileRepository;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
+public class FollowService {
+    UserProfileRepository userProfileRepository;
+    UserProfileMapper userProfileMapper;
+    FollowProducer followProducer;
+
+    public void follow(String followedId) {
+        String followerId =
+                SecurityContextHolder.getContext().getAuthentication().getName();
+
+        if (followerId.equals(followedId)) {
+            throw new AppException(ErrorCode.CANNOT_FOLLOW_SELF);
+        }
+
+        userProfileRepository.findByUserId(followedId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        userProfileRepository.follow(followerId, followedId);
+        log.info("User {} followed user {}", followerId, followedId);
+
+        followProducer.sendFollowEvent(FollowEvent.builder()
+                .followerId(followerId)
+                .followedId(followedId)
+                .action("FOLLOW")
+                .build());
+    }
+
+    public void unfollow(String followedId) {
+        String followerId =
+                SecurityContextHolder.getContext().getAuthentication().getName();
+
+        userProfileRepository.unfollow(followerId, followedId);
+        log.info("User {} unfollowed user {}", followerId, followedId);
+
+        followProducer.sendFollowEvent(FollowEvent.builder()
+                .followerId(followerId)
+                .followedId(followedId)
+                .action("UNFOLLOW")
+                .build());
+    }
+
+    public List<UserProfileResponse> getFollowing() {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userProfileRepository.findFollowing(userId).stream()
+                .map(userProfileMapper::toUserProfileResponse)
+                .toList();
+    }
+
+    public List<UserProfileResponse> getFollowers() {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userProfileRepository.findFollowers(userId).stream()
+                .map(userProfileMapper::toUserProfileResponse)
+                .toList();
+    }
+
+    public boolean isFollowing(String followedId) {
+        String followerId =
+                SecurityContextHolder.getContext().getAuthentication().getName();
+        return userProfileRepository.isFollowing(followerId, followedId);
+    }
+}

@@ -27,3 +27,5 @@ app:
       url: http://localhost:8089/product
     vendor:
       url: http://localhost:8086/vendor
+    profile:
+      url: http://localhost:8081/profile

@@ -33,9 +33,11 @@ public class ShippingProviderService {
         return ShippingProviderResponse.builder()
                 .providerId(provider.getProviderId())
                 .providerName(provider.getProviderName())
-                .serviceType(provider.getServiceType() == null
-                        ? null
-                        : com.xps.product.dto.response.ServiceType.valueOf(provider.getServiceType().name()))
+                .serviceType(
+                        provider.getServiceType() == null
+                                ? null
+                                : com.xps.product.dto.response.ServiceType.valueOf(
+                                        provider.getServiceType().name()))
                 .isEnabled(Boolean.TRUE)
                 .build();
     }

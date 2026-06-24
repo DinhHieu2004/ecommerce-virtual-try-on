@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 @EnableWebSecurity
 @EnableMethodSecurity
 @CrossOrigin
-
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {};
@@ -53,16 +52,15 @@ public class SecurityConfig {
 
         return jwtAuthenticationConverter;
     }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http
-                .cors(cors -> {})
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .anyRequest().authenticated()
-                );
+        http.cors(cors -> {}).csrf(AbstractHttpConfigurer::disable).authorizeHttpRequests(auth -> auth.requestMatchers(
+                        HttpMethod.OPTIONS, "/**")
+                .permitAll()
+                .anyRequest()
+                .authenticated());
 
         return http.build();
     }

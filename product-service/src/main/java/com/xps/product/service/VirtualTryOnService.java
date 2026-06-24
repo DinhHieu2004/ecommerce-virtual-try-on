@@ -3,7 +3,6 @@ package com.xps.product.service;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Locale;
-
 import javax.imageio.ImageIO;
 
 import org.springframework.core.io.ByteArrayResource;
@@ -56,14 +55,24 @@ public class VirtualTryOnService {
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-            body.add("image1", new HttpEntity<>(toResource(userImageBytes), buildPartHeaders(
+            body.add(
                     "image1",
-                    safeFilename(userImage.getOriginalFilename(), "user-image"),
-                    resolveMediaType(userImage.getContentType(), userImageBytes))));
-            body.add("image2", new HttpEntity<>(toResource(productImage.bytes()), buildPartHeaders(
+                    new HttpEntity<>(
+                            toResource(userImageBytes),
+                            buildPartHeaders(
+                                    "image1",
+                                    safeFilename(userImage.getOriginalFilename(), "user-image"),
+                                    resolveMediaType(userImage.getContentType(), userImageBytes))));
+            body.add(
                     "image2",
-                    productImage.filename(),
-                    productImage.mediaType() == null ? MediaType.IMAGE_JPEG : productImage.mediaType())));
+                    new HttpEntity<>(
+                            toResource(productImage.bytes()),
+                            buildPartHeaders(
+                                    "image2",
+                                    productImage.filename(),
+                                    productImage.mediaType() == null
+                                            ? MediaType.IMAGE_JPEG
+                                            : productImage.mediaType())));
             body.add("text", new HttpEntity<>(bodyType, buildPartHeaders("text", null, MediaType.TEXT_PLAIN)));
 
             ResponseEntity<byte[]> response = virtualTryOnRestTemplate.exchange(
@@ -77,7 +86,10 @@ public class VirtualTryOnService {
             if (!isImageMediaType(mediaType)) {
                 mediaType = MediaType.IMAGE_JPEG;
             }
-            return VirtualTryOnResponse.builder().image(imageBytes).mediaType(mediaType).build();
+            return VirtualTryOnResponse.builder()
+                    .image(imageBytes)
+                    .mediaType(mediaType)
+                    .build();
         } catch (ResourceAccessException exception) {
             if (isTimeout(exception)) {
                 throw new AppException(ErrorCode.EXTERNAL_AI_TIMEOUT);
@@ -85,10 +97,7 @@ public class VirtualTryOnService {
             log.warn("Virtual try-on external request failed", exception);
             throw new AppException(ErrorCode.EXTERNAL_AI_ERROR);
         } catch (HttpStatusCodeException exception) {
-            log.warn(
-                    "Virtual try-on external API returned HTTP {}",
-                    exception.getStatusCode(),
-                    exception);
+            log.warn("Virtual try-on external API returned HTTP {}", exception.getStatusCode(), exception);
             throw new AppException(ErrorCode.EXTERNAL_AI_ERROR);
         } catch (RuntimeException exception) {
             if (exception instanceof AppException) {

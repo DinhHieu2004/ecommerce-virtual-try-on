@@ -6,7 +6,7 @@ export const CONFIG = {
 export const API = {
   AUTH: {
     LOGIN: "/identity/auth/token",
-    REGISTER: "/identity/auth/register",
+    REGISTER: "/identity/users/registration",
     VERIFY_EMAIL: "/identity/auth/verify",
     REFRESH: "/identity/auth/refresh",
     LOGOUT: "/identity/auth/logout",
@@ -20,6 +20,8 @@ export const API = {
     MY_INFO: "/profile/users/my-profile",
     USER_PROFILE: "/profile/users",
     MY_ADDRESS: "/profile/users/myAddress",
+    FOLLOW: (userId: string) => `/profile/follow/${userId}`,
+    IS_FOLLOWING: (userId: string) => `/profile/follow/is-following/${userId}`,
   },
   FILE: {
     UPLOAD: "/file/media/upload",
@@ -36,6 +38,7 @@ export const API = {
     BASE: "/search",
     PRODUCTS: "/search/products",
     SHOPS: "/search/shops",
+    FOLLOWED_PRODUCTS: "/search/followed-products",
   },
   VENDOR: {
     SHOP_DETAIL: (shopId: string) => `/vendor/shops/${shopId}`,

@@ -27,11 +27,16 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
+        spring.deserializer.key.delegate: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: "*"
+
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.xps.event.dto.NotificationEvent
 notification:
   email:
     brevo-url: https://api.brevo.com
-    brevo-apikey: <key>
+    brevo-apikey: xsmtpsib-07b9bec769862ea9ff3a05763a9120140a75eb5071face6817bbbfd0a15ad3a1-sWLXBIcpgJCZ57tQ
 
 app:
   kafka:

@@ -10,9 +10,9 @@ import org.springframework.util.StringUtils;
 
 import com.xps.promotion.dto.internal.VoucherUsageRequest;
 import com.xps.promotion.entity.Voucher;
+import com.xps.promotion.entity.VoucherStatus;
 import com.xps.promotion.entity.VoucherUsage;
 import com.xps.promotion.entity.VoucherUsageStatus;
-import com.xps.promotion.entity.VoucherStatus;
 import com.xps.promotion.exception.AppException;
 import com.xps.promotion.exception.ErrorCode;
 import com.xps.promotion.repository.VoucherRepository;
@@ -33,8 +33,7 @@ public class VoucherUsageService {
         if (!StringUtils.hasText(voucherId) || !StringUtils.hasText(userId)) {
             return 0L;
         }
-        return voucherUsageRepository.countByVoucherIdAndUserIdAndStatus(
-                voucherId, userId, VoucherUsageStatus.ACTIVE);
+        return voucherUsageRepository.countByVoucherIdAndUserIdAndStatus(voucherId, userId, VoucherUsageStatus.ACTIVE);
     }
 
     public long countActiveByVoucherId(String voucherId) {
@@ -124,7 +123,8 @@ public class VoucherUsageService {
     }
 
     private Voucher findVoucherByCode(String voucherCode) {
-        return voucherRepository.findByCode(voucherCode.trim().toUpperCase())
+        return voucherRepository
+                .findByCode(voucherCode.trim().toUpperCase())
                 .orElseThrow(() -> new AppException(ErrorCode.VOUCHER_NOT_FOUND));
     }
 

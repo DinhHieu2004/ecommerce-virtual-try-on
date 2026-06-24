@@ -11,4 +11,6 @@ import com.xps.search.dto.document.ProductDocument;
 public interface ProductDocumentRepository
         extends ElasticsearchRepository<ProductDocument, String>, ProductDocumentRepositoryCustom {
     List<ProductDocument> findByShopId(String shopId);
+
+    List<ProductDocument> findByOwnerIdIn(List<String> ownerIds);
 }

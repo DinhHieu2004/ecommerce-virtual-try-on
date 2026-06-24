@@ -36,4 +36,7 @@ public class UserProfile {
 
     @Relationship(type = "HAS_ADDRESS", direction = Relationship.Direction.OUTGOING)
     List<Address> addresses;
+
+    @Relationship(type = "FOLLOWS", direction = Relationship.Direction.OUTGOING)
+    List<UserProfile> following;
 }

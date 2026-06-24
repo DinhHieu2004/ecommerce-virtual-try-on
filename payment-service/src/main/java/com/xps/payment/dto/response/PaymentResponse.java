@@ -6,12 +6,12 @@ import java.time.Instant;
 import com.xps.payment.entity.PaymentMethod;
 import com.xps.payment.entity.PaymentStatus;
 
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.AccessLevel;
 
 @Data
 @NoArgsConstructor

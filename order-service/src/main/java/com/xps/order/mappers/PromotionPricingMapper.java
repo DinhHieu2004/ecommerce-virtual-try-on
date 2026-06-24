@@ -26,7 +26,9 @@ public interface PromotionPricingMapper {
     @Mapping(target = "finalUnitPrice", expression = "java(resolveFinalUnitPrice(item, mirror))")
     @Mapping(target = "discountPerUnit", expression = "java(resolveDiscountPerUnit(item, mirror))")
     @Mapping(target = "lineTotalBeforeDiscount", expression = "java(resolveLineTotal(item, item.getUnitPrice()))")
-    @Mapping(target = "lineTotalAfterDiscount", expression = "java(resolveLineTotal(item, resolveFinalUnitPrice(item, mirror)))")
+    @Mapping(
+            target = "lineTotalAfterDiscount",
+            expression = "java(resolveLineTotal(item, resolveFinalUnitPrice(item, mirror)))")
     @Mapping(target = "startTime", source = "mirror.startTime")
     @Mapping(target = "endTime", source = "mirror.endTime")
     @Mapping(target = "status", source = "mirror.status")

@@ -21,9 +21,7 @@ public class PercentageDiscountStrategy implements DiscountStrategy {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
 
-        BigDecimal discount = safeCurrentPrice
-                .multiply(percentage)
-                .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        BigDecimal discount = safeCurrentPrice.multiply(percentage).divide(HUNDRED, 2, RoundingMode.HALF_UP);
 
         if (maxDiscountAmount != null && maxDiscountAmount.signum() > 0) {
             discount = discount.min(maxDiscountAmount);
@@ -38,7 +36,9 @@ public class PercentageDiscountStrategy implements DiscountStrategy {
     }
 
     private BigDecimal normalize(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP) : value.setScale(2, RoundingMode.HALF_UP);
+        return value == null
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : value.setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal normalizeNullable(BigDecimal value) {

@@ -32,8 +32,8 @@ class VirtualTryOnServiceTest {
 
     @Test
     void resolveBodyTypeShouldRejectUnsupportedCategories() throws Exception {
-        InvocationTargetException exception = assertThrows(
-                InvocationTargetException.class, () -> invokeResolveBodyType("Accessories"));
+        InvocationTargetException exception =
+                assertThrows(InvocationTargetException.class, () -> invokeResolveBodyType("Accessories"));
         AppException appException = (AppException) exception.getCause();
         assertEquals(ErrorCode.UNSUPPORTED_CATEGORY, appException.getErrorCode());
     }

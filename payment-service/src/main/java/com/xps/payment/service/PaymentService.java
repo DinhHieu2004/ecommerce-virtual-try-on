@@ -60,7 +60,8 @@ public class PaymentService {
                 .userId(userId)
                 .amount(request.getAmount())
                 .paymentMethod(request.getPaymentMethod())
-                .paymentStatus(request.getPaymentMethod() == PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING)
+                .paymentStatus(
+                        request.getPaymentMethod() == PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING)
                 .paymentCode(generatePaymentCode())
                 .description(request.getDescription())
                 .returnUrl(request.getReturnUrl())
@@ -89,7 +90,9 @@ public class PaymentService {
     }
 
     public List<PaymentResponse> getPaymentsByOrderId(String orderId) {
-        return paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId).stream().map(this::toResponse).toList();
+        return paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId).stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     public PaymentResponse getLatestByOrderId(String orderId) {
@@ -160,7 +163,8 @@ public class PaymentService {
             throw new AppException(ErrorCode.PAYMENT_ALREADY_REFUNDED);
         }
 
-        if (payment.getPaymentStatus() != PaymentStatus.PAID && payment.getPaymentStatus() != PaymentStatus.REFUND_PENDING) {
+        if (payment.getPaymentStatus() != PaymentStatus.PAID
+                && payment.getPaymentStatus() != PaymentStatus.REFUND_PENDING) {
             throw new AppException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED);
         }
 
@@ -171,10 +175,7 @@ public class PaymentService {
         paymentRepository.save(payment);
 
         paymentEventProducer.publishPaymentRefundCompleted(new PaymentRefundCompletedEvent(
-                request.getIssueType(),
-                request.getIssueId(),
-                payment.getOrderId(),
-                payment.getRefundedAt()));
+                request.getIssueType(), request.getIssueId(), payment.getOrderId(), payment.getRefundedAt()));
 
         return toResponse(payment);
     }
@@ -256,7 +257,8 @@ public class PaymentService {
     }
 
     private String generatePaymentCode() {
-        return "PAY-" + Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        return "PAY-" + Instant.now().toEpochMilli() + "-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
     }
 
     private PaymentResponse toResponse(Payment payment) {

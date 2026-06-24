@@ -3,6 +3,8 @@ package com.xps.payment.controller;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +21,6 @@ import com.xps.payment.dto.response.PaymentCheckoutResponse;
 import com.xps.payment.dto.response.PaymentResponse;
 import com.xps.payment.service.PaymentService;
 
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -31,12 +32,16 @@ public class PaymentController {
 
     @PostMapping
     public ApiResponse<PaymentCheckoutResponse> createPayment(@Valid @RequestBody CreatePaymentRequest request) {
-        return ApiResponse.<PaymentCheckoutResponse>builder().result(paymentService.createPayment(request)).build();
+        return ApiResponse.<PaymentCheckoutResponse>builder()
+                .result(paymentService.createPayment(request))
+                .build();
     }
 
     @GetMapping("/{paymentId}")
     public ApiResponse<PaymentResponse> getPayment(@PathVariable String paymentId) {
-        return ApiResponse.<PaymentResponse>builder().result(paymentService.getPayment(paymentId)).build();
+        return ApiResponse.<PaymentResponse>builder()
+                .result(paymentService.getPayment(paymentId))
+                .build();
     }
 
     @GetMapping("/order/{orderId}")
@@ -46,7 +51,9 @@ public class PaymentController {
                 .build();
     }
 
-    @RequestMapping(value = "/vnpay/return/{paymentId}", method = {RequestMethod.GET, RequestMethod.POST})
+    @RequestMapping(
+            value = "/vnpay/return/{paymentId}",
+            method = {RequestMethod.GET, RequestMethod.POST})
     public ApiResponse<PaymentResponse> handleVnpayReturn(
             @PathVariable String paymentId, @RequestParam Map<String, String> params) {
         return ApiResponse.<PaymentResponse>builder()
@@ -54,7 +61,9 @@ public class PaymentController {
                 .build();
     }
 
-    @RequestMapping(value = "/vnpay/ipn/{paymentId}", method = {RequestMethod.GET, RequestMethod.POST})
+    @RequestMapping(
+            value = "/vnpay/ipn/{paymentId}",
+            method = {RequestMethod.GET, RequestMethod.POST})
     public ApiResponse<PaymentResponse> handleVnpayIpn(
             @PathVariable String paymentId, @RequestParam Map<String, String> params) {
         return ApiResponse.<PaymentResponse>builder()

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { fetchProducts } from "../flash-sale/api/productApi";
 import type { Product } from "../flash-sale/types/index";
 import { ProductCard } from "./ProductCard";
-import "./ProductGrid.css";
 
 interface ProductGridProps {
   onProductClick?: (productId: string) => void;
@@ -32,19 +31,24 @@ export const ProductGrid = ({ onProductClick }: ProductGridProps) => {
   }, []);
 
   return (
-    <section className="product-grid-section">
-      <h2 className="product-grid-title">Gợi ý cho bạn</h2>
+    <section className="py-6">
+      <h2 className="text-sm font-semibold text-[var(--text)] mb-4 tracking-tight">Gợi ý cho bạn</h2>
 
-      {error && <div className="product-grid-error">{error}</div>}
+      {error && (
+        <div className="p-3 bg-red-50 text-red-700 border border-red-100 text-xs rounded-md mb-4">
+          {error}
+        </div>
+      )}
 
       {loading && (
-        <div className="product-grid">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="product-skeleton">
-              <div className="product-skeleton-image" />
-              <div className="product-skeleton-content">
-                <div className="product-skeleton-text" />
-                <div className="product-skeleton-text-sm" style={{ width: "60%" }} />
+            <div key={i} className="flex flex-col gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden animate-pulse">
+              <div className="aspect-square bg-[var(--surface-2)]" />
+              <div className="p-3.5 flex flex-col gap-2">
+                <div className="h-3 bg-[var(--surface-2)] rounded w-full" />
+                <div className="h-3 bg-[var(--surface-2)] rounded w-2/3" />
+                <div className="h-4 bg-[var(--surface-2)] rounded w-1/2 mt-2" />
               </div>
             </div>
           ))}
@@ -52,7 +56,7 @@ export const ProductGrid = ({ onProductClick }: ProductGridProps) => {
       )}
 
       {!loading && (
-        <div className="product-grid">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {products.map((product) => (
             <ProductCard
               key={product.productId}

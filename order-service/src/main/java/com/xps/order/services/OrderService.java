@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import com.xps.order.clients.*;
 import jakarta.transaction.Transactional;
 
 import org.springframework.data.domain.PageRequest;
@@ -15,12 +14,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xps.order.clients.*;
 import com.xps.order.dto.PurchaseCheckResponse;
-import com.xps.order.dto.request.PromotionPricingRequest;
-import com.xps.order.dto.request.VoucherUsageRequest;
 import com.xps.order.dto.payment.CreatePaymentRequest;
 import com.xps.order.dto.payment.PaymentCheckoutResponse;
 import com.xps.order.dto.payment.PaymentResponse;
+import com.xps.order.dto.request.PromotionPricingRequest;
+import com.xps.order.dto.request.VoucherUsageRequest;
 import com.xps.order.dto.requests.OrderAdminStatusUpdateRequest;
 import com.xps.order.dto.requests.OrderItemRequest;
 import com.xps.order.dto.requests.OrderRequest;
@@ -29,7 +29,6 @@ import com.xps.order.dto.requests.StockReservationRequest;
 import com.xps.order.dto.response.PromotionPricingResponse;
 import com.xps.order.dto.responses.AdminDashboardResponse;
 import com.xps.order.dto.responses.AdminOrderSummaryResponse;
-import com.xps.order.dto.responses.OrderItemResponse;
 import com.xps.order.dto.responses.OrderItemSummaryResponse;
 import com.xps.order.dto.responses.OrderPreviewGroupResponse;
 import com.xps.order.dto.responses.OrderPreviewItemResponse;
@@ -57,7 +56,6 @@ import com.xps.order.repositories.OutboxEventRepository;
 import com.xps.order.repositories.ProductPriceMirrorRepository;
 
 import feign.FeignException;
-
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -153,8 +151,9 @@ public class OrderService {
 
         BigDecimal totalAmount =
                 groups.stream().map(OrderPreviewGroupResponse::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalDiscount =
-                groups.stream().map(OrderPreviewGroupResponse::getTotalDiscount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalDiscount = groups.stream()
+                .map(OrderPreviewGroupResponse::getTotalDiscount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal itemDiscountAmount = groups.stream()
                 .map(group -> nvl(group.getItemDiscountAmount()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -292,7 +291,8 @@ public class OrderService {
             throw new AppException(ErrorCode.ADDRESS_IS_NULL);
         }
 
-        PaymentMethod paymentMethod = request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.COD;
+        PaymentMethod paymentMethod =
+                request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.COD;
         ReceiverInfo receiverInfo = receiverInfoMapper.toReceiverInfo(receiverRequest);
         List<OrderResponse> responses = new ArrayList<>();
 
@@ -378,17 +378,16 @@ public class OrderService {
             }
 
             try {
-                var paymentApiResponse = paymentClient.createPayment(
-                        CreatePaymentRequest.builder()
-                                .orderId(order.getOrderId())
-                                .userId(order.getUserId())
-                                .paymentMethod(paymentMethod)
-                                .amount(order.getTotalPrice())
-                                .description("Order checkout " + order.getOrderId())
-                                .returnUrl(request.getReturnUrl())
-                                .cancelUrl(request.getCancelUrl())
-                                .ipAddress(request.getIpAddress())
-                                .build());
+                var paymentApiResponse = paymentClient.createPayment(CreatePaymentRequest.builder()
+                        .orderId(order.getOrderId())
+                        .userId(order.getUserId())
+                        .paymentMethod(paymentMethod)
+                        .amount(order.getTotalPrice())
+                        .description("Order checkout " + order.getOrderId())
+                        .returnUrl(request.getReturnUrl())
+                        .cancelUrl(request.getCancelUrl())
+                        .ipAddress(request.getIpAddress())
+                        .build());
 
                 if (paymentApiResponse == null
                         || paymentApiResponse.getCode() != 1000
@@ -593,8 +592,7 @@ public class OrderService {
             throw new AppException(ErrorCode.ORDER_NOT_SHIPPING);
         }
 
-        if (order.getPaymentMethod() == PaymentMethod.COD
-                && order.getPaymentStatus() != PaymentStatus.PAID) {
+        if (order.getPaymentMethod() == PaymentMethod.COD && order.getPaymentStatus() != PaymentStatus.PAID) {
             if (order.getPaymentId() != null) {
                 var paymentApiResponse = paymentClient.collectCodPayment(order.getPaymentId());
                 PaymentResponse paymentResponse = paymentApiResponse != null ? paymentApiResponse.getResult() : null;
@@ -671,11 +669,7 @@ public class OrderService {
 
     @Transactional
     public void markPaymentFailed(
-            String orderId,
-            String paymentId,
-            String paymentMethod,
-            String reason,
-            Instant failedAt) {
+            String orderId, String paymentId, String paymentMethod, String reason, Instant failedAt) {
         Order order = orderRepository
                 .findByOrderIdWithItems(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
@@ -941,7 +935,8 @@ public class OrderService {
     private void reserveStockOrThrow(List<OrderItem> savedItems) {
         StockReservationRequest request = stockReservationMapper.toRequest(savedItems);
 
-        log.info("Reserving stock for {} order item(s): {}",
+        log.info(
+                "Reserving stock for {} order item(s): {}",
                 savedItems.size(),
                 savedItems.stream()
                         .map(item -> item.getVariantInfo() + " x" + item.getQuantity())
@@ -949,15 +944,20 @@ public class OrderService {
 
         try {
             var response = productClient.reserveStock(request);
-            log.info("Reserve stock response: code={}, result={}",
+            log.info(
+                    "Reserve stock response: code={}, result={}",
                     response != null ? response.getCode() : null,
                     response != null ? response.getResult() : null);
 
-            if (response == null || response.getCode() != 1000 || response.getResult() == null || !response.getResult()) {
+            if (response == null
+                    || response.getCode() != 1000
+                    || response.getResult() == null
+                    || !response.getResult()) {
                 throw new AppException(ErrorCode.CHECKOUT_STOCK_NOT_ENOUGH);
             }
         } catch (FeignException exception) {
-            log.error("Reserve stock failed with status={}, body={}",
+            log.error(
+                    "Reserve stock failed with status={}, body={}",
                     exception.status(),
                     exception.contentUTF8(),
                     exception);

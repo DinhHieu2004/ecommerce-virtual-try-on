@@ -17,10 +17,6 @@ public class PaymentFailedConsumer {
     @KafkaListener(topics = "${app.kafka.topic.payment-failed}", groupId = "${app.kafka.consumer.workflow-group}")
     public void handlePaymentFailed(PaymentFailedEvent event) {
         orderService.markPaymentFailed(
-                event.orderId(),
-                event.paymentId(),
-                event.paymentMethod(),
-                event.reason(),
-                event.failedAt());
+                event.orderId(), event.paymentId(), event.paymentMethod(), event.reason(), event.failedAt());
     }
 }

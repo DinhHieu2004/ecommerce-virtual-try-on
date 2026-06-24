@@ -67,8 +67,7 @@ public class OrderController {
     }
 
     @PostMapping("/checkout")
-    public ApiResponse<List<OrderResponse>> checkoutOrder(@RequestBody OrderRequest request)
-            throws Exception {
+    public ApiResponse<List<OrderResponse>> checkoutOrder(@RequestBody OrderRequest request) throws Exception {
         List<OrderResponse> response = orderService.checkoutOrder(request);
         return ApiResponse.<List<OrderResponse>>builder().result(response).build();
     }

@@ -15,7 +15,23 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
 
     List<UserProfile> findAllByUsernameLike(String username);
 
-    @Query("MATCH (u:user_profile {userId: $userId})-[:HAS_ADDRESS]->(a:address) " +
-            "SET a.isDefault = false")
+    @Query("MATCH (u:user_profile {userId: $userId})-[:HAS_ADDRESS]->(a:address) " + "SET a.isDefault = false")
     void resetAllDefaultAddresses(String userId);
+
+    @Query("MERGE (u1:user_profile {userId: $followerId}) " + "MERGE (u2:user_profile {userId: $followedId}) "
+            + "MERGE (u1)-[:FOLLOWS]->(u2)")
+    void follow(String followerId, String followedId);
+
+    @Query("MATCH (u1:user_profile {userId: $followerId})-[r:FOLLOWS]->(u2:user_profile {userId: $followedId}) "
+            + "DELETE r")
+    void unfollow(String followerId, String followedId);
+
+    @Query("MATCH (u:user_profile {userId: $userId})-[:FOLLOWS]->(followed:user_profile) " + "RETURN followed")
+    List<UserProfile> findFollowing(String userId);
+
+    @Query("MATCH (follower:user_profile)-[:FOLLOWS]->(u:user_profile {userId: $userId}) " + "RETURN follower")
+    List<UserProfile> findFollowers(String userId);
+
+    @Query("RETURN EXISTS((:user_profile {userId: $followerId})-[:FOLLOWS]->(:user_profile {userId: $followedId}))")
+    boolean isFollowing(String followerId, String followedId);
 }

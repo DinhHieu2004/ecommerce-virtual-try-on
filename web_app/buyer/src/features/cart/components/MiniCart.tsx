@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useCart } from '../hooks/useCart';
 import './MiniCart.css';
 
 export const MiniCart: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { cart, loading, fetchCart } = useCart();
   const [displayCount, setDisplayCount] = useState(0);
@@ -28,7 +30,7 @@ export const MiniCart: React.FC = () => {
     <button
       className={`mini-cart-btn ${hasItems ? 'has-items' : ''}`}
       onClick={handleClick}
-      title={`${displayCount} item${displayCount !== 1 ? 's' : ''} in cart`}
+      title={t('cart.miniTitle', { count: displayCount })}
       disabled={loading}
     >
       <span className="cart-icon">🛒</span>

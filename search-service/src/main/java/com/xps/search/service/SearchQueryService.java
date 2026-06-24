@@ -14,6 +14,7 @@ import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.stereotype.Service;
 
+import com.xps.search.client.ProfileClient;
 import com.xps.search.dto.document.ProductDocument;
 import com.xps.search.dto.document.ShopDocument;
 import com.xps.search.dto.request.ProductSearchCriteria;
@@ -29,13 +30,16 @@ import co.elastic.clients.elasticsearch._types.aggregations.StatsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsBucket;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SearchQueryService {
     private final ProductDocumentRepository productRepository;
     private final ShopDocumentRepository shopRepository;
     private final ProductFacetResolver facetResolver;
+    private final ProfileClient profileClient;
 
     public SearchResponse search(String keyword) {
         ProductSearchResult productSearchResult = searchProducts(ProductSearchCriteria.builder()
@@ -97,6 +101,56 @@ public class SearchQueryService {
         return shopRepository.searchByKeyword(keyword).stream()
                 .map(this::toShopResponse)
                 .toList();
+    }
+
+    public List<String> getFollowedUserIds() {
+        var response = profileClient.getFollowing();
+        if (response == null || response.getResult() == null) {
+            return List.of("RESPONSE_OR_RESULT_NULL");
+        }
+
+        return response.getResult().stream()
+                .filter(obj -> obj instanceof Map)
+                .map(obj -> (Map<?, ?>) obj)
+                .map(map -> (String) map.get("userId"))
+                .filter(userId -> userId != null && !userId.isBlank())
+                .toList();
+    }
+
+    public List<ProductSearchResponse> findFollowedProducts() {
+        try {
+            log.info("Fetching followed products...");
+            var response = profileClient.getFollowing();
+            if (response == null || response.getResult() == null) {
+                log.warn("Profile service returned null or empty result");
+                return List.of();
+            }
+
+            log.info(
+                    "Profile service returned {} followed profiles",
+                    response.getResult().size());
+            List<String> ownerIds = response.getResult().stream()
+                    .filter(obj -> obj instanceof Map)
+                    .map(obj -> (Map<?, ?>) obj)
+                    .map(map -> (String) map.get("userId"))
+                    .filter(userId -> userId != null && !userId.isBlank())
+                    .toList();
+
+            log.info("Extracted ownerIds: {}", ownerIds);
+
+            if (ownerIds.isEmpty()) {
+                log.info("No ownerIds to search for");
+                return List.of();
+            }
+
+            List<ProductDocument> documents = productRepository.findByOwnerIdIn(ownerIds);
+            log.info("Found {} products for ownerIds {}", documents.size(), ownerIds);
+
+            return documents.stream().map(this::toProductResponse).toList();
+        } catch (Exception ex) {
+            log.error("Error finding followed products: {}", ex.getMessage(), ex);
+            return List.of();
+        }
     }
 
     private ProductSearchResponse toProductResponse(ProductDocument document) {

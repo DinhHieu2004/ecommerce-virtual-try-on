@@ -32,10 +32,12 @@ public class ProductShippingProviderService {
     public List<ShippingProviderResponse> syncShippingProviders(String productId, List<String> providerIds) {
         productShippingServiceRepository.deleteByProduct_ProductId(productId);
 
-        List<String> normalizedIds = providerIds == null ? List.of() : providerIds.stream()
-                .filter(id -> id != null && !id.isBlank())
-                .distinct()
-                .toList();
+        List<String> normalizedIds = providerIds == null
+                ? List.of()
+                : providerIds.stream()
+                        .filter(id -> id != null && !id.isBlank())
+                        .distinct()
+                        .toList();
         if (normalizedIds.isEmpty()) {
             return List.of();
         }
@@ -65,10 +67,12 @@ public class ProductShippingProviderService {
                 .map(link -> ShippingProviderResponse.builder()
                         .providerId(link.getProvider().getProviderId())
                         .providerName(link.getProvider().getProviderName())
-                        .serviceType(link.getProvider().getServiceType() == null
-                                ? null
-                                : com.xps.product.dto.response.ServiceType.valueOf(
-                                        link.getProvider().getServiceType().name()))
+                        .serviceType(
+                                link.getProvider().getServiceType() == null
+                                        ? null
+                                        : com.xps.product.dto.response.ServiceType.valueOf(link.getProvider()
+                                                .getServiceType()
+                                                .name()))
                         .isEnabled(link.getIsEnabled())
                         .build())
                 .toList();
@@ -80,10 +84,12 @@ public class ProductShippingProviderService {
                 .map(link -> ShippingProviderResponse.builder()
                         .providerId(link.getProvider().getProviderId())
                         .providerName(link.getProvider().getProviderName())
-                        .serviceType(link.getProvider().getServiceType() == null
-                                ? null
-                                : com.xps.product.dto.response.ServiceType.valueOf(
-                                        link.getProvider().getServiceType().name()))
+                        .serviceType(
+                                link.getProvider().getServiceType() == null
+                                        ? null
+                                        : com.xps.product.dto.response.ServiceType.valueOf(link.getProvider()
+                                                .getServiceType()
+                                                .name()))
                         .isEnabled(link.getIsEnabled())
                         .build())
                 .toList();

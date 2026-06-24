@@ -261,6 +261,7 @@ public class SearchIndexService {
         return ProductDocument.builder()
                 .productId(product.getProductId())
                 .shopId(product.getShopId())
+                .ownerId(product.getUserId())
                 .name(product.getProductName())
                 .description(product.getDescription())
                 .category(
