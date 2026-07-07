@@ -17,6 +17,7 @@ uploads
 /SAGA_PATTERN_ANALYSIS.md
 /web_app/fix-ui.md
 
+
 # Frontend dependencies and build output
 node_modules/
 dist/
