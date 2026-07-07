@@ -44,3 +44,29 @@ export async function getActiveBanners(): Promise<BannerResponse[]> {
 
   return response.data.result;
 }
+
+export interface HomeContentBlockResponse {
+  id: string;
+  blockKey: string;
+  title: string;
+  subtitle?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  targetUrl?: string | null;
+  sortOrder?: number | null;
+  status: NotificationMessageStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getActiveHomeContent(): Promise<HomeContentBlockResponse[]> {
+  const response = await httpClient.get<{ code: number; message?: string; result?: HomeContentBlockResponse[] }>(
+    API.HOME_CONTENT.ACTIVE,
+  );
+
+  if (response.data.code !== 1000 || !response.data.result) {
+    throw new Error(response.data.message || "Khong the tai noi dung home.");
+  }
+
+  return response.data.result;
+}

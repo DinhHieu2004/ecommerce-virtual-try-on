@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { Header } from "../../features/header/Header";
@@ -15,10 +15,12 @@ import "./ProfilePage.css";
 export const ProfilePage = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") === "password" ? "password" : "profile";
   const [user, setUser] = useState<UserResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<"profile" | "password">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "password">(initialTab);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<UpdateProfileRequest>({
     fullName: "",
@@ -59,6 +61,15 @@ export const ProfilePage = () => {
 
     loadUser();
   }, [navigate, t]);
+
+  useEffect(() => {
+    setActiveTab(searchParams.get("tab") === "password" ? "password" : "profile");
+  }, [searchParams]);
+
+  const handleTabChange = (tab: "profile" | "password") => {
+    setActiveTab(tab);
+    setSearchParams(tab === "password" ? { tab: "password" } : {});
+  };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +126,7 @@ export const ProfilePage = () => {
     );
   }
 
-  if (!user) {
+  if (!user && activeTab !== "password") {
     return (
       <div className="profile-page">
         <Header />
@@ -140,24 +151,24 @@ export const ProfilePage = () => {
       </header>
 
       <div className="profile-container">
-        {error && <div className="error-message">{error}</div>}
+        {error && activeTab !== "password" && <div className="error-message">{error}</div>}
 
         <div className="profile-tabs">
           <button
             className={`tab ${activeTab === "profile" ? "active" : ""}`}
-            onClick={() => setActiveTab("profile")}
+            onClick={() => handleTabChange("profile")}
           >
             {t("profile.infoTab")}
           </button>
           <button
             className={`tab ${activeTab === "password" ? "active" : ""}`}
-            onClick={() => setActiveTab("password")}
+            onClick={() => handleTabChange("password")}
           >
             {t("profile.passwordTab")}
           </button>
         </div>
 
-        {activeTab === "profile" && (
+        {activeTab === "profile" && user && (
           <div className="profile-section">
             <div className="profile-card">
               {!isEditing ? (

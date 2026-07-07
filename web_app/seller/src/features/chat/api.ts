@@ -1,6 +1,8 @@
 import httpClient from "../../configurations/httpClient";
 import { CONFIG, API } from "../../configurations/configuration";
 import type {
+  AiChatRequest,
+  AiChatResponse,
   ChatMessage,
   Conversation,
   CreateConversationRequest,
@@ -79,6 +81,19 @@ export async function sendMessage(request: SendMessageRequest): Promise<ChatMess
 
   if (!response.data.result) {
     throw new Error(response.data.message || "Khong the gui tin nhan.");
+  }
+
+  return response.data.result;
+}
+
+export async function sendAiMessage(request: AiChatRequest): Promise<AiChatResponse> {
+  const response = await httpClient.post<ApiResponse<AiChatResponse>>(
+    API.CHAT.AI_MESSAGE,
+    request,
+  );
+
+  if (!response.data.result) {
+    throw new Error(response.data.message || "Khong the goi tro ly AI.");
   }
 
   return response.data.result;

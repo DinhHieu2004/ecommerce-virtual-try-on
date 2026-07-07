@@ -27,11 +27,11 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/admin/categories")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminCategoryController {
     CategoryService categoryService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('PRODUCT_VIEW')")
     public ApiResponse<List<AdminCategoryResponse>> getAll() {
         return ApiResponse.<List<AdminCategoryResponse>>builder()
                 .result(categoryService.getAdminTree())
@@ -39,6 +39,7 @@ public class AdminCategoryController {
     }
 
     @GetMapping("/{categoryId}")
+    @PreAuthorize("hasAuthority('PRODUCT_VIEW')")
     public ApiResponse<AdminCategoryResponse> getOne(@PathVariable String categoryId) {
         return ApiResponse.<AdminCategoryResponse>builder()
                 .result(categoryService.getAdminCategory(categoryId))
@@ -46,6 +47,7 @@ public class AdminCategoryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
     public ApiResponse<AdminCategoryResponse> create(@RequestBody @Valid AdminCategoryRequest request) {
         return ApiResponse.<AdminCategoryResponse>builder()
                 .result(categoryService.createAdminCategory(request))
@@ -53,6 +55,7 @@ public class AdminCategoryController {
     }
 
     @PutMapping("/{categoryId}")
+    @PreAuthorize("hasAuthority('PRODUCT_UPDATE')")
     public ApiResponse<AdminCategoryResponse> update(
             @PathVariable String categoryId, @RequestBody @Valid AdminCategoryRequest request) {
         return ApiResponse.<AdminCategoryResponse>builder()
@@ -61,6 +64,7 @@ public class AdminCategoryController {
     }
 
     @DeleteMapping("/{categoryId}")
+    @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
     public ApiResponse<Void> delete(@PathVariable String categoryId) {
         categoryService.deleteAdminCategory(categoryId);
         return ApiResponse.<Void>builder().build();

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { PackageSearch, RotateCcw, Store } from "lucide-react";
+import { PackageSearch, RotateCcw, Store, SlidersHorizontal } from "lucide-react";
 import { Header } from "../../features/header/Header";
 import { fetchSearch, fetchSearchProducts, fetchSearchShops } from "../../features/search/api";
 import type { ProductSearchResult, SearchResponse, SearchShop } from "../../features/search/types";
@@ -14,13 +14,6 @@ type SearchShopView = SearchShop &
   Pick<ShopDetail, "avatar" | "ratingAverage" | "ratingCount" | "description">;
 
 const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
-
-const formatPrice = (price?: number | null) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(price ?? 0);
 
 const formatRating = (value?: number | null) => (value && value > 0 ? value.toFixed(1) : "0.0");
 
@@ -206,8 +199,6 @@ export const SearchPage = () => {
 
   const minPriceHint = productResult?.minPrice;
   const maxPriceHint = productResult?.maxPrice;
-  const minRatingHint = productResult?.minRating;
-  const maxRatingHint = productResult?.maxRating;
 
   const submitPriceFilter = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -230,6 +221,9 @@ export const SearchPage = () => {
   };
 
   const clearFilters = () => {
+    setDraftMinPrice("");
+    setDraftMaxPrice("");
+    setDraftRating("");
     setSearchParams((current) =>
       removeQueryKeys(new URLSearchParams(current), ["minPrice", "maxPrice", "rating", ...facetKeys]),
     );
@@ -240,231 +234,268 @@ export const SearchPage = () => {
   };
 
   const applyRating = (rating: number) => {
-    setSearchParams((current) => applySingleValue(new URLSearchParams(current), "rating", String(rating)));
+    const currentRating = searchParams.get("rating");
+    if (currentRating === String(rating)) {
+      setSearchParams((current) => removeQueryKeys(new URLSearchParams(current), ["rating"]));
+    } else {
+      setSearchParams((current) => applySingleValue(new URLSearchParams(current), "rating", String(rating)));
+    }
   };
 
   return (
-    <div className="search-page">
+    <div className="search-page bg-[var(--bg)] text-[var(--text)]">
       <Header />
-      <main className="search-page__content">
-        <section className="search-toolbar">
-          <div className="search-toolbar__header">
-            <div>
-              <p className="search-toolbar__eyebrow">Search service</p>
-              <h1 className="search-toolbar__title">Kết quả tìm kiếm</h1>
-              <p className="search-toolbar__subtitle">Bộ lọc động theo từ khóa, danh mục và thuộc tính sản phẩm.</p>
-            </div>
-
-            {keyword ? (
-              <div className="search-toolbar__meta">
-                {overview.map((item) => (
-                  <div key={item.label} className="search-toolbar__metric">
-                    <span className="search-toolbar__metric-label">{item.label}</span>
-                    <strong className="search-toolbar__metric-value">{formatNumber(item.value)}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+      
+      <main className="w-full max-w-[1280px] mx-auto px-4 md:px-8 py-6">
+        
+        {/* Editorial PLP Header */}
+        <section className="py-4 border-b border-[var(--border)]/70 mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div>
+            <span className="text-[10px] uppercase font-sans tracking-[0.25em] text-[var(--accent)] font-semibold mb-2 block">
+              Kết quả tìm kiếm
+            </span>
+            <h1 className="text-3xl font-serif font-bold text-[var(--text)] tracking-tight">
+              {keyword ? `“${keyword}”` : "Bộ sưu tập"}
+            </h1>
+            <p className="text-xs text-[var(--text-muted)] font-sans mt-1">
+              Bộ lọc động thông minh giúp bạn tuyển chọn sản phẩm tối giản & chất lượng.
+            </p>
           </div>
+
+          {keyword && overview.some(i => i.value > 0) && (
+            <div className="flex items-center gap-4 bg-[var(--surface-2)] p-2.5 rounded-[4px] border border-[var(--border)]">
+              {overview.map((item) => (
+                <div key={item.label} className="text-left">
+                  <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold">{item.label}</span>
+                  <strong className="block text-sm font-serif font-semibold text-[var(--primary)]">{formatNumber(item.value)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {loading ? <div className="search-state search-loading">Đang tải kết quả tìm kiếm...</div> : null}
-        {error ? <div className="search-state search-error">{error}</div> : null}
+        {loading && (
+          <div className="py-12 text-center text-xs text-[var(--text-muted)] font-medium animate-pulse">
+            Đang tìm kiếm và tuyển chọn những sản phẩm phù hợp...
+          </div>
+        )}
+        
+        {error && (
+          <div className="p-4 bg-red-50 text-red-800 border border-red-100 text-xs rounded-[4px] mb-6">
+            {error}
+          </div>
+        )}
 
-        {!loading && keyword ? (
-          <div className="search-layout">
-            <aside className="search-filters">
-              <div className="search-filters__header">
-                <div>
-                  <p className="search-filters__eyebrow">Bộ lọc</p>
-                  <h2 className="search-filters__title">Tinh chỉnh kết quả</h2>
+        {!loading && keyword && (
+          <div className="flex flex-col gap-6">
+            
+            {/* Redesigned Filters: Horizontal Pill-Style Filter Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[var(--surface-2)] border border-[var(--border)] rounded-[6px]">
+              <div className="flex flex-wrap items-center gap-3.5">
+                <div className="flex items-center gap-1.5 text-[var(--accent)]">
+                  <SlidersHorizontal size={14} />
+                  <span className="text-xs uppercase font-bold tracking-wider">Bộ lọc:</span>
                 </div>
-                <button type="button" className="search-filters__reset" onClick={clearFilters}>
-                  <RotateCcw size={14} />
-                  Xóa lọc
-                </button>
-              </div>
 
-              <Card className="search-filter-card">
-                <div className="search-filter-card__title">Khoảng giá</div>
-                <form className="search-price-form" onSubmit={submitPriceFilter}>
-                  <label className="search-price-field">
-                    <span>Từ</span>
-                    <input value={draftMinPrice} onChange={(event) => setDraftMinPrice(event.target.value)} placeholder={minPriceHint ? String(minPriceHint) : "0"} />
-                  </label>
-                  <label className="search-price-field">
-                    <span>Đến</span>
-                    <input value={draftMaxPrice} onChange={(event) => setDraftMaxPrice(event.target.value)} placeholder={maxPriceHint ? String(maxPriceHint) : "5000000"} />
-                  </label>
-                  <button type="submit" className="search-apply-button">
-                    Áp dụng
+                {/* Price range selector (compact horizontal) */}
+                <form className="flex items-center gap-2" onSubmit={submitPriceFilter}>
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">Khoảng giá:</span>
+                  <input 
+                    value={draftMinPrice} 
+                    onChange={(event) => setDraftMinPrice(event.target.value)} 
+                    placeholder={minPriceHint ? String(minPriceHint) : "Từ"} 
+                    className="w-20 text-center px-2 py-1 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-[4px] outline-none focus:border-[var(--border-strong)] text-[var(--text)]"
+                  />
+                  <span className="text-xs text-[var(--text-soft)]">-</span>
+                  <input 
+                    value={draftMaxPrice} 
+                    onChange={(event) => setDraftMaxPrice(event.target.value)} 
+                    placeholder={maxPriceHint ? String(maxPriceHint) : "Đến"} 
+                    className="w-20 text-center px-2 py-1 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-[4px] outline-none focus:border-[var(--border-strong)] text-[var(--text)]"
+                  />
+                  <button type="submit" className="px-3 py-1 bg-[var(--primary)] text-[#FAF7F2] text-[10px] font-bold rounded-[4px] uppercase tracking-wider hover:bg-[var(--primary-hover)] transition-colors cursor-pointer border-none">
+                    Lọc
                   </button>
                 </form>
-                <p className="search-filter-card__hint">
-                  Gợi ý từ {formatPrice(minPriceHint)} đến {formatPrice(maxPriceHint)}
-                </p>
-              </Card>
 
-              <Card className="search-filter-card">
-                <div className="search-filter-card__title">Đánh giá</div>
-                <div className="search-rating-row">
-                  {[5, 4, 3, 2, 1].map((rating) => (
-                    <button
-                      key={rating}
-                      type="button"
-                      className={`search-chip ${searchParams.get("rating") === String(rating) ? "active" : ""}`}
-                      onClick={() => applyRating(rating)}
-                    >
-                      {rating}+ sao
-                    </button>
-                  ))}
+                <div className="hidden lg:block w-[1px] h-4 bg-[var(--border)] mx-1" />
+
+                {/* Rating select */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">Đánh giá:</span>
+                  <div className="flex items-center gap-1">
+                    {[5, 4, 3].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        className={`px-2.5 py-1 text-[10px] font-semibold border rounded-[4px] transition-colors cursor-pointer border-solid ${searchParams.get("rating") === String(rating) ? "bg-[var(--accent)] text-[#FAF7F2] border-[var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"}`}
+                        onClick={() => applyRating(rating)}
+                      >
+                        {rating}★+
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <p className="search-filter-card__hint">
-                  Hiển thị từ {formatRating(minRatingHint)} đến {formatRating(maxRatingHint)} sao
-                </p>
-              </Card>
 
-              {brandFilters.length > 0 ? (
-                <Card className="search-filter-card">
-                  <div className="search-filter-card__title">Thương hiệu</div>
-                  <div className="search-chip-group">
-                    {brandFilters.map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={`search-chip ${getRepeatedValues(searchParams, "brand").includes(value) ? "active" : ""}`}
-                        onClick={() => toggleFacet("brand", value)}
-                      >
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                </Card>
-              ) : null}
-
-              {locationFilters.length > 0 ? (
-                <Card className="search-filter-card">
-                  <div className="search-filter-card__title">Khu vực</div>
-                  <div className="search-chip-group">
-                    {locationFilters.map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={`search-chip ${getRepeatedValues(searchParams, "location").includes(value) ? "active" : ""}`}
-                        onClick={() => toggleFacet("location", value)}
-                      >
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                </Card>
-              ) : null}
-
-              {attributeFilters.map(([key, values]) => {
-                if (!values.length) {
-                  return null;
-                }
-                const selectedValues = getRepeatedValues(searchParams, key);
-
-                return (
-                  <Card key={key} className="search-filter-card">
-                    <div className="search-filter-card__title">{key === "brand" ? "Thương hiệu" : key === "location" ? "Khu vực" : key}</div>
-                    <div className="search-chip-group">
-                      {values.map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          className={`search-chip ${selectedValues.includes(value) ? "active" : ""}`}
-                          onClick={() => toggleFacet(key, value)}
-                        >
-                          {value}
-                        </button>
-                      ))}
+                {/* Brands (if available) */}
+                {brandFilters.length > 0 && (
+                  <>
+                    <div className="hidden lg:block w-[1px] h-4 bg-[var(--border)] mx-1" />
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">Thương hiệu:</span>
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {brandFilters.slice(0, 4).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className={`px-2.5 py-1 text-[10px] font-semibold border rounded-[4px] transition-colors cursor-pointer border-solid ${getRepeatedValues(searchParams, "brand").includes(value) ? "bg-[var(--accent)] text-[#FAF7F2] border-[var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"}`}
+                            onClick={() => toggleFacet("brand", value)}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </Card>
-                );
-              })}
-            </aside>
+                  </>
+                )}
 
-            <section className="search-results">
-              <div className="search-section__header">
-                <div>
-                  <h2 className="search-section__title">
-                    <PackageSearch size={18} style={{ marginRight: 8, verticalAlign: "text-bottom" }} />
-                    Sản phẩm
-                  </h2>
-                  <p className="search-section__meta">Dữ liệu từ `/search/products`</p>
-                </div>
-                <p className="search-section__meta">{formatNumber(productResult?.products?.length ?? 0)} kết quả</p>
+                {/* Location Filters */}
+                {locationFilters.length > 0 && (
+                  <>
+                    <div className="hidden lg:block w-[1px] h-4 bg-[var(--border)] mx-1" />
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">Khu vực:</span>
+                      <div className="flex items-center gap-1">
+                        {locationFilters.slice(0, 3).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className={`px-2.5 py-1 text-[10px] font-semibold border rounded-[4px] transition-colors cursor-pointer border-solid ${getRepeatedValues(searchParams, "location").includes(value) ? "bg-[var(--accent)] text-[#FAF7F2] border-[var(--accent)]" : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"}`}
+                            onClick={() => toggleFacet("location", value)}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
-              {productResult?.products?.length ? (
-                <div className="product-grid search-product-grid">
-                  {productResult?.products?.map((product) => (
-                    <ProductCard
-                      key={product.productId}
-                      title={product.name}
-                      imageUrl={product.imageUrl}
-                      price={product.priceFrom}
-                      originalPrice={product.originalPriceFrom}
-                      ratingAverage={product.ratingAverage}
-                      ratingCount={product.ratingCount}
-                      onPromotion={product.onPromotion}
-                      promotionType={product.promotionType}
-                      onClick={() => navigate(`/product/${product.productId}`)}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="search-state search-empty">Không có sản phẩm phù hợp.</div>
-              )}
+              {/* Reset Filters */}
+              <button 
+                type="button" 
+                className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--primary)] border border-solid border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--surface)] rounded-[4px] transition-colors cursor-pointer" 
+                onClick={clearFilters}
+              >
+                <RotateCcw size={11} />
+                Xóa bộ lọc
+              </button>
+            </div>
 
-              <section className="search-section search-section--shops">
-                <div className="search-section__header">
-                  <div>
-                    <h2 className="search-section__title">
-                      <Store size={18} style={{ marginRight: 8, verticalAlign: "text-bottom" }} />
-                      Shop
-                    </h2>
-                    <p className="search-section__meta">Dữ liệu từ `/search/shops`</p>
+            {/* Main Full-Width Content (No Vertical Sidebar) */}
+            <div className="w-full space-y-12">
+              
+              {/* Product Listing Section */}
+              <section className="search-section">
+                <div className="flex items-end justify-between mb-4 pb-2 border-b border-[var(--border)]/55">
+                  <h2 className="text-lg font-serif font-semibold text-[var(--text)] flex items-center gap-2">
+                    <PackageSearch size={16} className="text-[var(--accent)]" />
+                    Sản phẩm tuyển chọn
+                  </h2>
+                  <span className="text-xs text-[var(--text-soft)] font-medium">
+                    {formatNumber(productResult?.products?.length ?? 0)} sản phẩm được tìm thấy
+                  </span>
+                </div>
+
+                {productResult?.products?.length ? (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {productResult?.products?.map((product) => (
+                      <ProductCard
+                        key={product.productId}
+                        productId={product.productId}
+                        title={product.name}
+                        imageUrl={product.imageUrl}
+                        price={product.priceFrom}
+                        originalPrice={product.originalPriceFrom}
+                        ratingAverage={product.ratingAverage}
+                        ratingCount={product.ratingCount}
+                        onPromotion={product.onPromotion}
+                        promotionType={product.promotionType}
+                        onClick={() => navigate(`/product/${product.productId}`)}
+                      />
+                    ))}
                   </div>
-                  <p className="search-section__meta">{formatNumber(shops.length)} kết quả</p>
+                ) : (
+                  <div className="py-12 text-center text-xs text-[var(--text-soft)] bg-[var(--surface-2)] rounded-[6px] border border-dashed border-[var(--border)]">
+                    Không tìm thấy sản phẩm nào phù hợp với bộ lọc đã chọn.
+                  </div>
+                )}
+              </section>
+
+              {/* Shop Results Section */}
+              <section className="search-section">
+                <div className="flex items-end justify-between mb-4 pb-2 border-b border-[var(--border)]/55">
+                  <h2 className="text-lg font-serif font-semibold text-[var(--text)] flex items-center gap-2">
+                    <Store size={16} className="text-[var(--accent)]" />
+                    Cửa hàng liên quan
+                  </h2>
+                  <span className="text-xs text-[var(--text-soft)] font-medium">
+                    {formatNumber(shops.length)} cửa hàng
+                  </span>
                 </div>
 
                 {shops.length > 0 ? (
-                  <div className="search-shop-grid">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {shops.map((shop) => (
-                      <Card key={shop.shopId} className="search-shop-card" onClick={() => navigate(`/shop/${shop.shopId}`)}>
-                        <div className="search-shop-card__body">
-                          <div className="search-shop-card__top">
-                            <div className="search-shop-card__avatar">
-                              {shop.avatar ? <img src={shop.avatar} alt={shop.shopName} /> : <span>{shop.shopName.charAt(0)}</span>}
-                            </div>
-                            <div>
-                              <p className="search-shop-card__kicker">Shop</p>
-                              <h3 className="search-shop-card__title">{shop.shopName}</h3>
-                              <p className="search-shop-card__rating">
-                                {formatRating(shop.ratingAverage)}/5 • {shop.ratingCount || 0} đánh giá
-                              </p>
-                            </div>
+                      <Card 
+                        key={shop.shopId} 
+                        hoverable 
+                        className="p-4 flex flex-col justify-between gap-4 cursor-pointer hover:border-[var(--border-strong)] transition-all bg-[var(--surface)] border border-[var(--border)]" 
+                        onClick={() => navigate(`/shop/${shop.shopId}`)}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <div className="w-12 h-12 rounded-[4px] overflow-hidden bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] font-bold text-lg border border-[var(--border)] flex-shrink-0">
+                            {shop.avatar ? <img src={shop.avatar} alt={shop.shopName} className="w-full h-full object-cover" /> : <span>{shop.shopName.charAt(0).toUpperCase()}</span>}
                           </div>
-                          <p className="search-shop-card__text">
-                            {shop.description ||
-                              (shop.categories.length > 0
-                                ? `Danh mục: ${shop.categories.slice(0, 3).join(", ")}`
-                                : "Danh mục chưa được ghi nhận.")}
-                          </p>
+                          <div>
+                            <span className="text-[9px] uppercase tracking-wider text-[var(--accent)] font-bold">Cửa hàng</span>
+                            <h3 className="text-sm font-serif font-bold text-[var(--text)] leading-tight">{shop.shopName}</h3>
+                            <p className="text-[10px] text-[var(--text-soft)] mt-0.5">
+                              {formatRating(shop.ratingAverage)}★ · {shop.ratingCount || 0} đánh giá
+                            </p>
+                          </div>
                         </div>
+                        <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
+                          {shop.description ||
+                            (shop.categories.length > 0
+                              ? `Chuyên dòng sản phẩm: ${shop.categories.slice(0, 3).join(", ")}`
+                              : "Cửa hàng thời trang phong cách sống tối giản.")}
+                        </p>
                       </Card>
                     ))}
                   </div>
                 ) : (
-                  <div className="search-state search-empty">Không có shop phù hợp.</div>
+                  <div className="py-12 text-center text-xs text-[var(--text-soft)] bg-[var(--surface-2)] rounded-[6px] border border-dashed border-[var(--border)]">
+                    Không tìm thấy cửa hàng nào liên quan tới từ khóa tìm kiếm.
+                  </div>
                 )}
               </section>
-            </section>
+
+            </div>
           </div>
-        ) : null}
+        )}
+
+        {!loading && !keyword && (
+          <div className="py-24 flex flex-col items-center justify-center text-center">
+            <SlidersHorizontal size={48} className="text-[var(--text-soft)] mb-4" />
+            <h3 className="text-xl font-serif font-bold text-[var(--text)] mb-2">Tìm kiếm sản phẩm</h3>
+            <p className="text-xs text-[var(--text-soft)] max-w-xs leading-relaxed">
+              Vui lòng nhập từ khóa tìm kiếm hoặc chọn danh mục ở thanh menu để khám phá các sản phẩm của chúng tôi.
+            </p>
+          </div>
+        )}
+
       </main>
     </div>
   );

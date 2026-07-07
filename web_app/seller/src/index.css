@@ -4,38 +4,46 @@ html {
 }
 
 :root {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #0f172a;
-  background-color: #f9fafb;
+  font-family: "Inter", "DM Sans", system-ui, -apple-system, sans-serif;
+  color: #2C1A14;
+  background-color: #FAF7F2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   
-  /* Unified Modern Design Tokens */
-  --bg: #f9fafb;
-  --surface: #ffffff;
-  --surface-2: #f3f4f6;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
-  --text: #0f172a;
-  --text-muted: #4b5563;
-  --text-soft: #9ca3af;
+  /* Unified Cozy Design Tokens */
+  --bg: #FAF7F2;
+  --surface: #FAF7F2;
+  --surface-2: #F4EFE6;
+  --border: #E8DFD3;
+  --border-strong: #C27B5E;
+  --text: #2C1A14;
+  --text-muted: #6B524B;
+  --text-soft: #9C8580;
   
-  --primary: #0f172a;
-  --accent: #2563eb;
-  --accent-soft: #eff6ff;
+  --primary: #2C1A14;
+  --accent: #C27B5E;
+  --accent-soft: #F1E5E2;
   --danger: #dc2626;
+  --success: #166534;
+  --warning: #92400e;
+  --info: #1d4ed8;
+  --focus-ring: 0 0 0 3px rgba(194, 123, 94, 0.14);
   
   /* Crisp & Clean Border Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
   
   /* Soft Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px -1px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 2px 0 rgba(44, 26, 20, 0.05);
+  --shadow-md: 0 4px 12px -1px rgba(44, 26, 20, 0.06);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Playfair Display", Georgia, serif;
 }
 
 body {
@@ -66,11 +74,17 @@ a:hover {
   color: var(--accent);
 }
 
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
 button {
   cursor: pointer;
   font-family: inherit;
   font-size: 0.875rem;
   color: var(--text);
+  letter-spacing: 0;
   transition: all 0.15s ease;
 }
 
@@ -122,7 +136,96 @@ html {
 .form-control:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+  box-shadow: var(--focus-ring);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--border-strong);
+  box-shadow: var(--focus-ring);
+}
+
+.ui-kicker {
+  font-family: "Inter", "DM Sans", system-ui, -apple-system, sans-serif;
+  color: var(--accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-btn:hover {
+  background: var(--accent);
+}
+
+.ui-btn:active {
+  transform: scale(0.97);
+}
+
+.ui-btn-secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.ui-btn-secondary:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.chip-label {
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lang-btn {
+  min-width: 32px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
 }
 
 /* App Bootstrap States */

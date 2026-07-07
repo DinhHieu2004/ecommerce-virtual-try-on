@@ -1,8 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 import "./AdminLoginPage.css";
 
 export function AdminLoginPage() {
+  const { t } = useTranslation();
   const { login } = useAdminAuth();
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [loading, setLoading] = useState(false);
@@ -25,7 +27,7 @@ export function AdminLoginPage() {
         deviceInfo: "admin-web-app",
       });
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Đăng nhập thất bại.");
+      setError(submitError instanceof Error ? submitError.message : t("auth.loginFailed"));
     } finally {
       setLoading(false);
     }
@@ -35,23 +37,20 @@ export function AdminLoginPage() {
     <div className="admin-login-shell">
       <section className="admin-login-hero">
         <p className="admin-kicker">ShopX Admin</p>
-        <h1>Quản lý khiếu nại sàn</h1>
-        <p>
-          Chỉ tài khoản có role <strong>ADMIN</strong> mới vào được trang này. Complaint là luồng API riêng, không phụ
-          thuộc chat.
-        </p>
+        <h1>{t("auth.loginHeroTitle")}</h1>
+        <p>{t("auth.loginHeroCopy")}</p>
       </section>
 
       <section className="admin-login-card">
-        <h2>Đăng nhập Admin</h2>
+        <h2>{t("auth.loginTitle")}</h2>
         <form className="admin-login-form" onSubmit={handleSubmit}>
           <label>
-            <span>Username</span>
+            <span>{t("common.username")}</span>
             <input name="username" value={formData.username} onChange={handleChange} autoComplete="username" />
           </label>
 
           <label>
-            <span>Password</span>
+            <span>{t("common.password")}</span>
             <input
               type="password"
               name="password"
@@ -64,7 +63,7 @@ export function AdminLoginPage() {
           {error ? <div className="admin-form-error">{error}</div> : null}
 
           <button type="submit" disabled={loading}>
-            {loading ? "Đang xác thực..." : "Đăng nhập"}
+            {loading ? t("auth.authenticating") : t("auth.login")}
           </button>
         </form>
       </section>

@@ -1,10 +1,10 @@
 .order-page {
   min-height: 100vh;
-  background: #f6f7f9;
+  background-color: var(--bg);
 }
 
 .order-shell {
-  width: min(1120px, calc(100% - 32px));
+  width: min(1280px, calc(100% - 32px));
   margin: 0 auto;
   padding: 24px 0 40px;
 }
@@ -21,48 +21,48 @@
 .order-hero-aside,
 .order-panel,
 .order-summary {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
-}
-
-.order-hero-card,
-.order-panel,
-.order-summary,
-.order-hero-aside {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
   padding: 20px;
 }
 
 .order-badge {
   display: inline-flex;
   align-items: center;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .order-hero-title {
   margin: 14px 0 8px;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #111827;
+  color: var(--text);
+  font-family: "Playfair Display", Georgia, serif;
 }
 
 .order-hero-title span {
-  display: inline;
-  color: #111827;
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  margin-top: 4px;
 }
 
 .order-hero-copy {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.7;
-  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
 }
 
 .order-hero-points {
@@ -73,16 +73,18 @@
 }
 
 .order-hero-point {
-  padding: 14px;
-  border-radius: 12px;
-  background: #f9fafb;
-  border: 1px solid #eceff3;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 
 .order-hero-point strong {
   display: block;
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 12px;
+  font-family: "Playfair Display", Georgia, serif;
+  color: var(--text);
 }
 
 .order-hero-point p,
@@ -96,22 +98,24 @@
 .order-empty p,
 .order-loading {
   margin: 0;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.6;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 .order-hero-aside {
   display: grid;
   gap: 16px;
-  color: #111827;
+  color: var(--text);
 }
 
 .order-hero-aside h2,
 .order-panel-header h3,
 .order-summary h3 {
   margin: 0 0 6px;
-  color: #111827;
+  color: var(--text);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
 }
 
 .order-highlight {
@@ -131,7 +135,7 @@
 .order-highlight-row span:last-child,
 .order-summary-row strong,
 .order-summary-total strong {
-  color: #111827;
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -158,19 +162,18 @@
 .order-voucher-input input {
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #fff;
-  color: #111827;
-  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .order-voucher-input input:focus {
-  border-color: #111827;
-  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+  border-color: var(--border-strong);
 }
 
 .order-address-list,
@@ -186,22 +189,23 @@
 .order-payment-card,
 .order-item-card {
   position: relative;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .order-address-card:hover,
 .order-payment-card:hover,
 .order-item-card:hover {
-  border-color: #d1d5db;
+  border-color: var(--border-strong);
 }
 
 .order-address-card.selected,
 .order-payment-card.selected {
-  border-color: #111827;
-  box-shadow: 0 0 0 1px #111827;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  background: var(--surface-2);
 }
 
 .order-address-card input,
@@ -230,35 +234,39 @@
 .order-address-top strong,
 .order-payment-title strong,
 .order-item-info h4 {
-  font-size: 15px;
-  color: #111827;
+  font-size: 14px;
+  color: var(--text);
+  font-family: "Playfair Display", Georgia, serif;
 }
 
 .order-pill,
 .order-payment-tag {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #4b5563;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--border);
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .order-item-card {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
   gap: 14px;
   padding: 14px;
+  align-items: center;
 }
 
 .order-item-image {
-  width: 84px;
-  height: 84px;
-  border-radius: 10px;
+  width: 60px;
+  height: 80px; /* 3:4 Aspect ratio */
+  border-radius: 4px;
   object-fit: cover;
-  background: #f3f4f6;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 
 .order-item-info {
@@ -266,25 +274,33 @@
 }
 
 .order-item-info h4 {
-  margin: 0 0 8px;
-  line-height: 1.5;
+  margin: 0 0 4px;
+  line-height: 1.4;
+  font-size: 13px;
+  font-family: "Playfair Display", Georgia, serif;
 }
 
 .order-meta {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.order-meta span {
+  font-size: 10px;
 }
 
 .order-item-price {
   text-align: right;
   display: grid;
   align-content: space-between;
-  gap: 8px;
+  gap: 4px;
 }
 
 .order-item-price strong,
 .order-summary-total strong {
-  font-size: 24px;
+  font-size: 20px;
+  color: var(--accent);
 }
 
 .order-summary {
@@ -294,7 +310,7 @@
 
 .order-summary-block {
   padding-top: 14px;
-  border-top: 1px solid #eceff3;
+  border-top: 1px dashed var(--border);
 }
 
 .order-summary-block:first-of-type {
@@ -304,54 +320,62 @@
 
 .order-summary-total span {
   display: block;
-  font-size: 13px;
-  color: #6b7280;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .order-primary-btn,
 .order-secondary-btn {
   width: 100%;
-  border-radius: 10px;
-  padding: 13px 16px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 4px;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  transition: all 0.2s;
+  cursor: pointer;
+  border: none;
 }
 
 .order-primary-btn {
-  background: #111827;
-  color: #fff;
+  background: var(--primary);
+  color: #FAF7F2;
 }
 
-.order-primary-btn:hover:not(:disabled),
-.order-secondary-btn:hover:not(:disabled) {
-  opacity: 1;
+.order-primary-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
 }
 
 .order-secondary-btn {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #111827;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+}
+
+.order-secondary-btn:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 
 .order-primary-btn:disabled,
 .order-secondary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .order-note,
 .order-message,
 .order-empty {
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 14px 16px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .order-note {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #9a3412;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .order-message.error {
@@ -369,14 +393,15 @@
 }
 
 .order-empty {
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   text-align: center;
 }
 
 .order-empty h2 {
   margin: 0 0 8px;
-  color: #111827;
+  color: var(--text);
+  font-family: "Playfair Display", Georgia, serif;
 }
 
 .order-loading {
@@ -412,12 +437,12 @@
   }
 
   .order-item-card {
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 60px minmax(0, 1fr);
   }
 
   .order-item-image {
-    width: 72px;
-    height: 72px;
+    width: 60px;
+    height: 80px;
   }
 
   .order-item-price {

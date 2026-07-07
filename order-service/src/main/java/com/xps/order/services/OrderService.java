@@ -2,6 +2,8 @@ package com.xps.order.services;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -29,6 +31,9 @@ import com.xps.order.dto.requests.StockReservationRequest;
 import com.xps.order.dto.response.PromotionPricingResponse;
 import com.xps.order.dto.responses.AdminDashboardResponse;
 import com.xps.order.dto.responses.AdminOrderSummaryResponse;
+import com.xps.order.dto.responses.DashboardAnalyticsResponse;
+import com.xps.order.dto.responses.DashboardStatusBreakdownResponse;
+import com.xps.order.dto.responses.DashboardTimeSeriesPointResponse;
 import com.xps.order.dto.responses.OrderItemSummaryResponse;
 import com.xps.order.dto.responses.OrderPreviewGroupResponse;
 import com.xps.order.dto.responses.OrderPreviewItemResponse;
@@ -516,6 +521,23 @@ public class OrderService {
                 .build();
     }
 
+    public DashboardAnalyticsResponse getAdminDashboardAnalytics(LocalDate from, LocalDate to) {
+        DateRange range = resolveDateRange(from, to);
+        List<Order> orders = orderRepository.findAllWithItemsByCreatedAtBetween(range.from(), range.toExclusive());
+
+        return buildAnalyticsResponse(orders, null, range);
+    }
+
+    public DashboardAnalyticsResponse getSellerDashboardAnalytics(LocalDate from, LocalDate to) {
+        String shopId = getMyShopId();
+        DateRange range = resolveDateRange(from, to);
+        List<String> orderIds =
+                orderRepository.findOrderIdsByShopIdAndCreatedAtBetween(shopId, range.from(), range.toExclusive());
+        List<Order> orders = orderIds.isEmpty() ? List.of() : orderRepository.findAllByOrderIdInWithItems(orderIds);
+
+        return buildAnalyticsResponse(orders, shopId, range);
+    }
+
     @Transactional
     public OrderResponse updateAdminOrderStatus(String orderId, OrderAdminStatusUpdateRequest request) {
         if (request == null
@@ -723,6 +745,200 @@ public class OrderService {
             throw new AppException(ErrorCode.SHOP_NOT_FOUND);
         }
         return shop.getShopId();
+    }
+
+    private DashboardAnalyticsResponse buildAnalyticsResponse(List<Order> orders, String shopId, DateRange range) {
+        Map<LocalDate, DashboardTimeSeriesAccumulator> series = new LinkedHashMap<>();
+        for (LocalDate date = range.fromDate(); !date.isAfter(range.toDate()); date = date.plusDays(1)) {
+            series.put(date, new DashboardTimeSeriesAccumulator());
+        }
+
+        Map<OrderStatus, Long> statusCounts = new EnumMap<>(OrderStatus.class);
+        Map<String, TopProductAccumulator> topProducts = new HashMap<>();
+
+        long completedOrders = 0L;
+        long cancelledOrders = 0L;
+        BigDecimal revenue = BigDecimal.ZERO;
+
+        for (Order order : orders) {
+            OrderStatus status = order.getStatus();
+            if (status != null) {
+                statusCounts.merge(status, 1L, Long::sum);
+            }
+
+            if (status == OrderStatus.COMPLETED) {
+                completedOrders++;
+            }
+            if (status == OrderStatus.CANCELLED || status == OrderStatus.REJECTED || status == OrderStatus.REFUNDED) {
+                cancelledOrders++;
+            }
+
+            LocalDate date = toLocalDate(order.getCreatedAt());
+            DashboardTimeSeriesAccumulator point = series.get(date);
+            if (point != null) {
+                point.orders++;
+            }
+
+            if (status != OrderStatus.COMPLETED) {
+                continue;
+            }
+
+            BigDecimal orderRevenue = calculateOrderRevenue(order, shopId);
+            revenue = revenue.add(orderRevenue);
+            if (point != null) {
+                point.revenue = point.revenue.add(orderRevenue);
+            }
+
+            collectTopProducts(order, shopId, topProducts);
+        }
+
+        BigDecimal averageOrderValue = completedOrders == 0
+                ? BigDecimal.ZERO
+                : revenue.divide(BigDecimal.valueOf(completedOrders), 2, java.math.RoundingMode.HALF_UP);
+
+        List<DashboardTimeSeriesPointResponse> revenueSeries = series.entrySet().stream()
+                .map(entry -> DashboardTimeSeriesPointResponse.builder()
+                        .date(entry.getKey())
+                        .orders(entry.getValue().orders)
+                        .revenue(entry.getValue().revenue)
+                        .build())
+                .toList();
+
+        List<DashboardStatusBreakdownResponse> statusBreakdown = Arrays.stream(OrderStatus.values())
+                .map(status -> DashboardStatusBreakdownResponse.builder()
+                        .status(status.name())
+                        .count(statusCounts.getOrDefault(status, 0L))
+                        .build())
+                .toList();
+
+        List<TopSellingProductResponse> topSellingProducts = topProducts.values().stream()
+                .sorted(Comparator.comparing(TopProductAccumulator::soldQuantity)
+                        .reversed())
+                .limit(5)
+                .map(TopProductAccumulator::toResponse)
+                .toList();
+
+        return DashboardAnalyticsResponse.builder()
+                .from(range.from())
+                .to(range.toExclusive())
+                .totalOrders(orders.size())
+                .completedOrders(completedOrders)
+                .cancelledOrders(cancelledOrders)
+                .revenue(revenue)
+                .averageOrderValue(averageOrderValue)
+                .revenueSeries(revenueSeries)
+                .statusBreakdown(statusBreakdown)
+                .topSellingProducts(topSellingProducts)
+                .build();
+    }
+
+    private BigDecimal calculateOrderRevenue(Order order, String shopId) {
+        if (shopId == null) {
+            return safe(order.getTotalPrice());
+        }
+
+        return order.getItems() == null
+                ? BigDecimal.ZERO
+                : order.getItems().stream()
+                        .filter(item -> shopId.equals(item.getShopId()))
+                        .map(this::resolveItemRevenue)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private void collectTopProducts(Order order, String shopId, Map<String, TopProductAccumulator> topProducts) {
+        if (order.getItems() == null) {
+            return;
+        }
+
+        order.getItems().stream()
+                .filter(item -> shopId == null || shopId.equals(item.getShopId()))
+                .forEach(item -> {
+                    TopProductAccumulator accumulator = topProducts.computeIfAbsent(
+                            item.getProductId(),
+                            productId -> new TopProductAccumulator(
+                                    item.getProductId(), item.getProductName(), item.getProductImage()));
+                    accumulator.add(item.getQuantity(), resolveItemRevenue(item));
+                });
+    }
+
+    private BigDecimal resolveItemRevenue(OrderItem item) {
+        if (item == null) {
+            return BigDecimal.ZERO;
+        }
+        if (item.getFinalPrice() != null) {
+            return item.getFinalPrice();
+        }
+        if (item.getSubtotal() != null) {
+            return item.getSubtotal();
+        }
+        if (item.getUnitPrice() != null && item.getQuantity() != null) {
+            return item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private DateRange resolveDateRange(LocalDate from, LocalDate to) {
+        LocalDate endDate = to == null ? LocalDate.now(ZoneOffset.UTC) : to;
+        LocalDate startDate = from == null ? endDate.minusDays(29) : from;
+        if (startDate.isAfter(endDate)) {
+            LocalDate temp = startDate;
+            startDate = endDate;
+            endDate = temp;
+        }
+
+        return new DateRange(
+                startDate,
+                endDate,
+                startDate.atStartOfDay().toInstant(ZoneOffset.UTC),
+                endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
+    }
+
+    private LocalDate toLocalDate(Instant instant) {
+        return instant == null ? LocalDate.now(ZoneOffset.UTC) : LocalDate.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    private BigDecimal safe(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private record DateRange(LocalDate fromDate, LocalDate toDate, Instant from, Instant toExclusive) {}
+
+    private static class DashboardTimeSeriesAccumulator {
+        long orders;
+        BigDecimal revenue = BigDecimal.ZERO;
+    }
+
+    private static class TopProductAccumulator {
+        private final String productId;
+        private final String productName;
+        private final String productImage;
+        private long soldQuantity;
+        private BigDecimal revenue = BigDecimal.ZERO;
+
+        private TopProductAccumulator(String productId, String productName, String productImage) {
+            this.productId = productId;
+            this.productName = productName;
+            this.productImage = productImage;
+        }
+
+        private void add(Integer quantity, BigDecimal itemRevenue) {
+            this.soldQuantity += quantity == null ? 0 : quantity;
+            this.revenue = this.revenue.add(itemRevenue == null ? BigDecimal.ZERO : itemRevenue);
+        }
+
+        private Long soldQuantity() {
+            return soldQuantity;
+        }
+
+        private TopSellingProductResponse toResponse() {
+            return TopSellingProductResponse.builder()
+                    .productId(productId)
+                    .productName(productName)
+                    .productImage(productImage)
+                    .soldQuantity(soldQuantity)
+                    .revenue(revenue)
+                    .build();
+        }
     }
 
     private int normalizePage(Integer page) {

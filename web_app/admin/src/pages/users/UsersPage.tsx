@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { UserResponse } from "../../features/auth/api";
 import { userApi } from "../../features/users/api";
@@ -8,17 +9,17 @@ type StatusFilter = "ALL" | "ACTIVE" | "BANNED" | "INACTIVE";
 
 const PAGE_SIZE = 8;
 
-const ROLE_OPTIONS: { value: RoleFilter; label: string }[] = [
-  { value: "ALL", label: "Tat ca" },
-  { value: "ADMIN", label: "Admin" },
-  { value: "USER", label: "Buyer/Seller" },
+const ROLE_OPTIONS: { value: RoleFilter; labelKey: string }[] = [
+  { value: "ALL", labelKey: "common.all" },
+  { value: "ADMIN", labelKey: "users.admin" },
+  { value: "USER", labelKey: "users.buyerSeller" },
 ];
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "ALL", label: "Tat ca" },
-  { value: "ACTIVE", label: "Active" },
-  { value: "BANNED", label: "Banned" },
-  { value: "INACTIVE", label: "Inactive" },
+const STATUS_OPTIONS: { value: StatusFilter; labelKey: string }[] = [
+  { value: "ALL", labelKey: "common.all" },
+  { value: "ACTIVE", labelKey: "users.active" },
+  { value: "BANNED", labelKey: "users.banned" },
+  { value: "INACTIVE", labelKey: "users.inactive" },
 ];
 
 const getPrimaryRole = (user: UserResponse) => user.roles?.[0]?.name || "USER";
@@ -30,6 +31,7 @@ const getStatusTone = (status: UserResponse["status"]) => {
 };
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [page, setPage] = useState(1);
@@ -71,14 +73,14 @@ export function UsersPage() {
         setUsers([]);
         setTotalPages(1);
         setTotalElements(0);
-        setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach nguoi dung.");
+        setError(loadError instanceof Error ? loadError.message : t("users.loadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void load();
-  }, [debouncedQuery, page, roleFilter, statusFilter]);
+  }, [debouncedQuery, page, roleFilter, statusFilter, t]);
 
   useEffect(() => {
     setPage(1);
@@ -99,31 +101,31 @@ export function UsersPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">User management</p>
-          <h1>Quan ly nguoi dung</h1>
-          <p>Tra cuu, loc va ban/unban tai khoan theo status thuc te cua backend.</p>
+          <p className="admin-kicker">{t("users.kicker")}</p>
+          <h1>{t("users.title")}</h1>
+          <p>{t("users.subtitle")}</p>
         </div>
       </div>
 
       <div className="admin-stats">
         <article className="admin-stat-card">
-          <span>Dang hien thi</span>
+          <span>{t("users.displaying")}</span>
           <strong>{users.length}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Admin trong trang</span>
+          <span>{t("users.adminsOnPage")}</span>
           <strong>{summary.admins}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Banned trong trang</span>
+          <span>{t("users.bannedOnPage")}</span>
           <strong>{summary.banned}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Da xac minh</span>
+          <span>{t("users.verifiedOnPage")}</span>
           <strong>{summary.verified}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Tong ket qua</span>
+          <span>{t("users.totalResults")}</span>
           <strong>{totalElements}</strong>
         </article>
       </div>
@@ -133,7 +135,7 @@ export function UsersPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo email, username, role hoac id"
+          placeholder={t("users.searchPlaceholder")}
         />
 
         <div className="admin-chip-group">
@@ -144,7 +146,7 @@ export function UsersPage() {
               onClick={() => setRoleFilter(option.value)}
               type="button"
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -157,7 +159,7 @@ export function UsersPage() {
               onClick={() => setStatusFilter(option.value)}
               type="button"
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -165,24 +167,24 @@ export function UsersPage() {
 
       {error ? <div className="admin-notice error">{error}</div> : null}
 
-      {loading && users.length > 0 ? <div className="admin-notice success">Dang cap nhat ket qua...</div> : null}
+      {loading && users.length > 0 ? <div className="admin-notice success">{t("users.updating")}</div> : null}
 
       {showInitialLoading ? (
-        <div className="admin-empty">Dang tai danh sach nguoi dung...</div>
+        <div className="admin-empty">{t("users.loading")}</div>
       ) : !loading && users.length === 0 ? (
-        <div className="admin-empty">Khong tim thay nguoi dung phu hop.</div>
+        <div className="admin-empty">{t("users.empty")}</div>
       ) : (
         <>
           <div className="admin-table-shell">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Verified</th>
-                  <th className="admin-table-actions">Action</th>
+                  <th>{t("common.user")}</th>
+                  <th>{t("common.email")}</th>
+                  <th>{t("common.role")}</th>
+                  <th>{t("common.status")}</th>
+                  <th>{t("common.verified")}</th>
+                  <th className="admin-table-actions">{t("common.action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,12 +211,12 @@ export function UsersPage() {
                       </td>
                       <td>
                         <span className={`admin-status ${user.emailVerified ? "resolved" : "rejected"}`}>
-                          {user.emailVerified ? "Yes" : "No"}
+                          {user.emailVerified ? t("common.yes") : t("common.no")}
                         </span>
                       </td>
                       <td className="admin-table-actions">
                         <button type="button" onClick={() => navigate(`/users/${user.id}`)}>
-                          Xem chi tiet
+                          {t("common.viewDetail")}
                         </button>
                       </td>
                     </tr>
@@ -226,13 +228,11 @@ export function UsersPage() {
 
           <div className="admin-pagination">
             <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}>
-              Trang truoc
+              {t("common.previousPage")}
             </button>
-            <span>
-              Trang {page} / {totalPages}
-            </span>
+            <span>{t("common.pageOf", { page, totalPages })}</span>
             <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages}>
-              Trang sau
+              {t("common.nextPage")}
             </button>
           </div>
         </>

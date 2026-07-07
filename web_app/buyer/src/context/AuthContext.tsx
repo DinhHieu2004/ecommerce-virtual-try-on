@@ -4,6 +4,7 @@ import type { ProfileResponse } from "../features/auth/api/authApi";
 
 interface AuthContextType {
     profile: ProfileResponse | null;
+    isAuthenticated: boolean;
     loading: boolean;
     login: (token: string) => Promise<void>;
     logout: () => void;
@@ -14,6 +15,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const [profile, setProfile] = useState<ProfileResponse | null>(null);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
 
     // chạy khi app load
@@ -28,20 +30,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 return;
             }
 
-            try {
-                const res = await authApi.getCurrentProfile(token);
-
-                if (res.result) {
-                    setProfile(res.result);
-                } else {
-                    console.error("Failed to get profile:", res.message);
-                    localStorage.removeItem("authData");
-                }
-
-            } catch (error) {
-                console.error("Profile fetch error:", error);
-                localStorage.removeItem("authData");
-            }
+            setIsAuthenticated(true);
+            setProfile(null);
 
             setLoading(false);
         };
@@ -51,21 +41,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
     // login
-    const login = async (token: string) => {
-        try {
-            const res = await authApi.getCurrentProfile(token);
-
-            if (res.result) {
-                setProfile(res.result);
-            } else {
-                console.error("Failed to get profile after login:", res.message);
-                throw new Error(res.message || "Failed to get profile");
-            }
-        } catch (error) {
-            console.error("Login profile fetch error:", error);
-            localStorage.removeItem("authData");
-            throw error;
-        }
+    const login = async (_token: string) => {
+        setIsAuthenticated(true);
+        setProfile(null);
     };
 
     // logout
@@ -81,10 +59,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem("authData");
         localStorage.removeItem("currentUser");
         setProfile(null);
+        setIsAuthenticated(false);
     };
 
     return (
-        <AuthContext.Provider value={{ profile, loading, login, logout }}>
+        <AuthContext.Provider value={{ profile, isAuthenticated, loading, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

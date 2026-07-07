@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { orderApi, type AdminOrderSummaryResponse } from "../../features/orders/api";
 
 const STATUS_OPTIONS = ["ALL", "CREATED", "CONFIRMED", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED", "REFUNDED", "REJECTED", "PENDING"];
 
 export function OrdersPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [status, setStatus] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -23,13 +25,13 @@ export function OrdersPage() {
         setTotalPages(Math.max(1, response.totalPages));
       } catch (loadError) {
         setOrders([]);
-        setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach don hang.");
+        setError(loadError instanceof Error ? loadError.message : t("orders.loadError"));
       } finally {
         setLoading(false);
       }
     };
     void load();
-  }, [page, status]);
+  }, [page, status, t]);
 
   useEffect(() => {
     setPage(1);
@@ -39,9 +41,9 @@ export function OrdersPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Order management</p>
-          <h1>Don hang</h1>
-          <p>Xem va cap nhat trang thai don hang.</p>
+          <p className="admin-kicker">{t("orders.kicker")}</p>
+          <h1>{t("orders.title")}</h1>
+          <p>{t("orders.subtitle")}</p>
         </div>
       </div>
 
@@ -57,21 +59,21 @@ export function OrdersPage() {
 
       {error ? <div className="admin-notice error">{error}</div> : null}
       {loading ? (
-        <div className="admin-empty">Dang tai don hang...</div>
+        <div className="admin-empty">{t("orders.loading")}</div>
       ) : orders.length === 0 ? (
-        <div className="admin-empty">Khong co don hang.</div>
+        <div className="admin-empty">{t("orders.empty")}</div>
       ) : (
         <>
           <div className="admin-table-shell">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>Order</th>
-                  <th>User</th>
-                  <th>Status</th>
-                  <th>Refund</th>
-                  <th>Total</th>
-                  <th className="admin-table-actions">Action</th>
+                  <th>{t("orders.order")}</th>
+                  <th>{t("common.user")}</th>
+                  <th>{t("common.status")}</th>
+                  <th>{t("orders.refund")}</th>
+                  <th>{t("common.total")}</th>
+                  <th className="admin-table-actions">{t("common.action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -80,11 +82,11 @@ export function OrdersPage() {
                     <td>{order.orderId}</td>
                     <td>{order.userId}</td>
                     <td>{order.status}</td>
-                    <td>{order.refundCompleted ? "Yes" : "No"}</td>
+                    <td>{order.refundCompleted ? t("common.yes") : t("common.no")}</td>
                     <td>{order.totalPrice ?? "--"}</td>
                     <td className="admin-table-actions">
                       <button type="button" onClick={() => navigate(`/orders/${order.orderId}`)}>
-                        Xem chi tiet
+                        {t("common.viewDetail")}
                       </button>
                     </td>
                   </tr>
@@ -95,13 +97,11 @@ export function OrdersPage() {
 
           <div className="admin-pagination">
             <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}>
-              Trang truoc
+              {t("common.previousPage")}
             </button>
-            <span>
-              Trang {page} / {totalPages}
-            </span>
+            <span>{t("common.pageOf", { page, totalPages })}</span>
             <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages}>
-              Trang sau
+              {t("common.nextPage")}
             </button>
           </div>
         </>

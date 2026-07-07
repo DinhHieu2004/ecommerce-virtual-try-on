@@ -1,0 +1,28 @@
+# Local agent and skill files
+.agents/
+.codex/
+
+# Temporary or generated Markdown notes
+/create-product-fe.md
+/spec.md
+/KAFKA_DATA_INTEGRITY_AUDIT.md
+/EVENT_DRIVEN_ARCHITECTURE.md
+/EVENT_DRIVEN_DIAGRAMS.md
+/GEMINI.md
+/IMPLEMENTATION_EXAMPLES.md
+/KAFKA_REDIS_FEATURES.md
+/OPTIMIZATION_RECOMMENDATIONS.md
+/SAGA_PATTERN_ANALYSIS.md
+/web_app/fix-ui.md
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local IDE files
+.idea/
+
+# Local generated text extracts
+pdf_extract*.txt

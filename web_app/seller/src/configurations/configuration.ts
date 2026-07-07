@@ -37,11 +37,13 @@ export const API = {
   CHAT: {
     CONVERSATIONS: "/chat/conversations",
     MESSAGES: "/chat/messages",
+    AI_MESSAGE: "/chat/ai/message",
   },
   ORDER: {
     BASE: "/order/orders/seller",
     DETAIL: (orderId: string) => `/order/orders/seller/detail/${orderId}`,
     BY_STATUS: (status: string) => `/order/orders/seller/status/${status}`,
+    ANALYTICS: "/order/orders/seller/analytics",
     UPDATE_STATUS: (orderId: string) => `/order/orders/seller/${orderId}/status`,
     DELETE: (orderId: string) => `/order/orders/seller/${orderId}`,
     RETURNS: "/order/orders/returns",

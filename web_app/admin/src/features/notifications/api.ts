@@ -39,6 +39,30 @@ export interface BannerRequest {
   targetUrl?: string | null;
 }
 
+export interface HomeContentBlockResponse {
+  id: string;
+  blockKey: string;
+  title: string;
+  subtitle?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  targetUrl?: string | null;
+  sortOrder?: number | null;
+  status: NotificationMessageStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HomeContentBlockRequest {
+  blockKey: string;
+  title: string;
+  subtitle?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  targetUrl?: string | null;
+  sortOrder?: number | null;
+}
+
 const uploadImageFile = async (file: File): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
@@ -196,6 +220,67 @@ export const bannerApi = {
     });
     if (response.data.code !== 1000) {
       throw new Error(response.data.message || "Khong the xoa banner.");
+    }
+  },
+};
+
+export const homeContentApi = {
+  list: async (): Promise<HomeContentBlockResponse[]> => {
+    const response = await httpClient.get<ApiResponse<HomeContentBlockResponse[]>>(API.HOME_CONTENT.ADMIN_BASE, {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the tai noi dung home.");
+    }
+    return response.data.result;
+  },
+
+  create: async (request: HomeContentBlockRequest): Promise<HomeContentBlockResponse> => {
+    const response = await httpClient.post<ApiResponse<HomeContentBlockResponse>>(API.HOME_CONTENT.ADMIN_BASE, request, {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the tao noi dung home.");
+    }
+    return response.data.result;
+  },
+
+  update: async (contentId: string, request: HomeContentBlockRequest): Promise<HomeContentBlockResponse> => {
+    const response = await httpClient.put<ApiResponse<HomeContentBlockResponse>>(API.HOME_CONTENT.ADMIN_DETAIL(contentId), request, {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the cap nhat noi dung home.");
+    }
+    return response.data.result;
+  },
+
+  activate: async (contentId: string): Promise<HomeContentBlockResponse> => {
+    const response = await httpClient.post<ApiResponse<HomeContentBlockResponse>>(API.HOME_CONTENT.ADMIN_ACTIVATE(contentId), {}, {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the kich hoat noi dung home.");
+    }
+    return response.data.result;
+  },
+
+  deactivate: async (contentId: string): Promise<HomeContentBlockResponse> => {
+    const response = await httpClient.post<ApiResponse<HomeContentBlockResponse>>(API.HOME_CONTENT.ADMIN_DEACTIVATE(contentId), {}, {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the tam dung noi dung home.");
+    }
+    return response.data.result;
+  },
+
+  delete: async (contentId: string): Promise<void> => {
+    const response = await httpClient.delete<ApiResponse<void>>(API.HOME_CONTENT.ADMIN_DETAIL(contentId), {
+      headers: getAuthHeaders(),
+    });
+    if (response.data.code !== 1000) {
+      throw new Error(response.data.message || "Khong the xoa noi dung home.");
     }
   },
 };

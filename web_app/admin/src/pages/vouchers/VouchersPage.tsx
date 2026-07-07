@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { voucherApi, type VoucherResponse, type VoucherUpsertRequest } from "../../features/promotions/api";
 import { formatLocalDatetime, isValidLocalDatetimeRange, toApiInstant } from "../../utils/datetime";
 import { includesQuery, paginate } from "../../utils/table";
@@ -34,12 +35,15 @@ const DEFAULT_FORM: VoucherFormState = {
   endTime: "",
 };
 
-const STATUS_LABELS: Record<VoucherResponse["status"], string> = {
-  DRAFT: "Nháp",
-  SCHEDULED: "Lên lịch",
-  ACTIVE: "Đang áp dụng",
-  DISABLED: "Tạm dừng",
-  EXPIRED: "Hết hạn",
+const STATUS_OPTIONS: VoucherStatusFilter[] = ["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "DISABLED", "EXPIRED"];
+
+const STATUS_LABEL_KEYS: Record<VoucherStatusFilter, string> = {
+  ALL: "statusLabels.all",
+  DRAFT: "statusLabels.draft",
+  SCHEDULED: "statusLabels.scheduled",
+  ACTIVE: "statusLabels.active",
+  DISABLED: "statusLabels.disabled",
+  EXPIRED: "statusLabels.expired",
 };
 
 const statusTone = (status: VoucherResponse["status"]) => {
@@ -50,6 +54,7 @@ const statusTone = (status: VoucherResponse["status"]) => {
 };
 
 export function VouchersPage() {
+  const { t } = useTranslation();
   const [vouchers, setVouchers] = useState<VoucherResponse[]>([]);
   const [selected, setSelected] = useState<VoucherResponse | null>(null);
   const [form, setForm] = useState<VoucherFormState>(DEFAULT_FORM);
@@ -72,7 +77,7 @@ export function VouchersPage() {
       }
     } catch (loadError) {
       setVouchers([]);
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach voucher.");
+      setError(loadError instanceof Error ? loadError.message : t("vouchers.loadError"));
     } finally {
       setLoading(false);
     }
@@ -87,7 +92,7 @@ export function VouchersPage() {
     () => ({
       total: vouchers.length,
       active: vouchers.filter((item) => item.status === "ACTIVE").length,
-      expiring: vouchers.filter((item) => item.status === "SCHEDULED").length,
+      scheduled: vouchers.filter((item) => item.status === "SCHEDULED").length,
     }),
     [vouchers],
   );
@@ -147,19 +152,19 @@ export function VouchersPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.code.trim().length === 0 || form.name.trim().length === 0) {
-      setError("Vui lòng nhập code và tên voucher.");
+      setError(t("commerce.codeNameRequired"));
       return;
     }
     if (form.discountValue <= 0) {
-      setError("Giá trị giảm phải lớn hơn 0.");
+      setError(t("commerce.discountValuePositive"));
       return;
     }
     if (form.startTime.trim().length === 0 || form.endTime.trim().length === 0) {
-      setError("Vui lòng chọn thời gian bắt đầu và kết thúc.");
+      setError(t("commerce.timeRequired"));
       return;
     }
     if (!isValidLocalDatetimeRange(form.startTime, form.endTime)) {
-      setError("Thời gian bắt đầu phải trước thời gian kết thúc.");
+      setError(t("commerce.invalidTimeRange"));
       return;
     }
 
@@ -184,16 +189,16 @@ export function VouchersPage() {
 
       if (selected) {
         await voucherApi.update(selected.voucherId, payload);
-        setMessage("Da cap nhat voucher.");
+        setMessage(t("vouchers.updated"));
       } else {
         await voucherApi.create(payload);
-        setMessage("Da tao voucher.");
+        setMessage(t("vouchers.created"));
       }
 
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu voucher.");
+      setError(submitError instanceof Error ? submitError.message : t("vouchers.saveError"));
     } finally {
       setSaving(false);
     }
@@ -204,10 +209,10 @@ export function VouchersPage() {
       setError(null);
       setMessage(null);
       await voucherApi.activate(voucher.voucherId);
-      setMessage("Da kich hoat voucher.");
+      setMessage(t("vouchers.activated"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the kich hoat voucher.");
+      setError(actionError instanceof Error ? actionError.message : t("vouchers.activateError"));
     }
   };
 
@@ -216,28 +221,26 @@ export function VouchersPage() {
       setError(null);
       setMessage(null);
       await voucherApi.deactivate(voucher.voucherId);
-      setMessage("Da tam dung voucher.");
+      setMessage(t("vouchers.paused"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the tam dung voucher.");
+      setError(actionError instanceof Error ? actionError.message : t("vouchers.pauseError"));
     }
   };
 
   const remove = async (voucher: VoucherResponse) => {
-    if (!window.confirm("Xoa voucher nay?")) {
-      return;
-    }
+    if (!window.confirm(t("vouchers.confirmDelete"))) return;
     try {
       setError(null);
       setMessage(null);
       await voucherApi.delete(voucher.voucherId);
-      setMessage("Da xoa voucher.");
+      setMessage(t("vouchers.deleted"));
       if (selected?.voucherId === voucher.voucherId) {
         startNew();
       }
       await load();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Khong the xoa voucher.");
+      setError(deleteError instanceof Error ? deleteError.message : t("vouchers.deleteError"));
     }
   };
 
@@ -245,37 +248,37 @@ export function VouchersPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Voucher management</p>
-          <h1>Voucher</h1>
-          <p>Quản lý voucher riêng, không trộn vào giảm giá toàn sàn.</p>
+          <p className="admin-kicker">{t("vouchers.kicker")}</p>
+          <h1>{t("vouchers.title")}</h1>
+          <p>{t("vouchers.subtitle")}</p>
         </div>
       </div>
 
       <div className="admin-stats">
         <article className="admin-stat-card">
-          <span>Tong</span>
+          <span>{t("commerce.total")}</span>
           <strong>{stats.total}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Active</span>
+          <span>{t("commerce.active")}</span>
           <strong>{stats.active}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Lên lịch</span>
-          <strong>{stats.expiring}</strong>
+          <span>{t("commerce.scheduled")}</span>
+          <strong>{stats.scheduled}</strong>
         </article>
       </div>
 
       <div className="admin-toolbar">
         <div className="admin-chip-group">
-          {(["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "DISABLED", "EXPIRED"] as VoucherStatusFilter[]).map((item) => (
+          {STATUS_OPTIONS.map((item) => (
             <button
               key={item}
               className={`admin-chip ${statusFilter === item ? "active" : ""}`}
               onClick={() => setStatusFilter(item)}
               type="button"
             >
-              {item === "ALL" ? "Tất cả" : STATUS_LABELS[item]}
+              {t(STATUS_LABEL_KEYS[item])}
             </button>
           ))}
         </div>
@@ -284,7 +287,7 @@ export function VouchersPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo code, ten, mo ta hoac trang thai"
+          placeholder={t("commerce.searchDiscountPlaceholder")}
         />
       </div>
 
@@ -295,27 +298,27 @@ export function VouchersPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Cap nhat voucher" : "Tao voucher moi"}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Form ngắn gọn, thông tin vừa đủ.</p>
+              <h3 style={{ margin: 0 }}>{selected ? t("vouchers.editTitle") : t("vouchers.createTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("vouchers.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
-              Reset
+              {t("actions.reset")}
             </button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Code</span>
+                <span className="admin-detail-label">{t("commerce.code")}</span>
                 <input required value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} />
               </label>
               <label>
-                <span className="admin-detail-label">Name</span>
+                <span className="admin-detail-label">{t("commerce.name")}</span>
                 <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
               </label>
             </div>
             <label>
-              <span className="admin-detail-label">Description</span>
+              <span className="admin-detail-label">{t("commerce.description")}</span>
               <textarea
                 rows={3}
                 value={form.description}
@@ -324,7 +327,7 @@ export function VouchersPage() {
             </label>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Discount type</span>
+                <span className="admin-detail-label">{t("commerce.discountType")}</span>
                 <select
                   value={form.discountType}
                   onChange={(event) =>
@@ -336,7 +339,7 @@ export function VouchersPage() {
                 </select>
               </label>
               <label>
-                <span className="admin-detail-label">Discount value</span>
+                <span className="admin-detail-label">{t("commerce.discountValue")}</span>
                 <input
                   required
                   type="number"
@@ -347,7 +350,7 @@ export function VouchersPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Min order value</span>
+                <span className="admin-detail-label">{t("commerce.minOrderValue")}</span>
                 <input
                   type="number"
                   value={form.minOrderValue}
@@ -355,7 +358,7 @@ export function VouchersPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">Max discount amount</span>
+                <span className="admin-detail-label">{t("commerce.maxDiscountAmount")}</span>
                 <input
                   type="number"
                   value={form.maxDiscountAmount}
@@ -365,7 +368,7 @@ export function VouchersPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Usage limit</span>
+                <span className="admin-detail-label">{t("commerce.usageLimit")}</span>
                 <input
                   type="number"
                   value={form.usageLimit}
@@ -373,7 +376,7 @@ export function VouchersPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">Per user limit</span>
+                <span className="admin-detail-label">{t("commerce.perUserLimit")}</span>
                 <input
                   type="number"
                   value={form.perUserLimit}
@@ -383,7 +386,7 @@ export function VouchersPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Start time</span>
+                <span className="admin-detail-label">{t("commerce.startTime")}</span>
                 <input
                   required
                   type="datetime-local"
@@ -392,7 +395,7 @@ export function VouchersPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">End time</span>
+                <span className="admin-detail-label">{t("commerce.endTime")}</span>
                 <input
                   required
                   type="datetime-local"
@@ -402,7 +405,7 @@ export function VouchersPage() {
               </label>
             </div>
             <button type="submit" disabled={saving}>
-              {saving ? "Dang luu..." : selected ? "Cap nhat" : "Tao moi"}
+              {saving ? t("actions.saving") : selected ? t("actions.update") : t("actions.create")}
             </button>
           </form>
         </div>
@@ -410,81 +413,79 @@ export function VouchersPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Danh sach voucher</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Table gọn, status chỉ là text.</p>
+              <h3 style={{ margin: 0 }}>{t("vouchers.listTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("commerce.tableSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
-              Tải lại
+              {t("common.refresh")}
             </button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Đang tải voucher...</div>
+            <div className="admin-empty">{t("vouchers.loading")}</div>
           ) : filteredVouchers.length === 0 ? (
-            <div className="admin-empty">Không có voucher nào.</div>
+            <div className="admin-empty">{t("vouchers.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Name</th>
-                      <th>Status</th>
-                      <th>Usage</th>
-                      <th className="admin-table-actions">Action</th>
+                      <th>{t("commerce.code")}</th>
+                      <th>{t("commerce.name")}</th>
+                      <th>{t("common.status")}</th>
+                      <th>{t("commerce.usage")}</th>
+                      <th className="admin-table-actions">{t("common.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageItems.map((voucher) => (
-                    <tr key={voucher.voucherId}>
-                      <td>
-                        <div className="admin-table-user">
-                          <div className="admin-user-avatar">V</div>
-                          <div>
-                            <strong>{voucher.code}</strong>
-                            <span>{voucher.voucherId}</span>
+                      <tr key={voucher.voucherId}>
+                        <td>
+                          <div className="admin-table-user">
+                            <div className="admin-user-avatar">V</div>
+                            <div>
+                              <strong>{voucher.code}</strong>
+                              <span>{voucher.voucherId}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>{voucher.name}</td>
-                      <td>
-                        <span className={`admin-status ${statusTone(voucher.status)}`}>{STATUS_LABELS[voucher.status]}</span>
-                      </td>
-                      <td>
-                        {voucher.usedCount || 0}
-                        {voucher.usageLimit != null ? ` / ${voucher.usageLimit}` : ""}
-                      </td>
-                      <td className="admin-table-actions">
-                        <button type="button" onClick={() => edit(voucher)}>
-                          Sua
-                        </button>
-                        <button type="button" onClick={() => void activate(voucher)}>
-                          Kich hoat
-                        </button>
-                        <button type="button" onClick={() => void deactivate(voucher)}>
-                          Tam dung
-                        </button>
-                        <button type="button" onClick={() => void remove(voucher)}>
-                          Xoa
-                        </button>
-                      </td>
-                    </tr>
+                        </td>
+                        <td>{voucher.name}</td>
+                        <td>
+                          <span className={`admin-status ${statusTone(voucher.status)}`}>{t(STATUS_LABEL_KEYS[voucher.status])}</span>
+                        </td>
+                        <td>
+                          {voucher.usedCount || 0}
+                          {voucher.usageLimit != null ? ` / ${voucher.usageLimit}` : ""}
+                        </td>
+                        <td className="admin-table-actions">
+                          <button type="button" onClick={() => edit(voucher)}>
+                            {t("actions.edit")}
+                          </button>
+                          <button type="button" onClick={() => void activate(voucher)}>
+                            {t("actions.activate")}
+                          </button>
+                          <button type="button" onClick={() => void deactivate(voucher)}>
+                            {t("actions.pause")}
+                          </button>
+                          <button type="button" onClick={() => void remove(voucher)}>
+                            {t("actions.delete")}
+                          </button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
               <div className="admin-pagination">
-                <span>
-                  Trang {currentPage} / {totalPages} - {filteredVouchers.length} muc
-                </span>
+                <span>{t("commerce.pageSummary", { page: currentPage, totalPages, count: filteredVouchers.length })}</span>
                 <div className="admin-pagination-actions">
                   <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                    Trang truoc
+                    {t("common.previousPage")}
                   </button>
                   <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
-                    Trang sau
+                    {t("common.nextPage")}
                   </button>
                 </div>
               </div>

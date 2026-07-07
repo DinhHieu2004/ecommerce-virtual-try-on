@@ -4,15 +4,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
   gap: 24px;
   padding: 32px;
-  background: linear-gradient(180deg, #fff6ef 0%, #f4efe8 100%);
+  background: var(--bg);
 }
 
 .create-shop-copy,
 .create-shop-card {
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(180, 132, 106, 0.18);
-  box-shadow: 0 18px 40px rgba(70, 42, 29, 0.08);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 .create-shop-copy {
@@ -27,13 +27,13 @@
   max-width: 12ch;
   font-size: clamp(2.3rem, 4.4vw, 4rem);
   line-height: 1;
-  color: #251712;
+  color: var(--text);
 }
 
 .create-shop-copy p:not(.section-kicker) {
   margin: 18px 0 0;
   max-width: 54ch;
-  color: #6a584f;
+  color: var(--text-muted);
   line-height: 1.7;
 }
 
@@ -41,16 +41,16 @@
 .primary-action {
   width: fit-content;
   margin-top: 24px;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   padding: 12px 18px;
   font: inherit;
   font-weight: 700;
 }
 
 .secondary-action {
-  color: #694b3d;
-  border: 1px solid #dcc2b1;
-  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .create-shop-card {
@@ -59,12 +59,12 @@
 
 .card-heading h2 {
   margin: 0;
-  color: #251712;
+  color: var(--text);
 }
 
 .card-heading p {
   margin: 10px 0 0;
-  color: #726057;
+  color: var(--text-muted);
 }
 
 .create-shop-form {
@@ -81,32 +81,36 @@
 .create-shop-form span {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #3f2d24;
+  color: var(--text-muted);
 }
 
 .create-shop-form input,
 .create-shop-form textarea {
-  border: 1px solid #d6c7bc;
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 14px 16px;
   font: inherit;
-  background: #fff;
-  color: #1e1511;
+  background: var(--surface);
+  color: var(--text);
   resize: vertical;
 }
 
 .create-shop-form input:focus,
 .create-shop-form textarea:focus {
   outline: none;
-  border-color: #d95f30;
-  box-shadow: 0 0 0 4px rgba(217, 95, 48, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: var(--focus-ring);
 }
 
 .primary-action {
   border: 0;
   color: #fff;
-  background: linear-gradient(135deg, #d95f30 0%, #af421c 100%);
-  box-shadow: 0 18px 28px rgba(175, 66, 28, 0.22);
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.primary-action:hover {
+  background: var(--accent);
 }
 
 .primary-action:disabled {

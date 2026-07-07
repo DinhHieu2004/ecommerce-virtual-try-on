@@ -1,12 +1,15 @@
 package com.xps.order.controllers;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import com.xps.order.dto.ApiResponse;
 import com.xps.order.dto.requests.OrderRequest;
 import com.xps.order.dto.requests.OrderStatusUpdateRequest;
+import com.xps.order.dto.responses.DashboardAnalyticsResponse;
 import com.xps.order.dto.responses.OrderPreviewResponse;
 import com.xps.order.dto.responses.OrderResponse;
 import com.xps.order.dto.responses.OrderSummaryResponse;
@@ -104,6 +107,16 @@ public class OrderController {
             @RequestParam(value = "size", required = false, defaultValue = "10") Integer size) {
         return ApiResponse.<PageResponse<SellerOrderSummaryResponse>>builder()
                 .result(orderService.getSellerOrdersByStatus(status, page, size))
+                .build();
+    }
+
+    @GetMapping("/seller/analytics")
+    public ApiResponse<DashboardAnalyticsResponse> getSellerAnalytics(
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ApiResponse.<DashboardAnalyticsResponse>builder()
+                .result(orderService.getSellerDashboardAnalytics(from, to))
                 .build();
     }
 

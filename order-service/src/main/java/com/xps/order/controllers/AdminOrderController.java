@@ -18,11 +18,11 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/admin/orders")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.MODULE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminOrderController {
     OrderService orderService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ORDER_VIEW')")
     public ApiResponse<PageResponse<AdminOrderSummaryResponse>> getOrders(
             @RequestParam(required = false) String status,
             @RequestParam(value = "page", required = false, defaultValue = "1") Integer page,
@@ -33,6 +33,7 @@ public class AdminOrderController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('ORDER_VIEW')")
     public ApiResponse<OrderResponse> getOrder(@PathVariable String id) {
         return ApiResponse.<OrderResponse>builder()
                 .result(orderService.getAdminOrderDetail(id))
@@ -40,6 +41,7 @@ public class AdminOrderController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('ORDER_UPDATE_STATUS')")
     public ApiResponse<OrderResponse> updateStatus(
             @PathVariable String id, @RequestBody OrderAdminStatusUpdateRequest request) {
         return ApiResponse.<OrderResponse>builder()

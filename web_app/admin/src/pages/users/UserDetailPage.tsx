@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAdminAuth } from "../../context/AdminAuthContext";
 import type { UserResponse } from "../../features/auth/api";
+import { PERMISSIONS, hasPermission } from "../../features/auth/permissions";
+import { roleApi } from "../../features/roles/api";
 import { userApi } from "../../features/users/api";
 
 const STATUS_OPTIONS: UserResponse["status"][] = ["ACTIVE", "BANNED", "INACTIVE"];
@@ -11,19 +15,25 @@ const getRoleLabel = (roles: UserResponse["roles"]) => {
 };
 
 export function UserDetailPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user: currentUser } = useAdminAuth();
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = useState<UserResponse | null>(null);
+  const [availableRoles, setAvailableRoles] = useState<string[]>([]);
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [status, setStatus] = useState<UserResponse["status"]>("ACTIVE");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const canAssignRoles =
+    hasPermission(currentUser, PERMISSIONS.ROLE_VIEW) && hasPermission(currentUser, PERMISSIONS.ROLE_ASSIGN);
 
   useEffect(() => {
     const load = async () => {
       if (!id) {
-        setError("Thieu user id.");
+        setError(t("users.missingId"));
         setLoading(false);
         return;
       }
@@ -34,15 +44,31 @@ export function UserDetailPage() {
         const data = await userApi.getUser(id);
         setUser(data);
         setStatus(data.status);
+        setSelectedRoles(data.roles?.map((role) => role.name) ?? []);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Khong the tai chi tiet nguoi dung.");
+        setError(loadError instanceof Error ? loadError.message : t("users.detailLoadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void load();
-  }, [id]);
+  }, [id, t]);
+
+  useEffect(() => {
+    if (!canAssignRoles) return;
+
+    const loadRoles = async () => {
+      try {
+        const roles = await roleApi.getRoles();
+        setAvailableRoles(roles.map((role) => role.name).sort((left, right) => left.localeCompare(right)));
+      } catch {
+        setAvailableRoles([]);
+      }
+    };
+
+    void loadRoles();
+  }, [canAssignRoles]);
 
   const isAdmin = user?.roles?.some((role) => role.name === "ADMIN") ?? false;
 
@@ -57,9 +83,32 @@ export function UserDetailPage() {
       const updated = await userApi.updateUserStatus(id, { status });
       setUser(updated);
       setStatus(updated.status);
-      setMessage("Da cap nhat trang thai nguoi dung.");
+      setMessage(t("users.updated"));
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the cap nhat trang thai.");
+      setError(submitError instanceof Error ? submitError.message : t("users.updateError"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleRole = (role: string) => {
+    setSelectedRoles((current) => (current.includes(role) ? current.filter((item) => item !== role) : [...current, role]));
+  };
+
+  const handleRoleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id || !canAssignRoles) return;
+
+    try {
+      setSaving(true);
+      setError(null);
+      setMessage(null);
+      const updated = await userApi.updateUserRoles(id, { roles: selectedRoles });
+      setUser(updated);
+      setSelectedRoles(updated.roles?.map((role) => role.name) ?? []);
+      setMessage("User roles updated.");
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Unable to update user roles.");
     } finally {
       setSaving(false);
     }
@@ -69,12 +118,12 @@ export function UserDetailPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">User detail</p>
-          <h1>Chi tiet nguoi dung</h1>
-          <p>Xem thong tin tai khoan va thay doi status ban/unban.</p>
+          <p className="admin-kicker">{t("users.detailKicker")}</p>
+          <h1>{t("users.detailTitle")}</h1>
+          <p>{t("users.detailSubtitle")}</p>
         </div>
         <button className="admin-back-btn" onClick={() => navigate("/users")}>
-          Quay lai
+          {t("users.back")}
         </button>
       </div>
 
@@ -82,9 +131,9 @@ export function UserDetailPage() {
       {message ? <div className="admin-notice success">{message}</div> : null}
 
       {loading ? (
-        <div className="admin-empty">Dang tai chi tiet nguoi dung...</div>
+        <div className="admin-empty">{t("users.loadingDetail")}</div>
       ) : !user ? (
-        <div className="admin-empty">Khong tim thay nguoi dung.</div>
+        <div className="admin-empty">{t("users.notFound")}</div>
       ) : (
         <div className="admin-detail-grid">
           <section className="admin-card admin-detail-panel admin-user-detail-card">
@@ -99,19 +148,19 @@ export function UserDetailPage() {
 
             <div className="admin-detail-meta">
               <div>
-                <span className="admin-detail-label">Primary role</span>
+                <span className="admin-detail-label">{t("users.primaryRole")}</span>
                 <strong>{getRoleLabel(user.roles)}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Email verified</span>
-                <strong>{user.emailVerified ? "Yes" : "No"}</strong>
+                <span className="admin-detail-label">{t("users.emailVerified")}</span>
+                <strong>{user.emailVerified ? t("common.yes") : t("common.no")}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Admin access</span>
-                <strong>{isAdmin ? "Granted" : "Denied"}</strong>
+                <span className="admin-detail-label">{t("users.adminAccess")}</span>
+                <strong>{isAdmin ? t("users.granted") : t("users.denied")}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Current status</span>
+                <span className="admin-detail-label">{t("users.currentStatus")}</span>
                 <strong>{user.status}</strong>
               </div>
             </div>
@@ -126,11 +175,11 @@ export function UserDetailPage() {
           </section>
 
           <form className="admin-card" onSubmit={handleSubmit}>
-            <h3>Ban / unban</h3>
-            <p className="admin-user-subtext">Doi status truc tiep tren backend. ACTIVE mo khoa, BANNED khoa, INACTIVE tam dung.</p>
+            <h3>{t("users.banUnban")}</h3>
+            <p className="admin-user-subtext">{t("users.banUnbanSubtitle")}</p>
 
             <label>
-              <span>Status</span>
+              <span>{t("common.status")}</span>
               <select value={status} onChange={(event) => setStatus(event.target.value as UserResponse["status"])}>
                 {STATUS_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -142,17 +191,41 @@ export function UserDetailPage() {
 
             <div className="admin-user-actions admin-action-row">
               <button type="button" onClick={() => setStatus("BANNED")} className={status === "BANNED" ? "secondary" : ""}>
-                Ban
+                {t("users.ban")}
               </button>
               <button type="button" onClick={() => setStatus("ACTIVE")} className={status === "ACTIVE" ? "secondary" : ""}>
-                Unban
+                {t("users.unban")}
               </button>
             </div>
 
             <button type="submit" disabled={saving}>
-              {saving ? "Dang luu..." : "Cap nhat status"}
+              {saving ? t("users.saving") : t("users.updateStatus")}
             </button>
           </form>
+
+          {canAssignRoles ? (
+            <form className="admin-card" onSubmit={handleRoleSubmit}>
+              <h3>Assign roles</h3>
+              <p className="admin-user-subtext">Select one or more roles for this user.</p>
+
+              <div className="admin-user-role-list">
+                {availableRoles.map((role) => (
+                  <button
+                    className={`admin-chip ${selectedRoles.includes(role) ? "active" : ""}`}
+                    key={role}
+                    onClick={() => toggleRole(role)}
+                    type="button"
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+
+              <button type="submit" disabled={saving}>
+                {saving ? "Saving..." : "Save roles"}
+              </button>
+            </form>
+          ) : null}
         </div>
       )}
     </div>

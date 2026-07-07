@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,6 +34,7 @@ public class PromotionController {
     PromotionService promotionService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('PROMOTION_CREATE')")
     ApiResponse<PromotionResponse> create(@RequestBody @Valid PromotionUpsertRequest request) {
         return ApiResponse.<PromotionResponse>builder()
                 .result(promotionService.createPromotion(request))
@@ -40,6 +42,7 @@ public class PromotionController {
     }
 
     @PutMapping("/{promotionId}")
+    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
     ApiResponse<PromotionResponse> update(
             @PathVariable String promotionId, @RequestBody @Valid PromotionUpsertRequest request) {
         return ApiResponse.<PromotionResponse>builder()
@@ -48,6 +51,7 @@ public class PromotionController {
     }
 
     @DeleteMapping("/{promotionId}")
+    @PreAuthorize("hasAuthority('PROMOTION_DELETE')")
     ApiResponse<Void> delete(@PathVariable String promotionId) {
         promotionService.deletePromotion(promotionId);
         return ApiResponse.<Void>builder().build();
@@ -77,6 +81,7 @@ public class PromotionController {
     }
 
     @PostMapping("/{promotionId}/activate")
+    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
     ApiResponse<PromotionResponse> activate(@PathVariable String promotionId) {
         return ApiResponse.<PromotionResponse>builder()
                 .result(promotionService.activatePromotion(promotionId))
@@ -84,6 +89,7 @@ public class PromotionController {
     }
 
     @PostMapping("/{promotionId}/deactivate")
+    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
     ApiResponse<PromotionResponse> deactivate(@PathVariable String promotionId) {
         return ApiResponse.<PromotionResponse>builder()
                 .result(promotionService.deactivatePromotion(promotionId))

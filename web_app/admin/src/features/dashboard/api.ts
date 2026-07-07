@@ -18,6 +18,30 @@ export interface AdminDashboardResponse {
   topSellingProducts: TopSellingProductResponse[];
 }
 
+export interface DashboardTimeSeriesPoint {
+  date: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface DashboardStatusBreakdown {
+  status: string;
+  count: number;
+}
+
+export interface DashboardAnalyticsResponse {
+  from: string;
+  to: string;
+  totalOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  revenue: number;
+  averageOrderValue: number;
+  revenueSeries: DashboardTimeSeriesPoint[];
+  statusBreakdown: DashboardStatusBreakdown[];
+  topSellingProducts: TopSellingProductResponse[];
+}
+
 const getAuthHeaders = () => {
   const raw = localStorage.getItem("adminAuthData");
   if (!raw) return {};
@@ -37,6 +61,17 @@ export const dashboardApi = {
     });
     if (response.data.code !== 1000 || !response.data.result) {
       throw new Error(response.data.message || "Khong the tai dashboard.");
+    }
+    return response.data.result;
+  },
+  getAdminAnalytics: async (params: { from: string; to: string }): Promise<DashboardAnalyticsResponse> => {
+    const search = new URLSearchParams(params).toString();
+    const response = await httpClient.get<ApiResponse<DashboardAnalyticsResponse>>(
+      `${API.DASHBOARD.ADMIN_ANALYTICS}?${search}`,
+      { headers: getAuthHeaders() },
+    );
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the tai analytics.");
     }
     return response.data.result;
   },

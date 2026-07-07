@@ -29,6 +29,7 @@ export interface UserResponse {
   emailVerified: boolean;
   status: "ACTIVE" | "BANNED" | "INACTIVE";
   roles: RoleResponse[];
+  permissions?: string[];
 }
 
 export interface ApiResponse<T> {

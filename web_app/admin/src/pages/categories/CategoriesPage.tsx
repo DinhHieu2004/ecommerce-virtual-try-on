@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { categoryApi, type AdminCategoryRequest, type AdminCategoryResponse } from "../../features/categories/api";
 import { includesQuery, paginate } from "../../utils/table";
@@ -24,18 +25,12 @@ function flattenCategories(nodes: AdminCategoryResponse[], depth = 0): Array<Adm
 }
 
 function findCategoryById(nodes: AdminCategoryResponse[], categoryId: string | undefined): AdminCategoryResponse | null {
-  if (!categoryId) {
-    return null;
-  }
+  if (!categoryId) return null;
 
   for (const node of nodes) {
-    if (node.categoryId === categoryId) {
-      return node;
-    }
+    if (node.categoryId === categoryId) return node;
     const nested = findCategoryById(node.children ?? [], categoryId);
-    if (nested) {
-      return nested;
-    }
+    if (nested) return nested;
   }
 
   return null;
@@ -43,9 +38,7 @@ function findCategoryById(nodes: AdminCategoryResponse[], categoryId: string | u
 
 function collectDescendantIds(node?: AdminCategoryResponse | null): Set<string> {
   const ids = new Set<string>();
-  if (!node) {
-    return ids;
-  }
+  if (!node) return ids;
 
   const walk = (current: AdminCategoryResponse) => {
     current.children?.forEach((child) => {
@@ -58,7 +51,10 @@ function collectDescendantIds(node?: AdminCategoryResponse | null): Set<string> 
   return ids;
 }
 
+const treePrefix = (depth: number) => (depth > 0 ? `${"-".repeat(depth)} ` : "");
+
 export function CategoriesPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<AdminCategoryResponse[]>([]);
   const [selected, setSelected] = useState<AdminCategoryResponse | null>(null);
@@ -81,7 +77,7 @@ export function CategoriesPage() {
       }
     } catch (loadError) {
       setCategories([]);
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach category.");
+      setError(loadError instanceof Error ? loadError.message : t("categories.loadError"));
     } finally {
       setLoading(false);
     }
@@ -99,14 +95,7 @@ export function CategoriesPage() {
   const filteredCategories = useMemo(
     () =>
       flatCategories.filter((category) =>
-        includesQuery(
-          query,
-          category.categoryId,
-          category.categoryName,
-          category.categoryPath,
-          category.parentId,
-          category.level ?? "",
-        ),
+        includesQuery(query, category.categoryId, category.categoryName, category.categoryPath, category.parentId, category.level ?? ""),
       ),
     [flatCategories, query],
   );
@@ -142,11 +131,11 @@ export function CategoriesPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.categoryName.trim().length === 0) {
-      setError("Vui long nhap ten category.");
+      setError(t("categories.nameRequired"));
       return;
     }
     if (selected && selected.categoryId === form.parentId) {
-      setError("Category khong the chon chinh no lam parent.");
+      setError(t("categories.invalidParent"));
       return;
     }
 
@@ -164,37 +153,33 @@ export function CategoriesPage() {
 
       if (selected) {
         await categoryApi.update(selected.categoryId, payload);
-        setMessage("Da cap nhat category.");
+        setMessage(t("categories.updated"));
       } else {
         await categoryApi.create(payload);
-        setMessage("Da tao category.");
+        setMessage(t("categories.created"));
       }
 
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu category.");
+      setError(submitError instanceof Error ? submitError.message : t("categories.saveError"));
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (category: AdminCategoryResponse) => {
-    if (!window.confirm("Xoa category nay?")) {
-      return;
-    }
+    if (!window.confirm(t("categories.confirmDelete"))) return;
     try {
       setSaving(true);
       setError(null);
       setMessage(null);
       await categoryApi.delete(category.categoryId);
-      if (selected?.categoryId === category.categoryId) {
-        startNew();
-      }
-      setMessage("Da xoa category.");
+      if (selected?.categoryId === category.categoryId) startNew();
+      setMessage(t("categories.deleted"));
       await load();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Khong the xoa category.");
+      setError(deleteError instanceof Error ? deleteError.message : t("categories.deleteError"));
     } finally {
       setSaving(false);
     }
@@ -204,9 +189,9 @@ export function CategoriesPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Content management</p>
-          <h1>Categories</h1>
-          <p>Quan ly cay danh muc san pham, gom tao, sua, xoa, anh va parent.</p>
+          <p className="admin-kicker">{t("categories.kicker")}</p>
+          <h1>{t("categories.title")}</h1>
+          <p>{t("categories.subtitle")}</p>
         </div>
       </div>
 
@@ -217,39 +202,34 @@ export function CategoriesPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Cap nhat category" : "Tao category moi"}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>
-                Parent va anh la tuy chon, dung de day du thong tin ngay trong form.
-              </p>
+              <h3 style={{ margin: 0 }}>{selected ? t("categories.editTitle") : t("categories.createTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("categories.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
-              Lam moi
+              {t("actions.reset")}
             </button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <label>
-              <span className="admin-detail-label">Ten category</span>
-              <input
-                value={form.categoryName}
-                onChange={(event) => setForm((current) => ({ ...current, categoryName: event.target.value }))}
-              />
+              <span className="admin-detail-label">{t("categories.name")}</span>
+              <input value={form.categoryName} onChange={(event) => setForm((current) => ({ ...current, categoryName: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Parent</span>
+              <span className="admin-detail-label">{t("categories.parent")}</span>
               <select value={form.parentId} onChange={(event) => setForm((current) => ({ ...current, parentId: event.target.value }))}>
-                <option value="">Khong co</option>
+                <option value="">{t("categories.noParent")}</option>
                 {flatCategories
                   .filter((item) => !selected || (item.categoryId !== selected.categoryId && !blockedParentIds.has(item.categoryId)))
                   .map((item) => (
                     <option key={item.categoryId} value={item.categoryId}>
-                      {`${"—".repeat(item.depth)} ${item.categoryPath || item.categoryName}`}
+                      {`${treePrefix(item.depth)}${item.categoryPath || item.categoryName}`}
                     </option>
                   ))}
               </select>
             </label>
             <label>
-              <span className="admin-detail-label">Image URL</span>
+              <span className="admin-detail-label">{t("categories.imageUrl")}</span>
               <input
                 value={form.urlImage}
                 onChange={(event) => setForm((current) => ({ ...current, urlImage: event.target.value }))}
@@ -257,25 +237,22 @@ export function CategoriesPage() {
               />
             </label>
             <label>
-              <span className="admin-detail-label">Try-on type</span>
-              <select
-                value={form.tryOnType}
-                onChange={(event) => setForm((current) => ({ ...current, tryOnType: event.target.value }))}
-              >
-                <option value="">Khong ho tro</option>
+              <span className="admin-detail-label">{t("categories.tryOnType")}</span>
+              <select value={form.tryOnType} onChange={(event) => setForm((current) => ({ ...current, tryOnType: event.target.value }))}>
+                <option value="">{t("categories.unsupported")}</option>
                 <option value="upper_body">upper_body</option>
                 <option value="lower_body">lower_body</option>
               </select>
             </label>
             <div className="admin-image-preview">
               {form.urlImage ? (
-                <img src={form.urlImage} alt={form.categoryName || "Category preview"} />
+                <img src={form.urlImage} alt={form.categoryName || t("categories.previewAlt")} />
               ) : (
-                <div className="admin-empty">Chua co anh preview.</div>
+                <div className="admin-empty">{t("categories.noPreview")}</div>
               )}
             </div>
             <button type="submit" disabled={saving}>
-              {saving ? "Dang luu..." : selected ? "Cap nhat" : "Tao moi"}
+              {saving ? t("actions.saving") : selected ? t("actions.update") : t("actions.create")}
             </button>
           </form>
         </div>
@@ -283,11 +260,11 @@ export function CategoriesPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Danh sach category</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Co search va phan trang de tra cuu nhanh hon.</p>
+              <h3 style={{ margin: 0 }}>{t("categories.listTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("categories.listSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
-              Tai lai
+              {t("common.refresh")}
             </button>
           </div>
 
@@ -296,27 +273,27 @@ export function CategoriesPage() {
               className="admin-search-input"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tim theo ten, path, parent hoac id"
+              placeholder={t("categories.searchPlaceholder")}
             />
           </div>
 
           {loading ? (
-            <div className="admin-empty">Dang tai category...</div>
+            <div className="admin-empty">{t("categories.loading")}</div>
           ) : filteredCategories.length === 0 ? (
-            <div className="admin-empty">Khong tim thay category phu hop.</div>
+            <div className="admin-empty">{t("categories.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Anh</th>
-                      <th>Ten</th>
-                      <th>Try-on</th>
-                      <th>Parent</th>
-                      <th>Level</th>
-                      <th>Path</th>
-                      <th className="admin-table-actions">Thao tac</th>
+                      <th>{t("categories.image")}</th>
+                      <th>{t("commerce.name")}</th>
+                      <th>{t("categories.tryOnType")}</th>
+                      <th>{t("categories.parent")}</th>
+                      <th>{t("common.level")}</th>
+                      <th>{t("categories.path")}</th>
+                      <th className="admin-table-actions">{t("common.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -336,7 +313,7 @@ export function CategoriesPage() {
                         <td>
                           <div className="admin-table-user">
                             <div>
-                              <strong>{`${"—".repeat(category.depth)} ${category.categoryName}`}</strong>
+                              <strong>{`${treePrefix(category.depth)}${category.categoryName}`}</strong>
                               <span>{category.categoryId}</span>
                             </div>
                           </div>
@@ -347,13 +324,13 @@ export function CategoriesPage() {
                         <td>{category.categoryPath || category.categoryName}</td>
                         <td className="admin-table-actions">
                           <button type="button" onClick={() => navigate(`/categories/${category.categoryId}`)}>
-                            Chi tiet
+                            {t("common.viewDetail")}
                           </button>
                           <button type="button" onClick={() => edit(category)}>
-                            Sua
+                            {t("actions.edit")}
                           </button>
                           <button type="button" onClick={() => void remove(category)}>
-                            Xoa
+                            {t("actions.delete")}
                           </button>
                         </td>
                       </tr>
@@ -363,19 +340,13 @@ export function CategoriesPage() {
               </div>
 
               <div className="admin-pagination">
-                <span>
-                  Trang {currentPage} / {totalPages} - {filteredCategories.length} muc
-                </span>
+                <span>{t("categories.pageSummary", { page: currentPage, totalPages, count: filteredCategories.length })}</span>
                 <div className="admin-pagination-actions">
                   <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                    Trang truoc
+                    {t("common.previousPage")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-                    disabled={currentPage >= totalPages}
-                  >
-                    Trang sau
+                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
+                    {t("common.nextPage")}
                   </button>
                 </div>
               </div>

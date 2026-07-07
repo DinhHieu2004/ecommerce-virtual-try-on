@@ -3,6 +3,9 @@ server:
   servlet:
     context-path: /payment
 
+jwt:
+  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+
 spring:
   application:
     name: payment-service

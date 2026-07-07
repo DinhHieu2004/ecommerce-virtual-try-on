@@ -20,7 +20,7 @@ export const tryOnApi = {
         },
         {
           responseType: "blob",
-          timeout: 70000,
+          timeout: 600000,
         }
       );
 

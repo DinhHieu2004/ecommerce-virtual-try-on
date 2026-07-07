@@ -1,5 +1,6 @@
 package com.xps.order.repositories;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,6 +57,19 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     Page<String> findOrderIdsByShopIdAndStatus(
             @Param("shopId") String shopId, @Param("status") OrderStatus status, Pageable pageable);
 
+    @Query(
+            """
+	select o.orderId
+	from Order o
+	join o.items i
+	where i.shopId = :shopId
+	and o.createdAt >= :from and o.createdAt < :to
+	group by o.orderId, o.createdAt
+	order by o.createdAt asc
+	""")
+    List<String> findOrderIdsByShopIdAndCreatedAtBetween(
+            @Param("shopId") String shopId, @Param("from") Instant from, @Param("to") Instant to);
+
     @Query("select distinct o from Order o join fetch o.items i where o.orderId = :orderId and i.shopId = :shopId")
     Optional<Order> findByOrderIdAndShopIdWithItems(@Param("orderId") String orderId, @Param("shopId") String shopId);
 
@@ -65,6 +79,15 @@ public interface OrderRepository extends JpaRepository<Order, String> {
 
     @Query("select distinct o from Order o left join fetch o.items where o.orderId = :orderId")
     Optional<Order> findByOrderIdWithItems(@Param("orderId") String orderId);
+
+    @Query(
+            """
+	select distinct o from Order o
+	left join fetch o.items
+	where o.createdAt >= :from and o.createdAt < :to
+	order by o.createdAt asc
+	""")
+    List<Order> findAllWithItemsByCreatedAtBetween(@Param("from") Instant from, @Param("to") Instant to);
 
     Page<Order> findAll(Pageable pageable);
 

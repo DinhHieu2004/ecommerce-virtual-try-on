@@ -2,6 +2,8 @@ server:
   port: 8085
   servlet:
     context-path: /chat
+jwt:
+  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
 spring:
   application:
     name: chat-service
@@ -10,6 +12,13 @@ spring:
       uri: mongodb://root:root@localhost:27017/chat-service?authSource=admin
       auto-index-creation: true
 app:
+  ai:
+    provider: ${AI_PROVIDER:openrouter}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
+    openrouter:
+      api-key: ${OPENROUTER_API_KEY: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}
+      model: ${OPENROUTER_MODEL:qwen/qwen3.6-plus}
+      max-tokens: ${OPENROUTER_MAX_TOKENS:1024}
   services:
     profile:
       url: http://localhost:8081/profile

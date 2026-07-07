@@ -24,6 +24,10 @@ export interface UserStatusUpdateRequest {
   status: "ACTIVE" | "BANNED" | "INACTIVE";
 }
 
+export interface UserRolesUpdateRequest {
+  roles: string[];
+}
+
 const getAuthHeaders = () => {
   const raw = localStorage.getItem("adminAuthData");
   if (!raw) return {};
@@ -82,6 +86,18 @@ export const userApi = {
 
     if (response.data.code !== 1000 || !response.data.result) {
       throw new Error(response.data.message || "Khong the cap nhat trang thai nguoi dung.");
+    }
+
+    return response.data.result;
+  },
+
+  updateUserRoles: async (userId: string, request: UserRolesUpdateRequest): Promise<UserResponse> => {
+    const response = await httpClient.patch<ApiResponse<UserResponse>>(API.USER.ADMIN_ROLES(userId), request, {
+      headers: getAuthHeaders(),
+    });
+
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Khong the cap nhat vai tro nguoi dung.");
     }
 
     return response.data.result;

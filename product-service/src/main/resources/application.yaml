@@ -5,6 +5,8 @@ server:
   port: 8089
   servlet:
     context-path: /product
+jwt:
+  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
 spring:
   application:
     name: product-service
@@ -60,6 +62,10 @@ app:
   services:
     profile:
       url: http://localhost:8081/profile
+    order:
+      url: http://localhost:8087/order
+      purchase-check-path: /internal/orders/purchases/check
+      purchase-item-check-path: /internal/orders/purchases/check-item
     identity:
       url: http://localhost:8080/identity
     file:
@@ -67,6 +73,6 @@ app:
     promotion:
       url: http://localhost:8099/promotion
     virtual-try-on:
-      url: https://6a2d-34-125-132-158.ngrok-free.app/process
-      connect-timeout-ms: 60000
-      read-timeout-ms: 60000
+      url: https://9785-34-121-239-230.ngrok-free.app/process
+      connect-timeout-ms: 600000
+      read-timeout-ms: 600000

@@ -26,7 +26,7 @@ export const Button: React.FC<ButtonProps> = ({
   const sizes = {
     sm: "h-8 px-3 text-xs rounded-sm",
     md: "h-10 px-4 text-sm rounded-md",
-    lg: "h-12 px-6 text-base rounded-lg",
+    lg: "h-12 px-6 text-base rounded-[var(--radius-lg)]",
   };
 
   return (

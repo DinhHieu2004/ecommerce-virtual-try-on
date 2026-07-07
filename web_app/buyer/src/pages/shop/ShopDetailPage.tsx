@@ -89,7 +89,7 @@ export const ShopDetailPage = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", backgroundColor: "var(--bg)" }}>
       <Header />
       
       <main style={{ flex: 1, maxWidth: 1280, width: "100%", margin: "0 auto", padding: "0 16px 96px" }}>
@@ -97,8 +97,8 @@ export const ShopDetailPage = () => {
         <div 
           style={{ 
             height: 180, 
-            background: "linear-gradient(135deg, #1f2937 0%, #111827 100%)", 
-            borderRadius: "0 0 24px 24px",
+            background: "var(--primary)", 
+            borderRadius: "0 0 6px 6px",
             position: "relative",
             display: "flex",
             alignItems: "flex-end",
@@ -113,11 +113,11 @@ export const ShopDetailPage = () => {
               bottom: -60,
               left: 32,
               right: 32,
-              backgroundColor: "#ffffff",
-              borderRadius: 20,
+              backgroundColor: "var(--surface)",
+              borderRadius: 6,
               padding: 24,
-              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05)",
-              border: "1px solid #f3f4f6",
+              boxShadow: "var(--shadow-sm)",
+              border: "1px solid var(--border)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
@@ -131,16 +131,16 @@ export const ShopDetailPage = () => {
                 style={{
                   width: 96,
                   height: 96,
-                  borderRadius: 20,
-                  backgroundColor: "#f3f4f6",
-                  border: "4px solid #ffffff",
-                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+                  borderRadius: 6,
+                  backgroundColor: "var(--surface-2)",
+                  border: "4px solid var(--surface)",
+                  boxShadow: "var(--shadow-sm)",
                   overflow: "hidden",
                   display: "grid",
                   placeItems: "center",
                   fontSize: 36,
                   fontWeight: 800,
-                  color: "#9ca3af",
+                  color: "var(--text-soft)",
                   flexShrink: 0
                 }}
               >
@@ -153,7 +153,7 @@ export const ShopDetailPage = () => {
 
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "#111827" }}>
+                  <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "var(--text)" }}>
                     {shop?.name || "Cửa hàng"}
                   </h1>
                   <span 
@@ -161,19 +161,19 @@ export const ShopDetailPage = () => {
                       display: "inline-flex", 
                       alignItems: "center", 
                       gap: 4, 
-                      backgroundColor: "#eff6ff", 
-                      color: "#1d4ed8", 
+                      backgroundColor: "var(--accent-soft)", 
+                      color: "var(--accent)", 
                       fontSize: 12, 
                       fontWeight: 600, 
                       padding: "2px 8px", 
-                      borderRadius: 999 
+                      borderRadius: 2 
                     }}
                   >
                     <ShieldCheck size={14} /> Đối tác uy tín
                   </span>
                 </div>
                 
-                <p style={{ margin: "6px 0 0", color: "#4b5563", fontSize: 14, maxWidth: 600, lineHeight: 1.5 }}>
+                <p style={{ margin: "6px 0 0", color: "var(--text-muted)", fontSize: 14, maxWidth: 600, lineHeight: 1.5 }}>
                   {shop?.description || "Chào mừng bạn đến với cửa hàng của chúng tôi! Nơi mua sắm thông minh và uy tín."}
                 </p>
               </div>
@@ -189,15 +189,15 @@ export const ShopDetailPage = () => {
                   alignItems: "center",
                   gap: 8,
                   padding: "12px 24px",
-                  borderRadius: 12,
-                  border: "1px solid #e5e7eb",
-                  background: isFollowing ? "#f3f4f6" : "#ef4444",
-                  color: isFollowing ? "#374151" : "#ffffff",
+                  borderRadius: 4,
+                  border: "1px solid var(--border)",
+                  background: isFollowing ? "var(--surface-2)" : "var(--primary)",
+                  color: isFollowing ? "var(--text-muted)" : "#fff",
                   fontSize: 15,
                   fontWeight: 700,
                   cursor: followLoading ? "not-allowed" : "pointer",
                   transition: "all 0.2s ease",
-                  boxShadow: isFollowing ? "none" : "0 4px 12px rgba(239, 68, 68, 0.2)"
+                  boxShadow: isFollowing ? "none" : "var(--shadow-sm)"
                 }}
               >
                 {isFollowing ? <UserCheck size={18} /> : <UserPlus size={18} />}
@@ -218,15 +218,15 @@ export const ShopDetailPage = () => {
                   alignItems: "center",
                   gap: 8,
                   padding: "12px 20px",
-                  borderRadius: 12,
+                  borderRadius: 4,
                   border: "none",
-                  background: "#111827",
-                  color: "#ffffff",
+                  background: "var(--primary)",
+                  color: "#fff",
                   fontSize: 15,
                   fontWeight: 700,
                   cursor: "pointer",
                   transition: "all 0.2s ease",
-                  boxShadow: "0 4px 12px rgba(17, 24, 39, 0.15)"
+                  boxShadow: "var(--shadow-sm)"
                 }}
               >
                 <MessageSquare size={18} />
@@ -237,14 +237,14 @@ export const ShopDetailPage = () => {
         </div>
 
         {error ? (
-          <div style={{ padding: 16, borderRadius: 12, background: "#fee2e2", color: "#991b1b", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ padding: 16, borderRadius: 4, background: "#fef2f2", color: "var(--danger)", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
             <Info size={18} />
             <strong>{error}</strong>
           </div>
         ) : null}
 
         {loading ? (
-          <div style={{ textAlign: "center", padding: "64px 0", color: "#6b7280", fontSize: 16 }}>
+          <div style={{ textAlign: "center", padding: "64px 0", color: "var(--text-muted)", fontSize: 16 }}>
             <div style={{ marginBottom: 12, fontWeight: 500 }}>Đang tải thông tin cửa hàng...</div>
           </div>
         ) : (
@@ -258,38 +258,38 @@ export const ShopDetailPage = () => {
                 marginBottom: 40 
               }}
             >
-              <div style={{ backgroundColor: "#ffffff", borderRadius: 16, padding: 20, border: "1px solid #f3f4f6", display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: "#fef08a", color: "#a16207", display: "grid", placeItems: "center" }}>
-                  <Star size={24} fill="#a16207" />
+              <div style={{ backgroundColor: "var(--surface)", borderRadius: 6, padding: 20, border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 4, backgroundColor: "var(--accent-soft)", color: "var(--accent)", display: "grid", placeItems: "center" }}>
+                  <Star size={24} fill="var(--border-strong)" />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>Đánh giá cửa hàng</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#111827", marginTop: 2 }}>
-                    {formatRating(shop?.ratingAverage)} <span style={{ fontSize: 14, fontWeight: 500, color: "#6b7280" }}>/ 5.0 ({shop?.ratingCount || 0} lượt)</span>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Đánh giá cửa hàng</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginTop: 2 }}>
+                    {formatRating(shop?.ratingAverage)} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>/ 5.0 ({shop?.ratingCount || 0} lượt)</span>
                   </div>
                 </div>
               </div>
 
-              <div style={{ backgroundColor: "#ffffff", borderRadius: 16, padding: 20, border: "1px solid #f3f4f6", display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: "#dbeafe", color: "#1e40af", display: "grid", placeItems: "center" }}>
+              <div style={{ backgroundColor: "var(--surface)", borderRadius: 6, padding: 20, border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 4, backgroundColor: "var(--surface-2)", color: "var(--accent)", display: "grid", placeItems: "center" }}>
                   <ShoppingBag size={24} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>Tổng sản phẩm</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#111827", marginTop: 2 }}>
-                    {products.length} <span style={{ fontSize: 14, fontWeight: 500, color: "#6b7280" }}>mặt hàng dang bán</span>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Tổng sản phẩm</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginTop: 2 }}>
+                    {products.length} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>mặt hàng dang bán</span>
                   </div>
                 </div>
               </div>
 
-              <div style={{ backgroundColor: "#ffffff", borderRadius: 16, padding: 20, border: "1px solid #f3f4f6", display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: "#dcfce7", color: "#166534", display: "grid", placeItems: "center" }}>
+              <div style={{ backgroundColor: "var(--surface)", borderRadius: 6, padding: 20, border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 4, backgroundColor: "#f0fdf4", color: "var(--success, #166534)", display: "grid", placeItems: "center" }}>
                   <Store size={24} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>Trạng thái hoạt động</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#166534", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "#22c55e", display: "inline-block" }}></span>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Trạng thái hoạt động</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "var(--success, #166534)", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "var(--success, #166534)", display: "inline-block" }}></span>
                     {shop?.status === "ACTIVE" ? "Đang hoạt động" : shop?.status || "Trực tuyến"}
                   </div>
                 </div>
@@ -298,15 +298,15 @@ export const ShopDetailPage = () => {
 
             {/* Products Grid Section */}
             <section>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, borderBottom: "2px solid #f3f4f6", paddingBottom: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#111827", display: "flex", alignItems: "center", gap: 8 }}>
-                  <ShoppingBag size={20} style={{ color: "#ef4444" }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, borderBottom: "1px solid var(--border)", paddingBottom: 12 }}>
+                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text)", display: "flex", alignItems: "center", gap: 8 }}>
+                  <ShoppingBag size={20} style={{ color: "var(--accent)" }} />
                   <span>Sản phẩm nổi bật ({products.length})</span>
                 </h2>
               </div>
 
               {products.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "48px 0", color: "#9ca3af", backgroundColor: "#ffffff", borderRadius: 16, border: "1px solid #f3f4f6" }}>
+                <div style={{ textAlign: "center", padding: "48px 0", color: "var(--text-soft)", backgroundColor: "var(--surface)", borderRadius: 6, border: "1px solid var(--border)" }}>
                   <ShoppingBag size={40} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
                   <p style={{ margin: 0, fontSize: 15 }}>Hiện tại chưa có sản phẩm nào được đăng bán.</p>
                 </div>
@@ -323,19 +323,19 @@ export const ShopDetailPage = () => {
                       key={product.productId}
                       onClick={() => navigate(`/product/${product.productId}`)}
                       style={{
-                        border: "1px solid #f3f4f6",
-                        borderRadius: 16,
+                        border: "1px solid var(--border)",
+                        borderRadius: 6,
                         overflow: "hidden",
-                        backgroundColor: "#ffffff",
+                        backgroundColor: "var(--surface)",
                         cursor: "pointer",
                         display: "flex",
                         flexDirection: "column",
                         transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.02)"
+                        boxShadow: "var(--shadow-sm)"
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = "translateY(-4px)";
-                        e.currentTarget.style.boxShadow = "0 12px 20px -8px rgba(0, 0, 0, 0.08)";
+                        e.currentTarget.style.transform = "translateY(-1px)";
+                        e.currentTarget.style.boxShadow = "var(--shadow-md)";
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.transform = "translateY(0)";
@@ -349,7 +349,7 @@ export const ShopDetailPage = () => {
                           backgroundImage: `url(${product.imageUrl})`, 
                           backgroundSize: "cover", 
                           backgroundPosition: "center",
-                          backgroundColor: "#f9fafb"
+                          backgroundColor: "var(--bg)"
                         }} 
                       />
 
@@ -360,7 +360,7 @@ export const ShopDetailPage = () => {
                             margin: 0, 
                             fontSize: 15, 
                             fontWeight: 600, 
-                            color: "#111827",
+                            color: "var(--text)",
                             lineHeight: 1.4,
                             height: 42,
                             overflow: "hidden",
@@ -374,19 +374,19 @@ export const ShopDetailPage = () => {
 
                         <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                           {/* Price Tag */}
-                          <div style={{ fontSize: 18, fontWeight: 700, color: "#ef4444" }}>
+                          <div style={{ fontSize: 18, fontWeight: 700, color: "var(--accent)" }}>
                             {formatPrice(product.priceFrom)}
                           </div>
 
                           {/* Ratings info */}
-                          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "#4b5563" }}>
-                            <div style={{ display: "flex", alignItems: "center", color: "#eab308", gap: 1 }}>
-                              <Star size={14} fill="#eab308" />
+                          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
+                            <div style={{ display: "flex", alignItems: "center", color: "var(--border-strong)", gap: 1 }}>
+                              <Star size={14} fill="var(--border-strong)" />
                               <span style={{ fontWeight: 600, fontSize: 13, marginLeft: 1 }}>
                                 {formatRating(product.ratingAverage)}
                               </span>
                             </div>
-                            <span style={{ color: "#d1d5db" }}>•</span>
+                            <span style={{ color: "var(--border)" }}>•</span>
                             <span>{product.ratingCount || 0} đánh giá</span>
                           </div>
                         </div>

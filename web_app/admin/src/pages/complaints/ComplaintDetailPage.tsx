@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { complaintApi } from "../../features/complaints/api";
 import type { ComplaintResponse } from "../../features/complaints/types";
 import "./ComplaintsPage.css";
 
-const STATUS_LABELS: Record<string, string> = {
-  OPEN: "Da gui",
-  INVESTIGATING: "Dang xu ly",
-  RESOLVED: "Da phan hoi",
-  REJECTED: "Tu choi",
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  OPEN: "statusLabels.open",
+  INVESTIGATING: "statusLabels.investigating",
+  RESOLVED: "statusLabels.resolved",
+  REJECTED: "statusLabels.rejected",
 };
 
 const getDefaultNextStatus = (status: ComplaintResponse["status"]) => {
@@ -25,6 +26,7 @@ const getStatusTone = (status: ComplaintResponse["status"]) => {
 };
 
 export function ComplaintDetailPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [complaint, setComplaint] = useState<ComplaintResponse | null>(null);
@@ -39,7 +41,7 @@ export function ComplaintDetailPage() {
   useEffect(() => {
     const load = async () => {
       if (!id) {
-        setError("Thieu complaint id.");
+        setError(t("complaints.missingId"));
         setLoading(false);
         return;
       }
@@ -53,14 +55,14 @@ export function ComplaintDetailPage() {
         setNote(data.resolutionNote || "");
         setRefundCompleted(data.refundCompleted);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Khong the tai chi tiet khieu nai.");
+        setError(loadError instanceof Error ? loadError.message : t("complaints.detailLoadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void load();
-  }, [id]);
+  }, [id, t]);
 
   const statusOptions = useMemo(
     () =>
@@ -92,9 +94,9 @@ export function ComplaintDetailPage() {
       });
 
       setComplaint(updated);
-      setMessage("Da cap nhat phan hoi khieu nai.");
+      setMessage(t("complaints.responseSaved"));
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu phan hoi.");
+      setError(submitError instanceof Error ? submitError.message : t("complaints.responseSaveError"));
     } finally {
       setSaving(false);
     }
@@ -104,12 +106,12 @@ export function ComplaintDetailPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Complaint detail</p>
-          <h1>Phan hoi khieu nai</h1>
-          <p>Xem thong tin complaint va cap nhat trang thai xu ly.</p>
+          <p className="admin-kicker">{t("complaints.detailKicker")}</p>
+          <h1>{t("complaints.detailTitle")}</h1>
+          <p>{t("complaints.detailSubtitle")}</p>
         </div>
         <button className="admin-back-btn" onClick={() => navigate("/complaints")}>
-          Quay lai
+          {t("orders.back")}
         </button>
       </div>
 
@@ -117,71 +119,69 @@ export function ComplaintDetailPage() {
       {message ? <div className="admin-notice success">{message}</div> : null}
 
       {loading ? (
-        <div className="admin-empty">Dang tai...</div>
+        <div className="admin-empty">{t("common.loading")}</div>
       ) : !complaint ? (
-        <div className="admin-empty">Khong tim thay khieu nai.</div>
+        <div className="admin-empty">{t("complaints.notFound")}</div>
       ) : (
         <div className="admin-detail-grid">
           <section className="admin-card admin-detail-panel">
             <div className="admin-detail-head">
               <div>
-                <span className="admin-detail-label">Complaint ID</span>
+                <span className="admin-detail-label">{t("complaints.complaint")} ID</span>
                 <strong>#{complaint.complaintId}</strong>
               </div>
-              <span className={`admin-status ${getStatusTone(complaint.status)}`}>
-                {STATUS_LABELS[complaint.status]}
-              </span>
+              <span className={`admin-status ${getStatusTone(complaint.status)}`}>{t(STATUS_LABEL_KEYS[complaint.status])}</span>
             </div>
 
             <div className="admin-detail-meta">
               <div>
-                <span className="admin-detail-label">Order</span>
+                <span className="admin-detail-label">{t("complaints.order")}</span>
                 <strong>{complaint.orderId}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Item</span>
+                <span className="admin-detail-label">{t("complaints.item")}</span>
                 <strong>{complaint.orderItemId || "--"}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Requester</span>
+                <span className="admin-detail-label">{t("complaints.requester")}</span>
                 <strong>{complaint.requesterId}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Shop</span>
+                <span className="admin-detail-label">{t("complaints.shop")}</span>
                 <strong>{complaint.shopId || "--"}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Refund requested</span>
-                <strong>{complaint.refundRequested ? "Yes" : "No"}</strong>
+                <span className="admin-detail-label">{t("complaints.refundRequested")}</span>
+                <strong>{complaint.refundRequested ? t("common.yes") : t("common.no")}</strong>
               </div>
               <div>
-                <span className="admin-detail-label">Refund completed</span>
-                <strong>{complaint.refundCompleted ? "Yes" : "No"}</strong>
+                <span className="admin-detail-label">{t("complaints.refundCompleted")}</span>
+                <strong>{complaint.refundCompleted ? t("common.yes") : t("common.no")}</strong>
               </div>
             </div>
 
             <div className="admin-detail-stack">
               <div>
-                <span className="admin-detail-label">Subject</span>
+                <span className="admin-detail-label">{t("complaints.subject")}</span>
                 <p>{complaint.subject}</p>
               </div>
               <div>
-                <span className="admin-detail-label">Reason</span>
+                <span className="admin-detail-label">{t("complaints.reason")}</span>
                 <p>{complaint.reason}</p>
               </div>
               <div>
-                <span className="admin-detail-label">Details</span>
+                <span className="admin-detail-label">{t("complaints.details")}</span>
                 <p>{complaint.details || "--"}</p>
               </div>
             </div>
 
             {complaint.evidenceUrls.length > 0 ? (
               <div className="admin-detail-stack">
-                <span className="admin-detail-label">Evidence</span>
+                <span className="admin-detail-label">{t("complaints.evidence")}</span>
                 <div className="admin-evidence">
                   {complaint.evidenceUrls.map((url) => (
                     <a key={url} href={url} target="_blank" rel="noreferrer">
-                      Open evidence
+                      {t("complaints.openEvidence")}
                     </a>
                   ))}
                 </div>
@@ -190,37 +190,37 @@ export function ComplaintDetailPage() {
           </section>
 
           <form className="admin-card admin-detail-panel" onSubmit={handleSubmit}>
-            <h3>Admin response</h3>
+            <h3>{t("complaints.adminResponse")}</h3>
 
             {canRespond ? (
               <>
                 <label>
-                  <span>Status</span>
+                  <span>{t("common.status")}</span>
                   <select value={status} onChange={(event) => setStatus(event.target.value as ComplaintResponse["status"])}>
                     {statusOptions.map((item) => (
                       <option key={item} value={item}>
-                        {STATUS_LABELS[item]}
+                        {t(STATUS_LABEL_KEYS[item])}
                       </option>
                     ))}
                   </select>
                 </label>
 
                 <label>
-                  <span>Note</span>
+                  <span>{t("complaints.note")}</span>
                   <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={8} />
                 </label>
 
                 <label className="admin-switch">
                   <input type="checkbox" checked={refundCompleted} onChange={(event) => setRefundCompleted(event.target.checked)} />
-                  <span>Refund completed</span>
+                  <span>{t("complaints.refundCompleted")}</span>
                 </label>
 
                 <button type="submit" disabled={saving}>
-                  {saving ? "Dang luu..." : "Luu phan hoi"}
+                  {saving ? t("actions.saving") : t("complaints.saveResponse")}
                 </button>
               </>
             ) : (
-              <div className="admin-empty">Complaint nay da o trang thai cuoi, khong the cap nhat them.</div>
+              <div className="admin-empty">{t("complaints.finalState")}</div>
             )}
           </form>
         </div>

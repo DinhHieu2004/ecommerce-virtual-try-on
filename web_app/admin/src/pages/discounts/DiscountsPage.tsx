@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { discountApi, type SiteWideDiscountResponse, type SiteWideDiscountUpsertRequest } from "../../features/discounts/api";
 import { formatLocalDatetime, isValidLocalDatetimeRange, toApiInstant } from "../../utils/datetime";
 import { includesQuery, paginate } from "../../utils/table";
@@ -28,12 +29,13 @@ const DEFAULT_FORM: DiscountFormState = {
 
 const STATUS_OPTIONS: DiscountStatusFilter[] = ["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "DISABLED", "EXPIRED"];
 
-const STATUS_LABELS: Record<SiteWideDiscountResponse["status"], string> = {
-  DRAFT: "Nháp",
-  SCHEDULED: "Lên lịch",
-  ACTIVE: "Đang áp dụng",
-  DISABLED: "Tạm dừng",
-  EXPIRED: "Hết hạn",
+const STATUS_LABEL_KEYS: Record<DiscountStatusFilter, string> = {
+  ALL: "statusLabels.all",
+  DRAFT: "statusLabels.draft",
+  SCHEDULED: "statusLabels.scheduled",
+  ACTIVE: "statusLabels.active",
+  DISABLED: "statusLabels.disabled",
+  EXPIRED: "statusLabels.expired",
 };
 
 const statusTone = (status: SiteWideDiscountResponse["status"]) => {
@@ -44,6 +46,7 @@ const statusTone = (status: SiteWideDiscountResponse["status"]) => {
 };
 
 export function DiscountsPage() {
+  const { t } = useTranslation();
   const [discounts, setDiscounts] = useState<SiteWideDiscountResponse[]>([]);
   const [selected, setSelected] = useState<SiteWideDiscountResponse | null>(null);
   const [form, setForm] = useState<DiscountFormState>(DEFAULT_FORM);
@@ -66,7 +69,7 @@ export function DiscountsPage() {
       }
     } catch (loadError) {
       setDiscounts([]);
-      setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách giảm giá.");
+      setError(loadError instanceof Error ? loadError.message : t("discounts.loadError"));
     } finally {
       setLoading(false);
     }
@@ -137,19 +140,19 @@ export function DiscountsPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.code.trim().length === 0 || form.name.trim().length === 0) {
-      setError("Vui lòng nhập mã và tên giảm giá.");
+      setError(t("commerce.codeNameRequired"));
       return;
     }
     if (form.discountValue <= 0) {
-      setError("Giá trị giảm phải lớn hơn 0.");
+      setError(t("commerce.discountValuePositive"));
       return;
     }
     if (form.startTime.trim().length === 0 || form.endTime.trim().length === 0) {
-      setError("Vui lòng chọn thời gian bắt đầu và kết thúc.");
+      setError(t("commerce.timeRequired"));
       return;
     }
     if (!isValidLocalDatetimeRange(form.startTime, form.endTime)) {
-      setError("Thời gian bắt đầu phải trước thời gian kết thúc.");
+      setError(t("commerce.invalidTimeRange"));
       return;
     }
 
@@ -170,16 +173,16 @@ export function DiscountsPage() {
 
       if (selected) {
         await discountApi.update(selected.discountId, payload);
-        setMessage("Đã cập nhật giảm giá.");
+        setMessage(t("discounts.updated"));
       } else {
         await discountApi.create(payload);
-        setMessage("Đã tạo giảm giá.");
+        setMessage(t("discounts.created"));
       }
 
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Không thể lưu giảm giá.");
+      setError(submitError instanceof Error ? submitError.message : t("discounts.saveError"));
     } finally {
       setSaving(false);
     }
@@ -190,10 +193,10 @@ export function DiscountsPage() {
       setError(null);
       setMessage(null);
       await discountApi.activate(discount.discountId);
-      setMessage("Đã kích hoạt giảm giá.");
+      setMessage(t("discounts.activated"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể kích hoạt giảm giá.");
+      setError(actionError instanceof Error ? actionError.message : t("discounts.activateError"));
     }
   };
 
@@ -202,28 +205,26 @@ export function DiscountsPage() {
       setError(null);
       setMessage(null);
       await discountApi.deactivate(discount.discountId);
-      setMessage("Đã tạm dừng giảm giá.");
+      setMessage(t("discounts.paused"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể tạm dừng giảm giá.");
+      setError(actionError instanceof Error ? actionError.message : t("discounts.pauseError"));
     }
   };
 
   const remove = async (discount: SiteWideDiscountResponse) => {
-    if (!window.confirm("Xóa giảm giá này?")) {
-      return;
-    }
+    if (!window.confirm(t("discounts.confirmDelete"))) return;
     try {
       setError(null);
       setMessage(null);
       await discountApi.delete(discount.discountId);
-      setMessage("Đã xóa giảm giá.");
+      setMessage(t("discounts.deleted"));
       if (selected?.discountId === discount.discountId) {
         startNew();
       }
       await load();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Không thể xóa giảm giá.");
+      setError(deleteError instanceof Error ? deleteError.message : t("discounts.deleteError"));
     }
   };
 
@@ -231,23 +232,23 @@ export function DiscountsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Quản lý giảm giá</p>
-          <h1>Giảm giá toàn sàn</h1>
-          <p>Chỉ quản lý discount và voucher, không còn flash sale trong admin.</p>
+          <p className="admin-kicker">{t("discounts.kicker")}</p>
+          <h1>{t("discounts.title")}</h1>
+          <p>{t("discounts.subtitle")}</p>
         </div>
       </div>
 
       <div className="admin-stats">
         <article className="admin-stat-card">
-          <span>Tổng</span>
+          <span>{t("commerce.total")}</span>
           <strong>{stats.total}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Đang áp dụng</span>
+          <span>{t("commerce.active")}</span>
           <strong>{stats.active}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Lên lịch</span>
+          <span>{t("commerce.scheduled")}</span>
           <strong>{stats.scheduled}</strong>
         </article>
       </div>
@@ -261,7 +262,7 @@ export function DiscountsPage() {
               onClick={() => setStatusFilter(item)}
               type="button"
             >
-              {item === "ALL" ? "Tất cả" : STATUS_LABELS[item]}
+              {t(STATUS_LABEL_KEYS[item])}
             </button>
           ))}
         </div>
@@ -270,7 +271,7 @@ export function DiscountsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo code, ten, mo ta hoac trang thai"
+          placeholder={t("commerce.searchDiscountPlaceholder")}
         />
       </div>
 
@@ -281,27 +282,27 @@ export function DiscountsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Cập nhật giảm giá" : "Tạo giảm giá mới"}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Form ngắn gọn, không có thành phần thừa.</p>
+              <h3 style={{ margin: 0 }}>{selected ? t("discounts.editTitle") : t("discounts.createTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("discounts.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
-              Làm mới
+              {t("actions.reset")}
             </button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Mã</span>
+                <span className="admin-detail-label">{t("commerce.code")}</span>
                 <input required value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} />
               </label>
               <label>
-                <span className="admin-detail-label">Tên</span>
+                <span className="admin-detail-label">{t("commerce.name")}</span>
                 <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
               </label>
             </div>
             <label>
-              <span className="admin-detail-label">Mô tả</span>
+              <span className="admin-detail-label">{t("commerce.description")}</span>
               <textarea
                 rows={3}
                 value={form.description}
@@ -310,7 +311,7 @@ export function DiscountsPage() {
             </label>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Loại giảm</span>
+                <span className="admin-detail-label">{t("commerce.discountType")}</span>
                 <select
                   value={form.discountType}
                   onChange={(event) =>
@@ -322,7 +323,7 @@ export function DiscountsPage() {
                 </select>
               </label>
               <label>
-                <span className="admin-detail-label">Giá trị giảm</span>
+                <span className="admin-detail-label">{t("commerce.discountValue")}</span>
                 <input
                   required
                   type="number"
@@ -333,7 +334,7 @@ export function DiscountsPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Bắt đầu</span>
+                <span className="admin-detail-label">{t("commerce.startTime")}</span>
                 <input
                   required
                   type="datetime-local"
@@ -342,7 +343,7 @@ export function DiscountsPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">Kết thúc</span>
+                <span className="admin-detail-label">{t("commerce.endTime")}</span>
                 <input
                   required
                   type="datetime-local"
@@ -352,7 +353,7 @@ export function DiscountsPage() {
               </label>
             </div>
             <button type="submit" disabled={saving}>
-              {saving ? "Đang lưu..." : selected ? "Cập nhật" : "Tạo mới"}
+              {saving ? t("actions.saving") : selected ? t("actions.update") : t("actions.create")}
             </button>
           </form>
         </div>
@@ -360,82 +361,80 @@ export function DiscountsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Danh sách giảm giá</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Bảng dữ liệu gọn, status chỉ là text.</p>
+              <h3 style={{ margin: 0 }}>{t("discounts.listTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("commerce.tableSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
-              Tải lại
+              {t("common.refresh")}
             </button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Đang tải giảm giá...</div>
+            <div className="admin-empty">{t("discounts.loading")}</div>
           ) : filteredDiscounts.length === 0 ? (
-            <div className="admin-empty">Không có giảm giá nào.</div>
+            <div className="admin-empty">{t("discounts.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Mã</th>
-                      <th>Tên</th>
-                      <th>Trạng thái</th>
-                      <th>Thời gian</th>
-                      <th className="admin-table-actions">Thao tác</th>
+                      <th>{t("commerce.code")}</th>
+                      <th>{t("commerce.name")}</th>
+                      <th>{t("common.status")}</th>
+                      <th>{t("commerce.time")}</th>
+                      <th className="admin-table-actions">{t("common.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageItems.map((discount) => (
-                    <tr key={discount.discountId}>
-                      <td>
-                        <div className="admin-table-user">
-                          <div className="admin-user-avatar">G</div>
-                          <div>
-                            <strong>{discount.code}</strong>
-                            <span>{discount.discountId}</span>
+                      <tr key={discount.discountId}>
+                        <td>
+                          <div className="admin-table-user">
+                            <div className="admin-user-avatar">G</div>
+                            <div>
+                              <strong>{discount.code}</strong>
+                              <span>{discount.discountId}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>{discount.name}</td>
-                      <td>
-                        <span className={`admin-status ${statusTone(discount.status)}`}>{STATUS_LABELS[discount.status]}</span>
-                      </td>
-                      <td>
-                        <span className="admin-detail-label">
-                          {discount.startTime.slice(0, 10)} - {discount.endTime.slice(0, 10)}
-                        </span>
-                      </td>
-                      <td className="admin-table-actions">
-                        <button type="button" onClick={() => edit(discount)}>
-                          Sua
-                        </button>
-                        <button type="button" onClick={() => void activate(discount)}>
-                          Kich hoat
-                        </button>
-                        <button type="button" onClick={() => void deactivate(discount)}>
-                          Tam dung
-                        </button>
-                        <button type="button" onClick={() => void remove(discount)}>
-                          Xoa
-                        </button>
-                      </td>
-                    </tr>
+                        </td>
+                        <td>{discount.name}</td>
+                        <td>
+                          <span className={`admin-status ${statusTone(discount.status)}`}>{t(STATUS_LABEL_KEYS[discount.status])}</span>
+                        </td>
+                        <td>
+                          <span className="admin-detail-label">
+                            {discount.startTime.slice(0, 10)} - {discount.endTime.slice(0, 10)}
+                          </span>
+                        </td>
+                        <td className="admin-table-actions">
+                          <button type="button" onClick={() => edit(discount)}>
+                            {t("actions.edit")}
+                          </button>
+                          <button type="button" onClick={() => void activate(discount)}>
+                            {t("actions.activate")}
+                          </button>
+                          <button type="button" onClick={() => void deactivate(discount)}>
+                            {t("actions.pause")}
+                          </button>
+                          <button type="button" onClick={() => void remove(discount)}>
+                            {t("actions.delete")}
+                          </button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
               <div className="admin-pagination">
-                <span>
-                  Trang {currentPage} / {totalPages} - {filteredDiscounts.length} muc
-                </span>
+                <span>{t("commerce.pageSummary", { page: currentPage, totalPages, count: filteredDiscounts.length })}</span>
                 <div className="admin-pagination-actions">
                   <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                    Trang truoc
+                    {t("common.previousPage")}
                   </button>
                   <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
-                    Trang sau
+                    {t("common.nextPage")}
                   </button>
                 </div>
               </div>

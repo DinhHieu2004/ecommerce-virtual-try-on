@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Zap, ArrowRight } from "lucide-react";
 import { Card } from "../../shared/ui/Card";
 import { Button } from "../../shared/ui/Button";
@@ -15,6 +16,7 @@ const formatPrice = (price: number) =>
 
 export const FlashSale = () => {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export const FlashSale = () => {
                 const result = await fetchProducts(1, 20);
                 setProducts(result.data.filter((item) => item.onPromotion).slice(0, 4));
             } catch (err) {
-                setError(err instanceof Error ? err.message : "Cannot load flash sale");
+                setError(err instanceof Error ? err.message : t("flashSale.loadError"));
             } finally {
                 setLoading(false);
             }
@@ -44,7 +46,7 @@ export const FlashSale = () => {
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[1, 2, 3, 4].map((item) => (
-                        <div key={item} className="h-[280px] bg-[var(--surface-2)] rounded-lg animate-pulse" />
+                        <div key={item} className="h-[280px] bg-[var(--surface-2)] rounded-[var(--radius-lg)] animate-pulse" />
                     ))}
                 </div>
             </section>
@@ -59,12 +61,12 @@ export const FlashSale = () => {
         <section className="py-4">
             <div className="flex items-end justify-between mb-4">
                 <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-1 text-red-500 font-semibold uppercase tracking-wider text-[10px]">
+                    <div className="flex items-center gap-1 text-[var(--accent)] font-semibold uppercase tracking-wider text-[10px]">
                         <Zap size={12} fill="currentColor" />
-                        Flash Sale
+                        {t("flashSale.title")}
                     </div>
                     <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">
-                        Don't Miss Out
+                        {t("flashSale.dontMiss")}
                     </h2>
                 </div>
                 <Button 
@@ -73,7 +75,7 @@ export const FlashSale = () => {
                     className="group text-[var(--accent)] hover:bg-[var(--accent-soft)] font-medium text-xs rounded-sm"
                     onClick={() => navigate("/search?onPromotion=true")}
                 >
-                    View All <ArrowRight size={14} className="ml-1 group-hover:translate-x-0.5 transition-transform" />
+                    {t("common.viewAll")} <ArrowRight size={14} className="ml-1 group-hover:translate-x-0.5 transition-transform" />
                 </Button>
             </div>
 
@@ -97,7 +99,7 @@ export const FlashSale = () => {
                                     alt={product.productName} 
                                 />
                                 {discount > 0 && (
-                                    <div className="absolute top-2 left-2 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-xs shadow-sm">
+                                    <div className="absolute top-2 left-2 bg-[var(--accent)] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] shadow-sm">
                                         -{discount}%
                                     </div>
                                 )}
@@ -110,22 +112,22 @@ export const FlashSale = () => {
                                 
                                 <div className="mt-auto">
                                     <div className="flex items-baseline gap-1.5 mb-2">
-                                        <span className="text-sm font-bold text-red-500">
-                                            {product.priceFrom ? formatPrice(product.priceFrom) : "Contact"}
+                                        <span className="text-sm font-bold text-[var(--accent)]">
+                                            {product.priceFrom ? formatPrice(product.priceFrom) : t("common.contact")}
                                         </span>
                                         {product.originalPriceFrom && product.originalPriceFrom > product.priceFrom! && (
-                                            <span className="text-[10px] text-[var(--text-soft)] line-through decoration-red-400/30">
+                                            <span className="text-[10px] text-[var(--text-soft)] line-through decoration-[var(--accent-rose)]/40">
                                                 {formatPrice(product.originalPriceFrom)}
                                             </span>
                                         )}
                                     </div>
                                     
                                     <div className="w-full bg-[var(--surface-2)] h-1 rounded-full overflow-hidden">
-                                        <div className="bg-red-500 h-full rounded-full" style={{ width: '70%' }} />
+                                        <div className="bg-[var(--accent)] h-full rounded-full" style={{ width: '70%' }} />
                                     </div>
                                     <div className="flex justify-between mt-1">
-                                        <span className="text-[9px] font-semibold text-[var(--text-soft)] uppercase tracking-wide">Limited Stock</span>
-                                        <span className="text-[9px] font-bold text-red-500 uppercase tracking-wide">12 Left</span>
+                                        <span className="text-[9px] font-semibold text-[var(--text-soft)] uppercase tracking-wide">{t("flashSale.limitedStock")}</span>
+                                        <span className="text-[9px] font-bold text-[var(--accent)] uppercase tracking-wide">{t("flashSale.left", { count: 12 })}</span>
                                     </div>
                                 </div>
                             </div>

@@ -16,7 +16,7 @@ export const Card: React.FC<CardProps> = ({
       className={`
         bg-[var(--surface)] 
         border border-[var(--border)] 
-        rounded-lg 
+        rounded-[var(--radius-lg)] 
         shadow-sm 
         transition-all duration-200
         ${hoverable ? "hover:shadow-md hover:-translate-y-0.5 hover:border-[var(--border-strong)] cursor-pointer" : ""}

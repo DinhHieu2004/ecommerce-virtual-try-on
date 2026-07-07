@@ -1,37 +1,31 @@
 package com.xps.payment.configuration;
 
-import java.text.ParseException;
-import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
-
-import com.nimbusds.jwt.SignedJWT;
 
 @Component
 public class CustomJwtDecoder implements JwtDecoder {
+    private final JwtDecoder delegate;
+
+    public CustomJwtDecoder(@Value("${jwt.signerKey}") String signerKey) {
+        SecretKey secretKey = new SecretKeySpec(signerKey.getBytes(StandardCharsets.UTF_8), "HmacSHA512");
+
+        this.delegate = NimbusJwtDecoder.withSecretKey(secretKey)
+                .macAlgorithm(MacAlgorithm.HS512)
+                .build();
+    }
+
     @Override
     public Jwt decode(String token) throws JwtException {
-        try {
-            SignedJWT signedJWT = SignedJWT.parse(token);
-            Instant issuedAt = signedJWT.getJWTClaimsSet().getIssueTime() != null
-                    ? signedJWT.getJWTClaimsSet().getIssueTime().toInstant()
-                    : Instant.now();
-            Instant expiresAt = signedJWT.getJWTClaimsSet().getExpirationTime() != null
-                    ? signedJWT.getJWTClaimsSet().getExpirationTime().toInstant()
-                    : Instant.now().plusSeconds(3600);
-
-            return new Jwt(
-                    token,
-                    issuedAt,
-                    expiresAt,
-                    signedJWT.getHeader().toJSONObject(),
-                    signedJWT.getJWTClaimsSet().getClaims());
-
-        } catch (ParseException e) {
-            throw new JwtException("Invalid token");
-        }
+        return delegate.decode(token);
     }
 }

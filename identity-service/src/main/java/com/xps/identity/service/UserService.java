@@ -2,8 +2,11 @@ package com.xps.identity.service;
 
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import com.xps.identity.constant.PredefinedRole;
 import com.xps.identity.dto.request.UserCreationRequest;
@@ -50,6 +54,9 @@ public class UserService {
 
     public UserResponse createUser(UserCreationRequest request) {
         User user = userMapper.toUser(request);
+        if (!StringUtils.hasText(user.getUsername())) {
+            user.setUsername(request.getEmail());
+        }
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         HashSet<Role> roles = new HashSet<>();
 
@@ -79,7 +86,7 @@ public class UserService {
 
         notificationProducer.send(notificationEvent);
 
-        var userCreationReponse = userMapper.toUserResponse(user);
+        var userCreationReponse = normalizeAndMap(user);
         userCreationReponse.setId(profile.getResult().getId());
 
         return userCreationReponse;
@@ -94,10 +101,10 @@ public class UserService {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
         assertActive(user);
-        return userMapper.toUserResponse(user);
+        return normalizeAndMap(user);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ROLE')")
     public UserResponse updateUser(String userId, UserUpdateRequest request) {
         User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
@@ -107,27 +114,27 @@ public class UserService {
         var roles = roleRepository.findAllById(request.getRoles());
         user.setRoles(new HashSet<>(roles));
 
-        return userMapper.toUserResponse(userRepository.save(user));
+        return normalizeAndMap(userRepository.save(user));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_LOCK')")
     public void deleteUser(String userId) {
         userRepository.deleteById(userId);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_VIEW')")
     public List<UserResponse> getUsers() {
         log.info("In method get Users");
         return userRepository.findAll().stream().map(this::normalizeAndMap).toList();
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_VIEW')")
     public UserResponse getUser(String id) {
         return normalizeAndMap(
                 userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_VIEW')")
     public PageResponse<UserResponse> getAdminUsers(String search, String role, UserStatus status, int page, int size) {
         int safePage = Math.max(1, page);
         int safeSize = Math.max(1, size);
@@ -160,13 +167,13 @@ public class UserService {
                 .build();
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_VIEW')")
     public UserResponse getAdminUser(String id) {
         return normalizeAndMap(
                 userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('USER_LOCK')")
     public UserResponse updateUserStatus(String id, UserStatus status) {
         if (status == null) {
             throw new AppException(ErrorCode.INVALID_KEY);
@@ -174,6 +181,14 @@ public class UserService {
 
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         user.setStatus(status);
+        return normalizeAndMap(userRepository.save(user));
+    }
+
+    @PreAuthorize("hasAuthority('ROLE_ASSIGN')")
+    public UserResponse updateUserRoles(String id, List<String> roles) {
+        User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        var roleEntities = roleRepository.findAllById(roles == null ? List.of() : roles);
+        user.setRoles(new HashSet<>(roleEntities));
         return normalizeAndMap(userRepository.save(user));
     }
 
@@ -187,7 +202,24 @@ public class UserService {
         if (user.getStatus() == null) {
             user.setStatus(UserStatus.ACTIVE);
         }
-        return userMapper.toUserResponse(user);
+        UserResponse response = userMapper.toUserResponse(user);
+        response.setPermissions(flattenPermissions(user));
+        return response;
+    }
+
+    private Set<String> flattenPermissions(User user) {
+        if (user.getRoles() == null) {
+            return Set.of();
+        }
+
+        return user.getRoles().stream()
+                .filter(Objects::nonNull)
+                .flatMap(role -> role.getPermissions() == null
+                        ? Set.<String>of().stream()
+                        : role.getPermissions().stream()
+                                .filter(Objects::nonNull)
+                                .map(permission -> permission.getName()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private UserStatus normalizeStatus(UserStatus status) {

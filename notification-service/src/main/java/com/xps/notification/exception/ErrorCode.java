@@ -15,6 +15,7 @@ public enum ErrorCode {
     NOTIFICATION_MESSAGE_NOT_FOUND(1010, "Notification message not found", HttpStatus.NOT_FOUND),
     BANNER_NOT_FOUND(1011, "Banner not found", HttpStatus.NOT_FOUND),
     FILE_UPLOAD_FAILED(1012, "File upload failed", HttpStatus.BAD_REQUEST),
+    HOME_CONTENT_BLOCK_NOT_FOUND(1013, "Home content block not found", HttpStatus.NOT_FOUND),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

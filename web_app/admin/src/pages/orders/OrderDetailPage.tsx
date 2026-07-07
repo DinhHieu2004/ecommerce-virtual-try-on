@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { orderApi, type OrderResponse } from "../../features/orders/api";
 
@@ -13,6 +14,7 @@ const statusTone = (status: string) => {
 };
 
 export function OrderDetailPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [order, setOrder] = useState<OrderResponse | null>(null);
@@ -33,13 +35,13 @@ export function OrderDetailPage() {
         setStatus(data.status);
         setRefundCompleted(data.refundCompleted);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Không thể tải chi tiết đơn hàng.");
+        setError(loadError instanceof Error ? loadError.message : t("orders.detailLoadError"));
       } finally {
         setLoading(false);
       }
     };
     void load();
-  }, [id]);
+  }, [id, t]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,9 +52,9 @@ export function OrderDetailPage() {
       setMessage(null);
       const updated = await orderApi.updateStatus(id, { status, refundCompleted });
       setOrder(updated);
-      setMessage("Đã cập nhật đơn hàng.");
+      setMessage(t("orders.updated"));
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Không thể cập nhật đơn hàng.");
+      setError(submitError instanceof Error ? submitError.message : t("orders.updateError"));
     } finally {
       setSaving(false);
     }
@@ -64,12 +66,12 @@ export function OrderDetailPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Order detail</p>
-          <h1>Chi tiết đơn hàng</h1>
-          <p>Bố cục gọn hơn, một khối thông tin chính và một khối thao tác rõ ràng.</p>
+          <p className="admin-kicker">{t("orders.detailKicker")}</p>
+          <h1>{t("orders.detailTitle")}</h1>
+          <p>{t("orders.detailSubtitle")}</p>
         </div>
         <button className="admin-back-btn" onClick={() => navigate("/orders")}>
-          Quay lại
+          {t("orders.back")}
         </button>
       </div>
 
@@ -77,27 +79,27 @@ export function OrderDetailPage() {
       {message ? <div className="admin-notice success">{message}</div> : null}
 
       {loading ? (
-        <div className="admin-empty">Đang tải...</div>
+        <div className="admin-empty">{t("orders.loadingDetail")}</div>
       ) : !order ? (
-        <div className="admin-empty">Không tìm thấy đơn hàng.</div>
+        <div className="admin-empty">{t("orders.notFound")}</div>
       ) : (
         <>
           <div className="admin-stats">
             <article className="admin-stat-card">
-              <span>Order</span>
+              <span>{t("orders.order")}</span>
               <strong>{order.orderId.slice(0, 8)}</strong>
             </article>
             <article className="admin-stat-card">
-              <span>Trạng thái</span>
+              <span>{t("common.status")}</span>
               <strong>{order.status}</strong>
             </article>
             <article className="admin-stat-card">
-              <span>Số item</span>
+              <span>{t("orders.itemCount")}</span>
               <strong>{itemCount}</strong>
             </article>
             <article className="admin-stat-card">
-              <span>Refund</span>
-              <strong>{order.refundCompleted ? "Yes" : "No"}</strong>
+              <span>{t("orders.refund")}</span>
+              <strong>{order.refundCompleted ? t("common.yes") : t("common.no")}</strong>
             </article>
           </div>
 
@@ -105,7 +107,7 @@ export function OrderDetailPage() {
             <section className="admin-card admin-detail-panel">
               <div className="admin-detail-head">
                 <div>
-                  <h3 style={{ margin: 0 }}>Thông tin đơn hàng</h3>
+                  <h3 style={{ margin: 0 }}>{t("orders.orderInfo")}</h3>
                   <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{order.orderId}</p>
                 </div>
                 <span className={`admin-status ${statusTone(order.status)}`}>{order.status}</span>
@@ -113,35 +115,35 @@ export function OrderDetailPage() {
 
               <div className="admin-detail-meta">
                 <div className="admin-detail-stack">
-                  <span className="admin-detail-label">User</span>
+                  <span className="admin-detail-label">{t("common.user")}</span>
                   <p>{order.userId}</p>
                 </div>
                 <div className="admin-detail-stack">
-                  <span className="admin-detail-label">Total</span>
+                  <span className="admin-detail-label">{t("common.total")}</span>
                   <p>{order.totalAmount ?? order.totalPrice ?? "--"}</p>
                 </div>
                 <div className="admin-detail-stack">
-                  <span className="admin-detail-label">Created at</span>
+                  <span className="admin-detail-label">{t("orders.createdAt")}</span>
                   <p>{order.createdAt ? new Date(order.createdAt).toLocaleString() : "--"}</p>
                 </div>
                 <div className="admin-detail-stack">
-                  <span className="admin-detail-label">Completed at</span>
+                  <span className="admin-detail-label">{t("orders.completedAt")}</span>
                   <p>{order.completedAt ? new Date(order.completedAt).toLocaleString() : "--"}</p>
                 </div>
               </div>
 
               <div className="admin-detail-stack">
                 <div className="admin-detail-head">
-                  <h3 style={{ margin: 0 }}>Danh sách item</h3>
+                  <h3 style={{ margin: 0 }}>{t("orders.itemList")}</h3>
                 </div>
                 <div className="admin-table-shell">
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        <th>Sản phẩm</th>
-                        <th>Variant</th>
-                        <th>Số lượng</th>
-                        <th>Giá</th>
+                        <th>{t("dashboard.product")}</th>
+                        <th>{t("common.variant")}</th>
+                        <th>{t("orders.quantity")}</th>
+                        <th>{t("orders.price")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -170,13 +172,13 @@ export function OrderDetailPage() {
             <form className="admin-card admin-detail-panel" onSubmit={handleSubmit}>
               <div className="admin-detail-head">
                 <div>
-                  <h3 style={{ margin: 0 }}>Cập nhật</h3>
-                  <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Chỉ giữ đúng các trường admin cần sửa.</p>
+                  <h3 style={{ margin: 0 }}>{t("orders.update")}</h3>
+                  <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("orders.updateSubtitle")}</p>
                 </div>
               </div>
 
               <label>
-                <span className="admin-detail-label">Trạng thái</span>
+                <span className="admin-detail-label">{t("common.status")}</span>
                 <select value={status} onChange={(event) => setStatus(event.target.value)}>
                   {STATUS_OPTIONS.map((item) => (
                     <option key={item} value={item}>
@@ -188,11 +190,11 @@ export function OrderDetailPage() {
 
               <label className="admin-switch">
                 <input type="checkbox" checked={refundCompleted} onChange={(event) => setRefundCompleted(event.target.checked)} />
-                <span>Refund completed</span>
+                <span>{t("orders.refundCompleted")}</span>
               </label>
 
               <button type="submit" disabled={saving}>
-                {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                {saving ? t("orders.saving") : t("orders.saveChanges")}
               </button>
             </form>
           </div>

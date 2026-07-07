@@ -15,7 +15,7 @@ export default function Button({
   const baseStyles = 'font-semibold transition-all';
   const variants = {
     primary: 'text-white hover:opacity-95',
-    secondary: 'text-slate-800 hover:bg-slate-50',
+    secondary: 'text-[var(--text)] hover:bg-[var(--surface-2)]',
     danger: 'text-white hover:opacity-95',
   };
   const sizes = {
@@ -26,7 +26,7 @@ export default function Button({
 
   return (
     <button
-      className={`${baseStyles} rounded-xl border ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${baseStyles} rounded-[var(--radius-md)] border ${variants[variant]} ${sizes[size]} ${className}`}
       style={
         variant === 'primary'
           ? { backgroundColor: 'var(--primary)', borderColor: 'var(--primary)' }

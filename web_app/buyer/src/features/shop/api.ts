@@ -27,6 +27,18 @@ export async function fetchShopDetail(shopId: string): Promise<ShopDetail> {
   return response.data.result;
 }
 
+export async function fetchFeaturedShops(limit = 6): Promise<ShopDetail[]> {
+  const response = await httpClient.get<ApiResponse<ShopDetail[]>>(
+    `${API.VENDOR.FEATURED_SHOPS}?limit=${limit}`,
+  );
+
+  if (response.data.code !== 1000 || !response.data.result) {
+    throw new Error(response.data.message || "Khong the tai shop noi bat.");
+  }
+
+  return response.data.result;
+}
+
 export async function fetchShopProducts(
   shopId: string,
   page = 1,

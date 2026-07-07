@@ -31,11 +31,11 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/admin/banners")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminBannerController {
     BannerService service;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW')")
     ApiResponse<List<BannerResponse>> list() {
         return ApiResponse.<List<BannerResponse>>builder()
                 .result(service.list())
@@ -43,11 +43,13 @@ public class AdminBannerController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW')")
     ApiResponse<BannerResponse> detail(@PathVariable String id) {
         return ApiResponse.<BannerResponse>builder().result(service.detail(id)).build();
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('NOTIFICATION_CREATE') or hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<FileResponse> upload(@RequestParam("file") MultipartFile file) {
         return ApiResponse.<FileResponse>builder()
                 .result(service.uploadImage(file))
@@ -55,6 +57,7 @@ public class AdminBannerController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('NOTIFICATION_CREATE')")
     ApiResponse<BannerResponse> create(@RequestBody @Valid BannerRequest request) {
         return ApiResponse.<BannerResponse>builder()
                 .result(service.create(request))
@@ -62,6 +65,7 @@ public class AdminBannerController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<BannerResponse> update(@PathVariable String id, @RequestBody @Valid BannerRequest request) {
         return ApiResponse.<BannerResponse>builder()
                 .result(service.update(id, request))
@@ -69,6 +73,7 @@ public class AdminBannerController {
     }
 
     @PostMapping("/{id}/activate")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<BannerResponse> activate(@PathVariable String id) {
         return ApiResponse.<BannerResponse>builder()
                 .result(service.activate(id))
@@ -76,6 +81,7 @@ public class AdminBannerController {
     }
 
     @PostMapping("/{id}/deactivate")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<BannerResponse> deactivate(@PathVariable String id) {
         return ApiResponse.<BannerResponse>builder()
                 .result(service.deactivate(id))
@@ -83,6 +89,7 @@ public class AdminBannerController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_DELETE')")
     ApiResponse<Void> delete(@PathVariable String id) {
         service.delete(id);
         return ApiResponse.<Void>builder().build();

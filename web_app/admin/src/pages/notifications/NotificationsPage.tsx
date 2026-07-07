@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { includesQuery, paginate } from "../../utils/table";
+import { useTranslation } from "react-i18next";
 import { notificationApi, type NotificationMessageRequest, type NotificationMessageResponse } from "../../features/notifications/api";
+import { includesQuery, paginate } from "../../utils/table";
 
 type NotificationFormState = {
   title: string;
@@ -16,10 +17,10 @@ const DEFAULT_FORM: NotificationFormState = {
   targetUrl: "",
 };
 
-const STATUS_LABELS: Record<NotificationMessageResponse["status"], string> = {
-  DRAFT: "Nháp",
-  ACTIVE: "Đang hiển thị",
-  DISABLED: "Tắt",
+const STATUS_LABEL_KEYS: Record<NotificationMessageResponse["status"], string> = {
+  DRAFT: "statusLabels.draft",
+  ACTIVE: "statusLabels.active",
+  DISABLED: "statusLabels.disabled",
 };
 
 const statusTone = (status: NotificationMessageResponse["status"]) => {
@@ -29,6 +30,7 @@ const statusTone = (status: NotificationMessageResponse["status"]) => {
 };
 
 export function NotificationsPage() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<NotificationMessageResponse[]>([]);
   const [selected, setSelected] = useState<NotificationMessageResponse | null>(null);
   const [form, setForm] = useState<NotificationFormState>(DEFAULT_FORM);
@@ -50,7 +52,7 @@ export function NotificationsPage() {
       }
     } catch (loadError) {
       setItems([]);
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach thong bao.");
+      setError(loadError instanceof Error ? loadError.message : t("notifications.loadError"));
     } finally {
       setLoading(false);
     }
@@ -93,7 +95,7 @@ export function NotificationsPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (form.title.trim().length === 0 || form.body.trim().length === 0) {
-      setError("Vui long nhap tieu de va noi dung.");
+      setError(t("notifications.required"));
       return;
     }
 
@@ -109,16 +111,16 @@ export function NotificationsPage() {
 
       if (selected) {
         await notificationApi.update(selected.id, payload);
-        setMessage("Da cap nhat thong bao.");
+        setMessage(t("notifications.updated"));
       } else {
         await notificationApi.create(payload);
-        setMessage("Da tao thong bao.");
+        setMessage(t("notifications.created"));
       }
 
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu thong bao.");
+      setError(submitError instanceof Error ? submitError.message : t("notifications.saveError"));
     } finally {
       setSaving(false);
     }
@@ -129,10 +131,10 @@ export function NotificationsPage() {
       setError(null);
       setMessage(null);
       await notificationApi.activate(item.id);
-      setMessage("Da kich hoat thong bao.");
+      setMessage(t("notifications.activated"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the kich hoat thong bao.");
+      setError(actionError instanceof Error ? actionError.message : t("notifications.activateError"));
     }
   };
 
@@ -141,25 +143,25 @@ export function NotificationsPage() {
       setError(null);
       setMessage(null);
       await notificationApi.deactivate(item.id);
-      setMessage("Da tam dung thong bao.");
+      setMessage(t("notifications.paused"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the tam dung thong bao.");
+      setError(actionError instanceof Error ? actionError.message : t("notifications.pauseError"));
     }
   };
 
   const remove = async (item: NotificationMessageResponse) => {
-    if (!window.confirm("Xoa thong bao nay?")) return;
+    if (!window.confirm(t("notifications.confirmDelete"))) return;
 
     try {
       setError(null);
       setMessage(null);
       await notificationApi.delete(item.id);
       if (selected?.id === item.id) startNew();
-      setMessage("Da xoa thong bao.");
+      setMessage(t("notifications.deleted"));
       await load();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Khong the xoa thong bao.");
+      setError(deleteError instanceof Error ? deleteError.message : t("notifications.deleteError"));
     }
   };
 
@@ -167,9 +169,9 @@ export function NotificationsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Content management</p>
-          <h1>Notifications</h1>
-          <p>Quan ly thong bao he thong, tach rieng khoi banner.</p>
+          <p className="admin-kicker">{t("notifications.kicker")}</p>
+          <h1>{t("notifications.title")}</h1>
+          <p>{t("notifications.subtitle")}</p>
         </div>
       </div>
 
@@ -178,7 +180,7 @@ export function NotificationsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo tieu de, noi dung, url hoac trang thai"
+          placeholder={t("notifications.searchPlaceholder")}
         />
       </div>
 
@@ -189,29 +191,29 @@ export function NotificationsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Cap nhat thong bao" : "Tao thong bao moi"}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Chi giu tieu de, noi dung va target URL.</p>
+              <h3 style={{ margin: 0 }}>{selected ? t("notifications.editTitle") : t("notifications.createTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("notifications.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
-              Lam moi
+              {t("actions.reset")}
             </button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <label>
-              <span className="admin-detail-label">Tieu de</span>
+              <span className="admin-detail-label">{t("notifications.titleLabel")}</span>
               <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Noi dung</span>
+              <span className="admin-detail-label">{t("notifications.bodyLabel")}</span>
               <textarea rows={4} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Target URL</span>
+              <span className="admin-detail-label">{t("notifications.targetUrl")}</span>
               <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
             </label>
             <button type="submit" disabled={saving}>
-              {saving ? "Dang luu..." : selected ? "Cap nhat" : "Tao moi"}
+              {saving ? t("actions.saving") : selected ? t("actions.update") : t("actions.create")}
             </button>
           </form>
         </div>
@@ -219,28 +221,28 @@ export function NotificationsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Danh sach thong bao</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Khong con banner o day.</p>
+              <h3 style={{ margin: 0 }}>{t("notifications.listTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("notifications.listSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
-              Tai lai
+              {t("common.refresh")}
             </button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Dang tai thong bao...</div>
+            <div className="admin-empty">{t("notifications.loading")}</div>
           ) : filteredItems.length === 0 ? (
-            <div className="admin-empty">Chua co thong bao nao.</div>
+            <div className="admin-empty">{t("notifications.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Tieu de</th>
-                      <th>Trang thai</th>
-                      <th>Ngay tao</th>
-                      <th className="admin-table-actions">Thao tac</th>
+                      <th>{t("notifications.titleLabel")}</th>
+                      <th>{t("common.status")}</th>
+                      <th>{t("notifications.createdAt")}</th>
+                      <th className="admin-table-actions">{t("common.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -256,21 +258,21 @@ export function NotificationsPage() {
                           </div>
                         </td>
                         <td>
-                          <span className={`admin-status ${statusTone(item.status)}`}>{STATUS_LABELS[item.status]}</span>
+                          <span className={`admin-status ${statusTone(item.status)}`}>{t(STATUS_LABEL_KEYS[item.status])}</span>
                         </td>
                         <td>{item.createdAt.slice(0, 10)}</td>
                         <td className="admin-table-actions">
                           <button type="button" onClick={() => edit(item)}>
-                            Sua
+                            {t("actions.edit")}
                           </button>
                           <button type="button" onClick={() => void activate(item)}>
-                            Kich hoat
+                            {t("actions.activate")}
                           </button>
                           <button type="button" onClick={() => void deactivate(item)}>
-                            Tam dung
+                            {t("actions.pause")}
                           </button>
                           <button type="button" onClick={() => void remove(item)}>
-                            Xoa
+                            {t("actions.delete")}
                           </button>
                         </td>
                       </tr>
@@ -280,15 +282,13 @@ export function NotificationsPage() {
               </div>
 
               <div className="admin-pagination">
-                <span>
-                  Trang {currentPage} / {totalPages} - {filteredItems.length} muc
-                </span>
+                <span>{t("notifications.pageSummary", { page: currentPage, totalPages, count: filteredItems.length })}</span>
                 <div className="admin-pagination-actions">
                   <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                    Trang truoc
+                    {t("common.previousPage")}
                   </button>
                   <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
-                    Trang sau
+                    {t("common.nextPage")}
                   </button>
                 </div>
               </div>

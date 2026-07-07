@@ -8,6 +8,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import { authApi, clearAuthData, getStoredToken, saveAuthData, type LoginRequest, type UserResponse } from "../features/auth/api";
+import { canAccessAdmin } from "../features/auth/permissions";
 
 type AdminAuthContextValue = {
   isAuthenticated: boolean;
@@ -20,9 +21,6 @@ type AdminAuthContextValue = {
 };
 
 const AdminAuthContext = createContext<AdminAuthContextValue | undefined>(undefined);
-
-const hasAdminRole = (user: UserResponse) =>
-  user.roles?.some((role) => role.name === "ADMIN") ?? false;
 
 export function AdminAuthProvider({ children }: PropsWithChildren) {
   const [token, setToken] = useState<string | null>(() => getStoredToken());
@@ -47,11 +45,11 @@ export function AdminAuthProvider({ children }: PropsWithChildren) {
       const response = await authApi.getCurrentUser();
       const currentUser = response.result;
 
-      if (!currentUser || !hasAdminRole(currentUser)) {
+      if (!currentUser || !canAccessAdmin(currentUser)) {
         clearAuthData();
         setToken(null);
         setUser(null);
-        setBootstrapError("Tài khoản không có quyền ADMIN.");
+        setBootstrapError("Tai khoan khong co quyen truy cap admin.");
         return;
       }
 
@@ -61,7 +59,7 @@ export function AdminAuthProvider({ children }: PropsWithChildren) {
       clearAuthData();
       setToken(null);
       setUser(null);
-      setBootstrapError(error instanceof Error ? error.message : "Không thể xác thực tài khoản admin.");
+      setBootstrapError(error instanceof Error ? error.message : "Khong the xac thuc tai khoan admin.");
     } finally {
       setIsBootstrapping(false);
     }
@@ -81,7 +79,7 @@ export function AdminAuthProvider({ children }: PropsWithChildren) {
       const response = await authApi.login(request);
 
       if (response.code !== 1000 || !response.result?.token) {
-        throw new Error(response.message || "Đăng nhập thất bại.");
+        throw new Error(response.message || "Dang nhap that bai.");
       }
 
       saveAuthData(response.result);
@@ -90,8 +88,8 @@ export function AdminAuthProvider({ children }: PropsWithChildren) {
       const userResponse = await authApi.getCurrentUser();
       const currentUser = userResponse.result;
 
-      if (!currentUser || !hasAdminRole(currentUser)) {
-        throw new Error("Tài khoản không có quyền ADMIN.");
+      if (!currentUser || !canAccessAdmin(currentUser)) {
+        throw new Error("Tai khoan khong co quyen truy cap admin.");
       }
 
       setUser(currentUser);

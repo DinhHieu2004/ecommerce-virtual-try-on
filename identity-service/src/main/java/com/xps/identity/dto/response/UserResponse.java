@@ -19,4 +19,5 @@ public class UserResponse {
     boolean emailVerified;
     UserStatus status;
     Set<RoleResponse> roles;
+    Set<String> permissions;
 }

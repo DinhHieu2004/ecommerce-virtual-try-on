@@ -5,6 +5,9 @@ export type {
   ChatParticipant,
   ChatTarget,
   Conversation,
+  AiChatRequest,
+  AiChatResponse,
+  AiChatTurn,
   CreateConversationRequest,
   SendMessageRequest,
 } from "./types";

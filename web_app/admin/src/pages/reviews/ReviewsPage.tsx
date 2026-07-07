@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { reviewApi, type ReviewResponse } from "../../features/reviews/api";
 import { includesQuery, paginate } from "../../utils/table";
 
 const PAGE_SIZE = 8;
 
 export function ReviewsPage() {
+  const { t } = useTranslation();
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +19,7 @@ export function ReviewsPage() {
       setError(null);
       setReviews(await reviewApi.getReviews());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach review.");
+      setError(loadError instanceof Error ? loadError.message : t("reviews.loadError"));
     } finally {
       setLoading(false);
     }
@@ -54,7 +56,7 @@ export function ReviewsPage() {
       await reviewApi.hideReview(reviewId, hidden);
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể cập nhật review.");
+      setError(actionError instanceof Error ? actionError.message : t("reviews.updateError"));
     }
   };
 
@@ -64,7 +66,7 @@ export function ReviewsPage() {
       await reviewApi.deleteReview(reviewId);
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể xóa review.");
+      setError(actionError instanceof Error ? actionError.message : t("reviews.deleteError"));
     }
   };
 
@@ -72,8 +74,8 @@ export function ReviewsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Review moderation</p>
-          <h1>Reviews</h1>
+          <p className="admin-kicker">{t("reviews.kicker")}</p>
+          <h1>{t("reviews.title")}</h1>
         </div>
       </div>
 
@@ -82,27 +84,27 @@ export function ReviewsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo review, user, product hoac shop"
+          placeholder={t("reviews.searchPlaceholder")}
         />
       </div>
 
       {error ? <div className="admin-notice error">{error}</div> : null}
       {loading ? (
-        <div className="admin-empty">Dang tai review...</div>
+        <div className="admin-empty">{t("reviews.loading")}</div>
       ) : filteredReviews.length === 0 ? (
-        <div className="admin-empty">Khong co review.</div>
+        <div className="admin-empty">{t("reviews.empty")}</div>
       ) : (
         <>
           <div className="admin-table-shell">
             <table className="admin-table admin-table-compact">
               <thead>
                 <tr>
-                  <th>Review</th>
-                  <th>User</th>
-                  <th>Product</th>
-                  <th>Rating</th>
-                  <th>Hidden</th>
-                  <th className="admin-table-actions">Action</th>
+                  <th>{t("reviews.review")}</th>
+                  <th>{t("common.user")}</th>
+                  <th>{t("reviews.product")}</th>
+                  <th>{t("reviews.rating")}</th>
+                  <th>{t("reviews.hidden")}</th>
+                  <th className="admin-table-actions">{t("common.action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,13 +122,13 @@ export function ReviewsPage() {
                     </td>
                     <td>{review.productId}</td>
                     <td>{review.rating}</td>
-                    <td>{review.hidden ? "Yes" : "No"}</td>
+                    <td>{review.hidden ? t("common.yes") : t("common.no")}</td>
                     <td className="admin-table-actions">
                       <button type="button" onClick={() => void toggleHidden(review.id, !review.hidden)}>
-                        {review.hidden ? "Hien" : "An"}
+                        {review.hidden ? t("reviews.show") : t("reviews.hide")}
                       </button>
                       <button type="button" onClick={() => void remove(review.id)}>
-                        Xoa
+                        {t("reviews.delete")}
                       </button>
                     </td>
                   </tr>
@@ -136,15 +138,13 @@ export function ReviewsPage() {
           </div>
 
           <div className="admin-pagination">
-            <span>
-              Trang {currentPage} / {totalPages} - {filteredReviews.length} muc
-            </span>
+            <span>{t("reviews.pageSummary", { page: currentPage, totalPages, count: filteredReviews.length })}</span>
             <div className="admin-pagination-actions">
               <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                Trang truoc
+                {t("common.previousPage")}
               </button>
               <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
-                Trang sau
+                {t("common.nextPage")}
               </button>
             </div>
           </div>

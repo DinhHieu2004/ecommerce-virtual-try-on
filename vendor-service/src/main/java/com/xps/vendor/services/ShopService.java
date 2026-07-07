@@ -1,8 +1,11 @@
 package com.xps.vendor.services;
 
 import java.time.Duration;
+import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -77,6 +80,15 @@ public class ShopService {
         return shopMapper.toShopResponse(shop);
     }
 
+    public List<ShopResponse> getFeaturedShops(int limit) {
+        int pageSize = Math.max(1, Math.min(limit, 12));
+        return shopRepository
+                .findByStatusOrderByRatingAverageDescCreatedAtDesc(ShopStatus.ACTIVE, PageRequest.of(0, pageSize))
+                .stream()
+                .map(shopMapper::toShopResponse)
+                .toList();
+    }
+
     public ShopResponse updateMyShop(ShopRequest request) {
         String userId = getCurrentUserId();
         Shop shop = shopRepository.findByOwnerId(userId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
@@ -108,6 +120,24 @@ public class ShopService {
         Shop shop = shopRepository.findByOwnerId(userId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
         shopRepository.delete(shop);
         redisTemplate.delete(buildShopCacheKey(userId));
+    }
+
+    @PreAuthorize("hasAuthority('SHOP_VIEW')")
+    public List<ShopResponse> getAdminShops() {
+        return shopRepository.findAll().stream().map(shopMapper::toShopResponse).toList();
+    }
+
+    @PreAuthorize("hasAuthority('SHOP_LOCK')")
+    public ShopResponse updateAdminShopStatus(String shopId, ShopStatus status) {
+        if (status == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+
+        Shop shop = shopRepository.findById(shopId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
+        shop.setStatus(status);
+        Shop savedShop = shopRepository.save(shop);
+        redisTemplate.delete(buildShopCacheKey(savedShop.getOwnerId()));
+        return shopMapper.toShopResponse(savedShop);
     }
 
     private String getCurrentUserId() {

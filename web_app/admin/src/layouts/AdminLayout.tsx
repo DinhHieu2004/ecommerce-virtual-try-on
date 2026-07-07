@@ -1,8 +1,30 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAdminAuth } from "../context/AdminAuthContext";
+import { PERMISSIONS, hasAnyPermission } from "../features/auth/permissions";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { AdminAiChatDock } from "../features/ai-chat/AdminAiChatDock";
 import "./AdminLayout.css";
 
+const navItems = [
+  { to: "/dashboard", key: "dashboard", end: true, permissions: [PERMISSIONS.DASHBOARD_VIEW] },
+  { to: "/users", key: "users", permissions: [PERMISSIONS.USER_VIEW] },
+  { to: "/orders", key: "orders", permissions: [PERMISSIONS.ORDER_VIEW] },
+  { to: "/shops", key: "shops", permissions: [PERMISSIONS.SHOP_VIEW] },
+  { to: "/reviews", key: "reviews", permissions: [PERMISSIONS.REVIEW_VIEW] },
+  { to: "/categories", key: "categories", permissions: [PERMISSIONS.PRODUCT_VIEW] },
+  { to: "/discounts", key: "discounts", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+  { to: "/promotions", key: "promotions", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+  { to: "/vouchers", key: "vouchers", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+  { to: "/notifications", key: "notifications", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
+  { to: "/banners", key: "banners", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
+  { to: "/home-content", key: "homeContent", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
+  { to: "/complaints", key: "complaints", permissions: [PERMISSIONS.COMPLAINT_VIEW] },
+  { to: "/roles", key: "roles", permissions: [PERMISSIONS.ROLE_VIEW] },
+];
+
 export function AdminLayout() {
+  const { t } = useTranslation();
   const { user, logout } = useAdminAuth();
 
   return (
@@ -12,50 +34,32 @@ export function AdminLayout() {
           <div className="admin-logo">S</div>
           <div>
             <strong>ShopX Admin</strong>
-            <span>Admin operations</span>
+            <span>{t("layout.brandSubtitle")}</span>
           </div>
         </div>
 
+        <LanguageSwitcher />
+
         <nav className="admin-nav">
-          <NavLink to="/dashboard" end className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Dashboard
-          </NavLink>
-          <NavLink to="/users" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Users
-          </NavLink>
-          <NavLink to="/orders" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Orders
-          </NavLink>
-          <NavLink to="/reviews" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Reviews
-          </NavLink>
-          <NavLink to="/categories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Categories
-          </NavLink>
-          <NavLink to="/discounts" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Discounts
-          </NavLink>
-          <NavLink to="/vouchers" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Vouchers
-          </NavLink>
-          <NavLink to="/notifications" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Notifications
-          </NavLink>
-          <NavLink to="/banners" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Banners
-          </NavLink>
-          <NavLink to="/complaints" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-            Complaints
-          </NavLink>
+          {navItems.filter((item) => hasAnyPermission(user, item.permissions)).map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}
+            >
+              {t(`layout.${item.key}`)}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="admin-sidebar-footer">
           <div>
-            <p>Signed in as</p>
+            <p>{t("layout.signedInAs")}</p>
             <strong>{user?.username || "admin"}</strong>
           </div>
           <button className="admin-logout-btn" onClick={logout}>
-            Logout
+            {t("common.logout")}
           </button>
         </div>
       </aside>
@@ -63,6 +67,8 @@ export function AdminLayout() {
       <main className="admin-main">
         <Outlet />
       </main>
+
+      <AdminAiChatDock />
     </div>
   );
 }

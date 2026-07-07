@@ -6,6 +6,8 @@ server:
     max-swallow-size: 50MB
     max-http-form-post-size: 50MB
 
+jwt:
+  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
 
 spring:
   servlet:

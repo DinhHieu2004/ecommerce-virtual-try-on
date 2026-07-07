@@ -17,6 +17,10 @@ public enum ErrorCode {
     UNAUTHORIZED(1007, "You do not have permission", HttpStatus.FORBIDDEN),
     INVALID_DOB(1008, "Your age must be at least {min}", HttpStatus.BAD_REQUEST),
     CONVERSATION_NOT_FOUND(1009, "Chat conversation not found", HttpStatus.NOT_FOUND),
+    AI_PROVIDER_NOT_SUPPORTED(1010, "AI provider is not supported", HttpStatus.BAD_REQUEST),
+    AI_API_KEY_NOT_CONFIGURED(1011, "AI API key is not configured", HttpStatus.INTERNAL_SERVER_ERROR),
+    AI_SERVICE_UNAVAILABLE(1012, "AI service is unavailable", HttpStatus.BAD_GATEWAY),
+    AI_EMPTY_RESPONSE(1013, "AI returned an empty response", HttpStatus.BAD_GATEWAY),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

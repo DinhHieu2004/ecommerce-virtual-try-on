@@ -1,17 +1,144 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { TranslationSample } from "../../components/TranslationSample";
 import { useSellerPortal } from "../../context/SellerPortalContext";
+import {
+  getSellerDashboardAnalytics,
+  type DashboardAnalyticsResponse,
+  type DashboardStatusBreakdown,
+  type DashboardTimeSeriesPoint,
+  type TopSellingProductResponse,
+} from "../../features/dashboard/api";
 import "./DashboardHomePage.css";
+
+const formatCurrency = (value: unknown) =>
+  new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+
+const toInputDate = (date: Date) => date.toISOString().slice(0, 10);
+
+const defaultRange = () => {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - 364);
+  return { from: toInputDate(start), to: toInputDate(end) };
+};
+
+function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
+  const width = 720;
+  const height = 240;
+  const padding = 32;
+  const maxRevenue = Math.max(...data.map((item) => Number(item.revenue || 0)), 1);
+  const maxOrders = Math.max(...data.map((item) => Number(item.orders || 0)), 1);
+  const step = data.length > 1 ? (width - padding * 2) / (data.length - 1) : 0;
+  const points = data.map((item, index) => {
+    const x = padding + index * step;
+    const y = height - padding - (Number(item.revenue || 0) / maxRevenue) * (height - padding * 2);
+    return `${x},${y}`;
+  });
+
+  return (
+    <div className="seller-chart">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue trend">
+        <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} />
+        <line x1={padding} y1={padding} x2={padding} y2={height - padding} />
+        <polyline points={points.join(" ")} />
+        {data.map((item, index) => {
+          const x = padding + index * step;
+          const revenueY = height - padding - (Number(item.revenue || 0) / maxRevenue) * (height - padding * 2);
+          const barHeight = (Number(item.orders || 0) / maxOrders) * (height - padding * 2);
+          return (
+            <g key={item.date}>
+              <rect x={x - 4} y={height - padding - barHeight} width="8" height={barHeight} />
+              <circle cx={x} cy={revenueY} r="4" />
+            </g>
+          );
+        })}
+      </svg>
+      <div className="seller-chart-labels">
+        <span>{data[0]?.date ?? "--"}</span>
+        <span>{data[data.length - 1]?.date ?? "--"}</span>
+      </div>
+    </div>
+  );
+}
+
+function StatusBars({ data }: { data: DashboardStatusBreakdown[] }) {
+  const visible = data.filter((item) => item.count > 0);
+  const max = Math.max(...visible.map((item) => item.count), 1);
+
+  if (visible.length === 0) {
+    return <div className="seller-empty">No order status data.</div>;
+  }
+
+  return (
+    <div className="seller-bars">
+      {visible.map((item) => (
+        <div className="seller-bar-row" key={item.status}>
+          <span>{item.status}</span>
+          <div>
+            <i style={{ width: `${Math.max(4, (item.count / max) * 100)}%` }} />
+          </div>
+          <strong>{item.count}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TopProductsList({ products }: { products: TopSellingProductResponse[] }) {
+  if (products.length === 0) {
+    return <div className="seller-empty">No top product data.</div>;
+  }
+
+  return (
+    <div className="seller-products">
+      {products.map((item) => (
+        <div className="seller-product-row" key={item.productId}>
+          <div>
+            <strong>{item.productName || item.productId}</strong>
+            <span>{item.soldQuantity} sold</span>
+          </div>
+          <b>{formatCurrency(item.revenue)}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function DashboardHomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { shop } = useSellerPortal();
+  const [range, setRange] = useState(defaultRange);
+  const [analytics, setAnalytics] = useState<DashboardAnalyticsResponse | null>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
 
   const createdDate = shop?.createdAt ? new Date(shop.createdAt).toLocaleDateString("vi-VN") : "--";
   const fallbackName = shop?.name ?? t("layout.defaultSeller");
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoadingAnalytics(true);
+        setAnalyticsError(null);
+        setAnalytics(await getSellerDashboardAnalytics(range));
+      } catch (error) {
+        setAnalytics(null);
+        setAnalyticsError(error instanceof Error ? error.message : "Could not load analytics.");
+      } finally {
+        setLoadingAnalytics(false);
+      }
+    };
+
+    void load();
+  }, [range]);
 
   return (
     <div className="seller-home">
@@ -33,6 +160,19 @@ export function DashboardHomePage() {
 
       <TranslationSample name={fallbackName} />
 
+      {analyticsError ? <div className="seller-notice error">{analyticsError}</div> : null}
+
+      <section className="seller-filter-panel">
+        <label>
+          <span>From</span>
+          <input type="date" value={range.from} onChange={(event) => setRange((prev) => ({ ...prev, from: event.target.value }))} />
+        </label>
+        <label>
+          <span>To</span>
+          <input type="date" value={range.to} onChange={(event) => setRange((prev) => ({ ...prev, to: event.target.value }))} />
+        </label>
+      </section>
+
       <section className="seller-home-grid">
         <article className="overview-card accent">
           <span>{t("dashboard.shopStatus")}</span>
@@ -51,25 +191,46 @@ export function DashboardHomePage() {
         </article>
       </section>
 
-      <section className="next-step-panel">
-        <div>
-          <p className="section-kicker">{t("dashboard.firstStep")}</p>
-          <h2>{t("dashboard.flowsTitle")}</h2>
-        </div>
-        <div className="next-step-list">
+      <section className="seller-home-grid">
+        <article className="overview-card">
+          <span>Orders in range</span>
+          <strong>{loadingAnalytics ? "..." : analytics?.totalOrders ?? 0}</strong>
+          <p>Orders created during the selected period.</p>
+        </article>
+        <article className="overview-card">
+          <span>Revenue</span>
+          <strong>{loadingAnalytics ? "..." : formatCurrency(analytics?.revenue)}</strong>
+          <p>Completed order item revenue for this shop.</p>
+        </article>
+        <article className="overview-card">
+          <span>Average order</span>
+          <strong>{loadingAnalytics ? "..." : formatCurrency(analytics?.averageOrderValue)}</strong>
+          <p>Average value across completed orders.</p>
+        </article>
+      </section>
+
+      <section className="seller-analytics-grid">
+        <article className="next-step-panel seller-analytics-wide">
           <div>
-            <strong>{t("dashboard.flowLoginTitle")}</strong>
-            <p>{t("dashboard.flowLoginDescription")}</p>
+            <p className="section-kicker">Analytics</p>
+            <h2>Revenue and orders</h2>
           </div>
+          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <RevenueChart data={analytics?.revenueSeries ?? []} />}
+        </article>
+        <article className="next-step-panel">
           <div>
-            <strong>{t("dashboard.flowShopTitle")}</strong>
-            <p>{t("dashboard.flowShopDescription")}</p>
+            <p className="section-kicker">Orders</p>
+            <h2>Status breakdown</h2>
           </div>
+          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <StatusBars data={analytics?.statusBreakdown ?? []} />}
+        </article>
+        <article className="next-step-panel">
           <div>
-            <strong>{t("dashboard.flowProductsTitle")}</strong>
-            <p>{t("dashboard.flowProductsDescription")}</p>
+            <p className="section-kicker">Products</p>
+            <h2>Top products</h2>
           </div>
-        </div>
+          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <TopProductsList products={analytics?.topSellingProducts ?? []} />}
+        </article>
       </section>
     </div>
   );

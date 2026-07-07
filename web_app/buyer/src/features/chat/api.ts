@@ -1,8 +1,11 @@
 import httpClient from "../../configurations/httpClient";
 import { CONFIG, API } from "../../configurations/configuration";
+import axios from "axios";
 import type {
   ChatMessage,
   Conversation,
+  AiChatRequest,
+  AiChatResponse,
   CreateConversationRequest,
   SendMessageRequest,
 } from "./types";
@@ -11,6 +14,14 @@ type ApiResponse<T> = {
   code?: number;
   message?: string;
   result?: T;
+};
+
+const getApiErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
+    return error.response?.data?.message || error.message || fallback;
+  }
+
+  return error instanceof Error ? error.message : fallback;
 };
 
 const getStoredToken = () => {
@@ -82,6 +93,23 @@ export async function sendMessage(request: SendMessageRequest): Promise<ChatMess
   }
 
   return response.data.result;
+}
+
+export async function sendAiMessage(request: AiChatRequest): Promise<AiChatResponse> {
+  try {
+    const response = await httpClient.post<ApiResponse<AiChatResponse>>(
+      API.CHAT.AI_MESSAGE,
+      request,
+    );
+
+    if (!response.data.result) {
+      throw new Error(response.data.message || "Khong the goi tro ly AI.");
+    }
+
+    return response.data.result;
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, "Khong the goi tro ly AI."));
+  }
 }
 
 export function buildChatWebSocketUrl(conversationId?: string | null) {

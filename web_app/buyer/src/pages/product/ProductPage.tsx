@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Heart, Share2 } from "lucide-react";
-import { Button } from "../../shared/ui/Button";
+import { ChevronLeft } from "lucide-react";
 import { Header } from "../../features/header/Header";
 import { fetchProductDetail } from "../../features/flash-sale/api/productApi";
 import { fetchShopDetail } from "../../features/shop/api";
@@ -31,6 +30,26 @@ const formatCurrency = (value: number) =>
     }).format(value);
 
 const formatRating = (value?: number | null) => (value && value > 0 ? value.toFixed(1) : "0.0");
+
+const resolveTryOnType = (category?: ProductDetail["category"] | null) => {
+    const configuredType = category?.tryOnType;
+    if (configuredType === "upper_body" || configuredType === "lower_body") {
+        return configuredType;
+    }
+
+    const categoryText = `${category?.categoryName || ""} ${category?.categoryPath || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    if (categoryText.includes("ao") || categoryText.includes("shirt") || categoryText.includes("top")) {
+        return "upper_body";
+    }
+    if (categoryText.includes("quan") || categoryText.includes("pants") || categoryText.includes("trouser")) {
+        return "lower_body";
+    }
+
+    return "";
+};
 
 export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     const { t } = useTranslation();
@@ -63,14 +82,12 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
         return Object.values(selectedOptions).filter(id => id);
     };
 
-    // Hàm tìm variant phù hợp dựa trên selectedOptions
     const findMatchingVariant = (selectedOpts: Record<string, string>): Variant | null => {
         if (!product || product.variants.length === 0) return null;
 
         const selectedOptionIds = Object.values(selectedOpts).filter(id => id);
         if (selectedOptionIds.length === 0) return null;
 
-        // Tìm variant có các options trùng khớp
         const matchingVariant = product.variants.find((variant) => {
             const variantOptionIds = variant.options.map(vo => vo.option.optionId);
             return selectedOptionIds.every(id => variantOptionIds.includes(id)) &&
@@ -99,6 +116,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
             alert(t("common.error") + ': ' + (error instanceof Error ? error.message : 'Unknown error'));
         }
     };
+
     const handleBuyNow = () => {
         if (!product || !selectedVariant) {
             alert(t("product.detail.selectVariant"));
@@ -146,21 +164,27 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     };
 
     const handleOpenTryOn = () => {
-        if (!product?.category?.tryOnType || !product?.images?.length) {
-            alert("Product needs a try-on type and thumbnail images.");
+        if (!isTryOnCategory) {
+            alert(t("product.tryOnMissing"));
+            return;
+        }
+        if (!selectedTryOnImageUrl) {
+            alert("Variant đang chọn chưa có ảnh trang phục để thử đồ.");
             return;
         }
 
         setIsTryOnOpen(true);
     };
 
-    const selectedTryOnImageUrl =
+    const selectedDisplayImageUrl =
+        selectedVariant?.variantImage ||
         product?.images?.[selectedImage]?.imageUrl ||
         product?.images?.[0]?.imageUrl ||
-        selectedVariant?.variantImage ||
         "";
-    const tryOnType = product?.category?.tryOnType || "";
-    const canTryOn = Boolean(tryOnType && selectedTryOnImageUrl);
+    const selectedTryOnImageUrl = selectedVariant?.variantImage || "";
+    const tryOnType = resolveTryOnType(product?.category);
+    const isTryOnCategory = Boolean(tryOnType);
+    const canTryOn = isTryOnCategory && Boolean(selectedTryOnImageUrl);
 
     useEffect(() => {
         const loadProduct = async () => {
@@ -200,27 +224,26 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     useEffect(() => {
         const selectedIds = getSelectedOptionIds();
-        console.log("--- Selected Option IDs ---");
-        console.log("Object format:", selectedOptions);
-        console.log("Array format (Combined):", selectedIds);
+        console.log("Selected IDs:", selectedIds);
         
-        // Find matching variant
         const matchingVariant = findMatchingVariant(selectedOptions);
         setSelectedVariant(matchingVariant);
-        console.log("Selected Variant:", matchingVariant);
     }, [selectedOptions, product]);
+
+    useEffect(() => {
+        if (!product || !selectedVariant?.variantImage) return;
+
+        const matchingImageIndex = product.images.findIndex((image) => image.imageUrl === selectedVariant.variantImage);
+        if (matchingImageIndex >= 0) {
+            setSelectedImage(matchingImageIndex);
+        }
+    }, [product, selectedVariant]);
 
     if (loading) {
         return (
-            <div className="product-page-container">
+            <div className="product-page bg-[var(--bg)] min-h-screen">
                 <Header />
-                <header className="product-header">
-                    <button className="product-header-btn" onClick={handleBack}>
-                        <ChevronLeft size={24} />
-                    </button>
-                    <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
-                </header>
-                <div className="product-loading">
+                <div className="max-w-[1280px] mx-auto px-4 py-24 text-center text-xs text-[var(--text-soft)] animate-pulse">
                     {t("common.loading")}
                 </div>
             </div>
@@ -229,203 +252,177 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
     if (error || !product) {
         return (
-            <div className="product-page-container">
+            <div className="product-page bg-[var(--bg)] min-h-screen">
                 <Header />
-                <header className="product-header">
-                    <button className="product-header-btn" onClick={handleBack}>
-                        <ChevronLeft size={24} />
+                <div className="max-w-[1280px] mx-auto px-4 py-24 text-center">
+                    <div className="p-4 bg-red-50 text-red-800 border border-red-100 text-xs rounded-[4px]">
+                        {error || t("common.error")}
+                    </div>
+                    <button onClick={handleBack} className="mt-4 px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[4px] cursor-pointer border-none uppercase tracking-wider">
+                        Quay lại
                     </button>
-                    <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
-                </header>
-                <div className="product-error">
-                    {error || t("common.error")}
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="product-page-container">
+        <div className="product-page bg-[var(--bg)] text-[var(--text)] flex flex-col min-h-screen">
             <Header />
-            <header className="product-header">
-                <button className="product-header-btn" onClick={handleBack}>
-                    <ChevronLeft size={24} />
-                </button>
-                <span style={{ fontSize: '14px', fontWeight: '600' }}>{t("product.detail.title")}</span>
-            </header>
+            
+            {/* dense breadcrumbs bar */}
+            <div className="w-full border-b border-[var(--border)] bg-[var(--surface-2)]">
+                <div className="max-w-[1280px] mx-auto px-4 md:px-8 py-3 flex items-center justify-between">
+                    <button 
+                        onClick={handleBack}
+                        className="flex items-center gap-1 text-xs uppercase font-bold tracking-widest text-[var(--text-muted)] hover:text-[var(--primary)] bg-transparent border-none cursor-pointer p-0"
+                    >
+                        <ChevronLeft size={14} />
+                        Quay lại
+                    </button>
+                    <span className="text-[9px] uppercase font-sans tracking-widest text-[var(--text-soft)] font-bold">
+                        Product Details
+                    </span>
+                </div>
+            </div>
 
-            <div className="product-content">
-                <div className="product-wrapper">
-                    {/* Product Images */}
-                    <div className="product-images-container">
-                        {product.images.length > 0 ? (
-                            <img
-                                src={product.images[selectedImage]?.imageUrl}
-                                alt={product.productName}
-                                className="product-main-image"
-                            />
-                        ) : (
-                            <span className="product-image-placeholder">{t("product.detail.noImage")}</span>
+            <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-8 py-6">
+                
+                {/* 12-column grid system */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-start">
+                    
+                    {/* Left: Image Gallery (lg:col-span-7) */}
+                    <div className="lg:col-span-7 space-y-4">
+                        {/* Main aspect 3:4 container */}
+                        <div className="relative aspect-[3/4] rounded-[6px] overflow-hidden border border-[var(--border)] bg-[var(--surface-2)] shadow-sm flex items-center justify-center">
+                            {selectedDisplayImageUrl ? (
+                                <img
+                                    src={selectedDisplayImageUrl}
+                                    alt={product.productName}
+                                    className="w-full h-full object-cover select-none"
+                                />
+                            ) : (
+                                <span className="text-xs text-[var(--text-soft)] uppercase font-semibold tracking-wider">
+                                    {t("product.detail.noImage")}
+                                </span>
+                            )}
+
+                            {/* Discount Tag on Image */}
+                            {selectedVariant?.onPromotion && (
+                                <div className="absolute top-4 left-4 bg-[var(--accent)] text-white text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-[2px] uppercase shadow-md z-10">
+                                    {getPromotionLabel(selectedVariant.promotionType)}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Thumbnails */}
+                        {product.images.length > 1 && (
+                            <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+                                {product.images.map((img, idx) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => setSelectedImage(idx)}
+                                        className={`w-16 h-20 rounded-[4px] border border-solid overflow-hidden bg-[var(--surface-2)] transition-all flex-shrink-0 cursor-pointer p-0 ${selectedImage === idx ? 'border-2 border-[var(--primary)]' : 'border-[var(--border)] hover:border-[var(--border-strong)]'}`}
+                                    >
+                                        <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Try-On Banner */}
+                        {isTryOnCategory && (
+                            <div className="p-5 rounded-[6px] bg-[var(--surface-2)] border border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                                <div>
+                                    <span className="text-[9px] uppercase tracking-[0.2em] text-[var(--accent)] font-bold mb-1 block">
+                                        Virtual Fitting Room
+                                    </span>
+                                    <h3 className="text-base font-serif font-bold text-[var(--text)] tracking-wide">Thử đồ thông minh AI</h3>
+                                    <p className="text-xs text-[var(--text-muted)] leading-relaxed font-sans max-w-sm mt-1">
+                                        Xem sản phẩm trông thế nào trên cơ thể bạn bằng công nghệ thử đồ thông minh của Atelier.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleOpenTryOn}
+                                    className="px-4 py-2 bg-[var(--primary)] text-[#FAF7F2] text-xs font-semibold uppercase tracking-wider rounded-[4px] hover:bg-[var(--primary-hover)] border-none cursor-pointer flex-shrink-0 shadow-sm"
+                                >
+                                    Thử đồ ngay
+                                </button>
+                            </div>
                         )}
                     </div>
 
-                    {/* Image Thumbnails */}
-                    {product.images.length > 1 && (
-                        <div className="product-thumbnails">
-                            {product.images.map((img, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => setSelectedImage(idx)}
-                                    className={`product-thumbnail-btn ${selectedImage === idx ? 'selected' : ''}`}
-                                >
-                                    <img src={img.imageUrl} alt="" className="product-thumbnail-img" />
-                                </button>
-                            ))}
-                        </div>
-                    )}
-
-                    {canTryOn ? (
-                        <div className="try-on-cta">
-                            <div className="try-on-cta__content">
-                                <div className="try-on-cta__eyebrow">{t("product.detail.tryOn.eyebrow")}</div>
-                                <h3 className="try-on-cta__title">{t("product.detail.tryOn.title")}</h3>
-                                <p className="try-on-cta__description">
-                                    {t("product.detail.tryOn.description")}
-                                </p>
+                    {/* Right: Info, Selectors, Checkout actions (lg:col-span-5) */}
+                    <div className="lg:col-span-5 space-y-6">
+                        
+                        {/* Title & Brand heading */}
+                        <div>
+                            <div className="flex items-center gap-1.5 text-[9px] uppercase font-sans tracking-widest text-[var(--text-soft)] font-bold mb-1">
+                                <span>{product.brand?.brandName || "Atelier Select"}</span>
+                                <span>•</span>
+                                <span>{product.category?.categoryName}</span>
                             </div>
-                            <Button
-                                onClick={handleOpenTryOn}
-                                className="try-on-cta__button"
-                                style={{ backgroundColor: "#111827", color: "#fff" }}
-                            >
-                                {t("product.detail.tryOn.button")}
-                            </Button>
-                        </div>
-                    ) : null}
-
-                    {/* Product Info */}
-                    <div className="product-info">
-                        {/* Brand & Category */}
-                        <div className="product-category">
-                            <span>{product.category?.categoryName || t("product.detail.category")}</span>
-                            <span>•</span>
-                            <span>{product.brand?.brandName || t("product.detail.noBrand")}</span>
-                        </div>
-
-                        {/* Title */}
-                        <h1 className="product-title">{product.productName}</h1>
-
-                        <div className="product-brand-row">
-                            <span className="product-brand-label">{t("product.detail.brand")}</span>
-                            <span className="product-brand-value">
-                                {product.brand?.brandName || t("product.detail.noBrand")}
-                            </span>
-                        </div>
-
-                        <div className="product-rating-card">
-                            <div>
-                                <div className="product-rating-label">{t("product.detail.rating")}</div>
-                                <div className="product-rating-score">
-                                    <strong>{formatRating(product.ratingAverage)}</strong>
-                                    <span>/5</span>
-                                </div>
-                                <div className="product-rating-count">
-                                    {t("product.detail.reviews", { count: product.ratingCount || 0 })}
-                                </div>
+                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[var(--text)] tracking-tight leading-tight mb-2">
+                                {product.productName}
+                            </h1>
+                            
+                            {/* Star rating summary */}
+                            <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]/55">
+                                <ReviewStars value={Math.round(product.ratingAverage || 0)} disabled />
+                                <span className="text-xs font-bold text-[var(--text)] mt-0.5">{formatRating(product.ratingAverage)}</span>
+                                <span className="text-xs text-[var(--text-soft)] mt-0.5">({product.ratingCount || 0} đánh giá)</span>
                             </div>
-                            <ReviewStars value={Math.round(product.ratingAverage || 0)} disabled />
                         </div>
 
-                        {/* Shop Info Card */}
-                        <div className="shop-info-card">
-                            <div className="shop-info-header">
-                                <div className="shop-avatar">
-                                    {shopInfo?.avatar ? (
-                                        <img src={shopInfo.avatar} alt={shopInfo.name} className="shop-avatar-img" />
-                                    ) : (
-                                        <span>{shopInfo?.name?.charAt(0).toUpperCase() || 'S'}</span>
-                                    )}
-                                </div>
-                                <div className="shop-details">
-                                    <div className="shop-label">{t("product.detail.shopInfo")}</div>
-                                    <div className="shop-name">{shopInfo?.name || t("common.loading")}</div>
-                                    <div className="shop-description">
-                                        {shopInfo?.description || 'Shop description for this product.'}
+                        {/* Pricing details */}
+                        <div className="bg-[var(--surface-2)] p-4 rounded-[6px] border border-[var(--border)]/80">
+                            <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold block mb-1">Giá bán</span>
+                            
+                            {selectedVariant ? (
+                                <div className="space-y-1">
+                                    <div className="flex items-baseline gap-2.5">
+                                        <span className="text-2xl font-bold text-[var(--accent)]">
+                                            {formatCurrency(selectedVariant.price)}
+                                        </span>
+                                        {selectedVariant.onPromotion &&
+                                        selectedVariant.originalPrice &&
+                                        selectedVariant.originalPrice > selectedVariant.price ? (
+                                            <span className="text-xs text-[var(--text-soft)] line-through">
+                                                {formatCurrency(selectedVariant.originalPrice)}
+                                            </span>
+                                        ) : null}
                                     </div>
-                                </div>
-                            </div>
-
-                            <div className="shop-rating-mini">
-                                <strong>{formatRating(shopInfo?.ratingAverage)}</strong>
-                                <span>/5</span>
-                                <span>·</span>
-                                <span>{t("product.detail.reviews", { count: shopInfo?.ratingCount || 0 })}</span>
-                            </div>
-
-                            <div className="shop-actions">
-                                <button
-                                    onClick={handleOpenShopChat}
-                                    disabled={!product?.userId}
-                                    className="shop-action-btn primary"
-                                >
-                                    {t("product.detail.chat")}
-                                </button>
-                                <button
-                                    onClick={handleViewShop}
-                                    disabled={!product?.shopId}
-                                    className="shop-action-btn"
-                                >
-                                    {t("product.detail.viewShop")}
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Description */}
-                        {product.description && (
-                            <div className="product-description">
-                                <h3 className="section-title">{t("product.detail.description")}</h3>
-                                <p className="product-description-text">{product.description}</p>
-                            </div>
-                        )}
-
-                        {/* Attributes */}
-                        {product.attributes.length > 0 && (
-                            <div className="product-attributes">
-                                <h3 className="section-title">{t("product.detail.generalInfo")}</h3>
-                                <div className="attributes-grid">
-                                    {product.attributes.map((attr) => (
-                                        <div key={attr.attributeId} className="attribute-row">
-                                            <span className="attribute-label">{attr.attributeName}:</span>
-                                            <span className="attribute-value">{attr.attributeValue}</span>
-                                        </div>
-                                    ))}
-                                    <div className="attribute-row">
-                                        <span className="attribute-label">{t("product.detail.warranty")}:</span>
-                                        <span className="attribute-value">
-                                            {product.warrantyType} - {product.warrantyPeriod}
+                                    <div className="text-[11px] text-[var(--text-muted)]">
+                                        Mã SKU: <span className="font-semibold text-[var(--text)]">{selectedVariant.sku}</span>
+                                    </div>
+                                    <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 mt-1">
+                                        Trạng thái: 
+                                        <span className={`font-bold ${selectedVariant.stockQuantity > 0 ? 'text-[var(--accent-sage)]' : 'text-red-500'}`}>
+                                            {selectedVariant.stockQuantity > 0 ? `Còn hàng (${selectedVariant.stockQuantity} sp)` : "Hết hàng"}
                                         </span>
                                     </div>
-                                    <div className="attribute-row">
-                                        <span className="attribute-label">{t("product.detail.origin")}:</span>
-                                        <span className="attribute-value">{product.originCountry}</span>
-                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            ) : (
+                                <div className="text-xs font-semibold text-[var(--text-soft)] py-1.5">
+                                    Vui lòng chọn phân loại sản phẩm dưới đây...
+                                </div>
+                            )}
+                        </div>
 
-                        {/* Classifications (phân loại) */}
+                        {/* Classifications */}
                         {product.classifications.length > 0 && (
-                            <div className="classifications-section">
+                            <div className="space-y-4">
                                 {product.classifications.map((classification) => (
-                                    <div key={classification.classificationId} className="classification-group">
-                                        <h3 className="section-title">{classification.classificationName}</h3>
-                                        <div className="classification-options">
+                                    <div key={classification.classificationId} className="space-y-1.5">
+                                        <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">
+                                            {classification.classificationName}
+                                        </h4>
+                                        <div className="flex flex-wrap gap-2">
                                             {classification.options.map((option: ClassificationOption) => {
                                                 const optionVariants = product.variants.filter((variant) =>
                                                     variant.options.some((entry) => entry.option.optionId === option.optionId)
                                                 );
                                                 const promotedVariant = optionVariants.find((variant) => variant.onPromotion);
-                                                const isPromoted = Boolean(promotedVariant);
                                                 const isSelected = selectedOptions[classification.classificationId] === option.optionId;
 
                                                 return (
@@ -435,14 +432,14 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                                             ...selectedOptions,
                                                             [classification.classificationId]: option.optionId
                                                         })}
-                                                        className={`option-button ${isSelected ? 'selected' : ''}`}
+                                                        className={`px-3 py-1.5 text-xs font-semibold border border-solid rounded-[4px] transition-all cursor-pointer ${isSelected ? 'bg-[var(--primary)] text-[#FAF7F2] border-[var(--primary)] shadow-sm' : 'bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)]'}`}
                                                     >
                                                         <span>{option.optionName}</span>
-                                                        {isPromoted ? (
-                                                            <span className="option-promotion-label">
-                                                                {getPromotionLabel(promotedVariant?.promotionType)}
+                                                        {promotedVariant?.onPromotion && (
+                                                            <span className="ml-1 text-[8px] uppercase tracking-wide text-[var(--accent-rose)] font-bold">
+                                                                Sale
                                                             </span>
-                                                        ) : null}
+                                                        )}
                                                     </button>
                                                 );
                                             })}
@@ -452,109 +449,117 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                             </div>
                         )}
 
-                        {/* Variant Information */}
-                        {selectedVariant && (
-                            <div className="variant-info-card">
-                                <h3 className="section-title">{t("product.detail.variantInfo")}</h3>
-                                <div className="variant-detail-grid">
-                                    {/* Variant Image */}
-                                    <div className="variant-image-container">
-                                        {selectedVariant.variantImage ? (
-                                            <img src={selectedVariant.variantImage} alt="Variant" className="variant-image" />
-                                        ) : (
-                                            <span style={{ color: '#999', fontSize: '12px' }}>{t("product.detail.noImage")}</span>
-                                        )}
-                                    </div>
+                        {/* Main Buttons - Cozy aesthetic (espresso / terracotta) */}
+                        <div className="flex flex-col sm:flex-row gap-3 pt-3 border-t border-[var(--border)]/50">
+                            <button
+                                onClick={handleAddToCart}
+                                disabled={!selectedVariant || selectedVariant.stockQuantity <= 0}
+                                className="flex-1 py-3 px-5 bg-[var(--primary)] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider rounded-[4px] hover:bg-[var(--primary-hover)] disabled:bg-[var(--border)] disabled:text-[var(--text-soft)] disabled:cursor-not-allowed transition-all border-none shadow-sm cursor-pointer"
+                            >
+                                Thêm vào giỏ
+                            </button>
+                            <button
+                                onClick={handleBuyNow}
+                                disabled={!selectedVariant || selectedVariant.stockQuantity <= 0}
+                                className="flex-1 py-3 px-5 bg-[var(--accent)] text-white text-xs font-bold uppercase tracking-wider rounded-[4px] hover:bg-[var(--border-strong)] disabled:bg-[var(--border)] disabled:text-[var(--text-soft)] disabled:cursor-not-allowed transition-all border-none shadow-sm cursor-pointer"
+                            >
+                                Mua ngay
+                            </button>
+                        </div>
 
-                                    {/* Variant Details */}
-                                    <div className="variant-details">
-                                        <div className="detail-group">
-                                            <span className="detail-label">{t("product.detail.sku")}:</span>
-                                            <p className="detail-value">{selectedVariant.sku}</p>
+                        {/* Shop Profile details */}
+                        <div className="p-4 bg-[var(--surface-2)] border border-[var(--border)] rounded-[6px]">
+                            <div className="flex items-center gap-3 mb-3">
+                                <div className="w-11 h-11 rounded-[4px] overflow-hidden bg-[var(--surface)] flex items-center justify-center text-[var(--text-muted)] font-bold text-base border border-[var(--border)] flex-shrink-0">
+                                    {shopInfo?.avatar ? (
+                                        <img src={shopInfo.avatar} alt={shopInfo.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <span>{shopInfo?.name?.charAt(0).toUpperCase() || 'S'}</span>
+                                    )}
+                                </div>
+                                <div>
+                                    <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold">Cửa hàng</span>
+                                    <h3 className="text-xs font-serif font-bold text-[var(--text)] leading-tight">
+                                        {shopInfo?.name || t("common.loading")}
+                                    </h3>
+                                    <p className="text-[10px] text-[var(--text-soft)] mt-0.5">
+                                        {formatRating(shopInfo?.ratingAverage)}★ · {shopInfo?.ratingCount || 0} đánh giá
+                                    </p>
+                                </div>
+                            </div>
+                            <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-4 font-sans">
+                                {shopInfo?.description || "Cửa hàng phong cách sống, cam kết chất lượng sản phẩm chuẩn mực."}
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <button
+                                    onClick={handleOpenShopChat}
+                                    disabled={!product?.userId}
+                                    className="py-2 px-3 border border-solid border-[var(--primary)] text-[var(--primary)] font-bold text-[11px] rounded-[4px] bg-transparent hover:bg-[var(--surface)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Nhắn tin shop
+                                </button>
+                                <button
+                                    onClick={handleViewShop}
+                                    disabled={!product?.shopId}
+                                    className="py-2 px-3 bg-[var(--surface)] hover:bg-[var(--border)] border border-solid border-[var(--border)] text-[var(--text)] font-bold text-[11px] rounded-[4px] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Xem cửa hàng
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Description & specs */}
+                        <div className="space-y-4 pt-4 border-t border-[var(--border)]/55">
+                            {product.description && (
+                                <div className="space-y-1">
+                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Mô tả sản phẩm</h4>
+                                    <p className="text-xs text-[var(--text-muted)] leading-relaxed font-sans">{product.description}</p>
+                                </div>
+                            )}
+
+                            {/* Specifications Table */}
+                            {(product.attributes.length > 0 || product.shipping) && (
+                                <div className="space-y-2">
+                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Thông tin chi tiết</h4>
+                                    <div className="border border-solid border-[var(--border)] rounded-[6px] overflow-hidden text-xs">
+                                        {product.attributes.map((attr) => (
+                                            <div key={attr.attributeId} className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
+                                                <span className="text-[var(--text-soft)]">{attr.attributeName}</span>
+                                                <span className="font-semibold text-[var(--text)]">{attr.attributeValue}</span>
+                                            </div>
+                                        ))}
+                                        <div className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
+                                            <span className="text-[var(--text-soft)]">Nguồn gốc</span>
+                                            <span className="font-semibold text-[var(--text)]">{product.originCountry}</span>
                                         </div>
-
-                                        <div className="detail-group">
-                                            <span className="detail-label">{t("product.detail.price")}:</span>
-                                            <p className="variant-price">{formatCurrency(selectedVariant.price)}</p>
-                                            {selectedVariant.onPromotion &&
-                                            selectedVariant.originalPrice &&
-                                            selectedVariant.originalPrice > selectedVariant.price ? (
-                                                <div className="price-row">
-                                                    <span className="original-price">
-                                                        {formatCurrency(selectedVariant.originalPrice)}
-                                                    </span>
-                                                    <span className="discount-badge">
-                                                        {getPromotionLabel(selectedVariant.promotionType)}
+                                        {product.shipping && (
+                                            <>
+                                                <div className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
+                                                    <span className="text-[var(--text-soft)]">Trọng lượng</span>
+                                                    <span className="font-semibold text-[var(--text)]">{product.shipping.packageWeight}g</span>
+                                                </div>
+                                                <div className="flex justify-between p-2.5 bg-[var(--surface)]">
+                                                    <span className="text-[var(--text-soft)]">Kích thước</span>
+                                                    <span className="font-semibold text-[var(--text)] text-right">
+                                                        {product.shipping.packageLength} x {product.shipping.packageWidth} x {product.shipping.packageHeight} cm
                                                     </span>
                                                 </div>
-                                            ) : null}
-                                        </div>
-
-                                        <div className="detail-group">
-                                            <span className="detail-label">{t("product.detail.stock")}:</span>
-                                            <div className="stock-badge">
-                                                <span className={`stock-${selectedVariant.stockQuantity > 0 ? 'available' : 'unavailable'}`}>
-                                                    {selectedVariant.stockQuantity > 0
-                                                        ? t("product.detail.inStock", { count: selectedVariant.stockQuantity })
-                                                        : t("product.detail.outOfStock")}
-                                                </span>
-                                            </div>
-                                        </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
-                            </div>
-                        )}
-                        {/* Shipping Info */}
-                        {product.shipping && (
-                            <div className="shipping-info">
-                                <h3 className="section-title">{t("product.detail.shipping")}</h3>
-                                <div className="shipping-grid">
-                                    <div className="attribute-row">
-                                        <span className="attribute-label">{t("product.detail.weight")}:</span>
-                                        <span className="attribute-value">{product.shipping.packageWeight}g</span>
-                                    </div>
-                                    <div className="attribute-row">
-                                        <span className="attribute-label">{t("product.detail.dimensions")}:</span>
-                                        <span className="attribute-value">
-                                            {product.shipping.packageLength} x {product.shipping.packageWidth} x {product.shipping.packageHeight} cm
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <ProductReviewsSection productId={product.productId} />
-
-                        {/* Bottom Buttons */}
-                        <div className="product-actions">
-                            <button className="action-btn">
-                                <Heart size={16} />
-                                {t("product.detail.favorite")}
-                            </button>
-                            <button className="action-btn">
-                                <Share2 size={16} />
-                                {t("product.detail.share")}
-                            </button>
+                            )}
                         </div>
 
-                        {/* Main Actions */}
-                        <div className="main-actions">
-                            <Button
-                                onClick={handleAddToCart}
-                                className="main-action-btn"
-                            >
-                                {t("product.detail.addToCart")}
-                            </Button>
-                            <Button
-                                onClick={handleBuyNow}
-                                className="main-action-btn"
-                            >
-                                {t("product.detail.buyNow")}
-                            </Button>
-                        </div>
                     </div>
                 </div>
-            </div>
+
+                {/* Reviews */}
+                <section className="mt-12 pt-8 border-t border-[var(--border)]/65">
+                    <ProductReviewsSection productId={product.productId} />
+                </section>
+
+            </main>
 
             {canTryOn ? (
                 <TryOnModal

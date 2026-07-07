@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { promotionApi, type PromotionResponse, type PromotionUpsertRequest } from "../../features/promotions/api";
 import { formatLocalDatetime, isValidLocalDatetimeRange, toApiInstant } from "../../utils/datetime";
 import { includesQuery, paginate } from "../../utils/table";
@@ -35,14 +36,30 @@ const DEFAULT_FORM: PromotionFormState = {
   stockLimit: 1,
 };
 
-const TYPE_LABELS: Record<PromotionTypeFilter, string> = {
-  NORMAL: "Giam gia toan san",
-  FLASH_SALE: "Flash sale",
+const TYPE_LABEL_KEYS: Record<PromotionTypeFilter, string> = {
+  NORMAL: "promotions.normal",
+  FLASH_SALE: "promotions.flashSale",
 };
 
 const STATUS_OPTIONS: PromotionStatusFilter[] = ["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "DISABLED"];
 
+const STATUS_LABEL_KEYS: Record<PromotionStatusFilter, string> = {
+  ALL: "statusLabels.all",
+  DRAFT: "statusLabels.draft",
+  SCHEDULED: "statusLabels.scheduled",
+  ACTIVE: "statusLabels.active",
+  DISABLED: "statusLabels.disabled",
+};
+
+const statusTone = (status: PromotionResponse["status"]) => {
+  if (status === "ACTIVE") return "active";
+  if (status === "SCHEDULED") return "pending";
+  if (status === "DISABLED") return "inactive";
+  return "investigating";
+};
+
 export function PromotionsPage() {
+  const { t } = useTranslation();
   const [typeFilter, setTypeFilter] = useState<PromotionTypeFilter>("NORMAL");
   const [statusFilter, setStatusFilter] = useState<PromotionStatusFilter>("ALL");
   const [promotions, setPromotions] = useState<PromotionResponse[]>([]);
@@ -78,7 +95,7 @@ export function PromotionsPage() {
         setSelected(null);
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach discount.");
+      setError(loadError instanceof Error ? loadError.message : t("promotions.loadError"));
       setPromotions([]);
     } finally {
       setLoading(false);
@@ -180,16 +197,16 @@ export function PromotionsPage() {
 
       if (selected) {
         await promotionApi.update(selected.promotionId, payload);
-        setMessage("Da cap nhat discount.");
+        setMessage(t("promotions.updated"));
       } else {
         await promotionApi.create(payload);
-        setMessage("Da tao discount.");
+        setMessage(t("promotions.created"));
       }
 
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu discount.");
+      setError(submitError instanceof Error ? submitError.message : t("promotions.saveError"));
     } finally {
       setSaving(false);
     }
@@ -200,10 +217,10 @@ export function PromotionsPage() {
       setError(null);
       setMessage(null);
       await promotionApi.deactivate(promotion.promotionId);
-      setMessage("Da tam dung discount.");
+      setMessage(t("promotions.paused"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the tam dung discount.");
+      setError(actionError instanceof Error ? actionError.message : t("promotions.pauseError"));
     }
   };
 
@@ -212,54 +229,52 @@ export function PromotionsPage() {
       setError(null);
       setMessage(null);
       await promotionApi.activate(promotion.promotionId);
-      setMessage("Da kich hoat discount.");
+      setMessage(t("promotions.activated"));
       await load();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Khong the kich hoat discount.");
+      setError(actionError instanceof Error ? actionError.message : t("promotions.activateError"));
     }
   };
 
   const remove = async (promotion: PromotionResponse) => {
-    if (!window.confirm("Xoa discount nay?")) {
-      return;
-    }
+    if (!window.confirm(t("promotions.confirmDelete"))) return;
     try {
       setError(null);
       setMessage(null);
       await promotionApi.delete(promotion.promotionId);
-      setMessage("Da xoa discount.");
+      setMessage(t("promotions.deleted"));
       if (selected?.promotionId === promotion.promotionId) {
         startNew();
       }
       await load();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Khong the xoa discount.");
+      setError(deleteError instanceof Error ? deleteError.message : t("promotions.deleteError"));
     }
   };
 
-  const visibleLabel = TYPE_LABELS[typeFilter];
+  const visibleLabel = t(TYPE_LABEL_KEYS[typeFilter]);
 
   return (
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Promotion management</p>
+          <p className="admin-kicker">{t("promotions.kicker")}</p>
           <h1>{visibleLabel}</h1>
-          <p>Bang danh sach va panel chi tiet gon nhe, khong tron card lon.</p>
+          <p>{t("promotions.subtitle")}</p>
         </div>
       </div>
 
       <div className="admin-stats">
         <article className="admin-stat-card">
-          <span>Tong</span>
+          <span>{t("commerce.total")}</span>
           <strong>{counts.total}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Active</span>
+          <span>{t("commerce.active")}</span>
           <strong>{counts.active}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Scheduled</span>
+          <span>{t("commerce.scheduled")}</span>
           <strong>{counts.scheduled}</strong>
         </article>
       </div>
@@ -276,7 +291,7 @@ export function PromotionsPage() {
               }}
               type="button"
             >
-              {TYPE_LABELS[item]}
+              {t(TYPE_LABEL_KEYS[item])}
             </button>
           ))}
         </div>
@@ -289,7 +304,7 @@ export function PromotionsPage() {
               onClick={() => setStatusFilter(item)}
               type="button"
             >
-              {item === "ALL" ? "Tat ca" : item}
+              {t(STATUS_LABEL_KEYS[item])}
             </button>
           ))}
         </div>
@@ -298,7 +313,7 @@ export function PromotionsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tim theo ten, mo ta, loai, trang thai hoac id"
+          placeholder={t("commerce.searchPromotionPlaceholder")}
         />
       </div>
 
@@ -309,21 +324,21 @@ export function PromotionsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Cap nhat discount" : "Tao discount moi"}</h3>
+              <h3 style={{ margin: 0 }}>{selected ? t("promotions.editTitle") : t("promotions.createTitle")}</h3>
               <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{visibleLabel}</p>
             </div>
             <button type="button" onClick={startNew}>
-              Reset
+              {t("actions.reset")}
             </button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <label>
-              <span className="admin-detail-label">Name</span>
+              <span className="admin-detail-label">{t("commerce.name")}</span>
               <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Description</span>
+              <span className="admin-detail-label">{t("commerce.description")}</span>
               <textarea
                 rows={3}
                 value={form.description}
@@ -332,7 +347,7 @@ export function PromotionsPage() {
             </label>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Discount type</span>
+                <span className="admin-detail-label">{t("commerce.discountType")}</span>
                 <select
                   value={form.discountType}
                   onChange={(event) =>
@@ -344,7 +359,7 @@ export function PromotionsPage() {
                 </select>
               </label>
               <label>
-                <span className="admin-detail-label">Discount value</span>
+                <span className="admin-detail-label">{t("commerce.discountValue")}</span>
                 <input
                   type="number"
                   value={form.discountValue}
@@ -354,7 +369,7 @@ export function PromotionsPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Start time</span>
+                <span className="admin-detail-label">{t("commerce.startTime")}</span>
                 <input
                   type="datetime-local"
                   value={form.startTime}
@@ -362,7 +377,7 @@ export function PromotionsPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">End time</span>
+                <span className="admin-detail-label">{t("commerce.endTime")}</span>
                 <input
                   type="datetime-local"
                   value={form.endTime}
@@ -372,17 +387,17 @@ export function PromotionsPage() {
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Product ID</span>
+                <span className="admin-detail-label">{t("commerce.productId")}</span>
                 <input value={form.productId} onChange={(event) => setForm((current) => ({ ...current, productId: event.target.value }))} />
               </label>
               <label>
-                <span className="admin-detail-label">Variant ID</span>
+                <span className="admin-detail-label">{t("commerce.variantId")}</span>
                 <input value={form.variantId} onChange={(event) => setForm((current) => ({ ...current, variantId: event.target.value }))} />
               </label>
             </div>
             <div className="admin-detail-meta">
               <label>
-                <span className="admin-detail-label">Original price</span>
+                <span className="admin-detail-label">{t("commerce.originalPrice")}</span>
                 <input
                   type="number"
                   value={form.originalPrice}
@@ -390,7 +405,7 @@ export function PromotionsPage() {
                 />
               </label>
               <label>
-                <span className="admin-detail-label">Per user limit</span>
+                <span className="admin-detail-label">{t("commerce.perUserLimit")}</span>
                 <input
                   type="number"
                   value={form.perUserLimit}
@@ -400,7 +415,7 @@ export function PromotionsPage() {
             </div>
             {typeFilter === "FLASH_SALE" ? (
               <label>
-                <span className="admin-detail-label">Stock limit</span>
+                <span className="admin-detail-label">{t("commerce.stockLimit")}</span>
                 <input
                   type="number"
                   value={form.stockLimit}
@@ -409,7 +424,7 @@ export function PromotionsPage() {
               </label>
             ) : null}
             <button type="submit" disabled={saving || !canSubmit}>
-              {saving ? "Dang luu..." : selected ? "Cap nhat" : "Tao moi"}
+              {saving ? t("actions.saving") : selected ? t("actions.update") : t("actions.create")}
             </button>
           </form>
         </div>
@@ -417,82 +432,80 @@ export function PromotionsPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Danh sach</h3>
+              <h3 style={{ margin: 0 }}>{t("promotions.listTitle")}</h3>
               <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{visibleLabel}</p>
             </div>
             <button type="button" onClick={() => void load()}>
-              Reload
+              {t("common.refresh")}
             </button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Dang tai discount...</div>
+            <div className="admin-empty">{t("promotions.loading")}</div>
           ) : filteredPromotions.length === 0 ? (
-            <div className="admin-empty">Khong co discount nao.</div>
+            <div className="admin-empty">{t("promotions.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Name</th>
-                      <th>Type</th>
-                      <th>Status</th>
-                      <th>Time</th>
-                      <th className="admin-table-actions">Action</th>
+                      <th>{t("commerce.name")}</th>
+                      <th>{t("promotions.type")}</th>
+                      <th>{t("common.status")}</th>
+                      <th>{t("commerce.time")}</th>
+                      <th className="admin-table-actions">{t("common.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageItems.map((promotion) => (
-                    <tr key={promotion.promotionId}>
-                      <td>
-                        <div className="admin-table-user">
-                          <div className="admin-user-avatar">D</div>
-                          <div>
-                            <strong>{promotion.name}</strong>
-                            <span>{promotion.promotionId}</span>
+                      <tr key={promotion.promotionId}>
+                        <td>
+                          <div className="admin-table-user">
+                            <div className="admin-user-avatar">D</div>
+                            <div>
+                              <strong>{promotion.name}</strong>
+                              <span>{promotion.promotionId}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>{promotion.type}</td>
-                      <td>
-                        <span className={`admin-status ${promotion.status === "ACTIVE" ? "active" : promotion.status === "SCHEDULED" ? "pending" : promotion.status === "DISABLED" ? "inactive" : "investigating"}`}>
-                          {promotion.status}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="admin-detail-label">{promotion.startTime.slice(0, 10)} - {promotion.endTime.slice(0, 10)}</span>
-                      </td>
-                      <td className="admin-table-actions">
-                        <button type="button" onClick={() => edit(promotion)}>
-                          Sua
-                        </button>
-                        <button type="button" onClick={() => void activate(promotion)}>
-                          Active
-                        </button>
-                        <button type="button" onClick={() => void deactivate(promotion)}>
-                          Off
-                        </button>
-                        <button type="button" onClick={() => void remove(promotion)}>
-                          Xoa
-                        </button>
-                      </td>
-                    </tr>
+                        </td>
+                        <td>{t(TYPE_LABEL_KEYS[promotion.type])}</td>
+                        <td>
+                          <span className={`admin-status ${statusTone(promotion.status)}`}>{t(STATUS_LABEL_KEYS[promotion.status])}</span>
+                        </td>
+                        <td>
+                          <span className="admin-detail-label">
+                            {promotion.startTime.slice(0, 10)} - {promotion.endTime.slice(0, 10)}
+                          </span>
+                        </td>
+                        <td className="admin-table-actions">
+                          <button type="button" onClick={() => edit(promotion)}>
+                            {t("actions.edit")}
+                          </button>
+                          <button type="button" onClick={() => void activate(promotion)}>
+                            {t("actions.activate")}
+                          </button>
+                          <button type="button" onClick={() => void deactivate(promotion)}>
+                            {t("actions.pause")}
+                          </button>
+                          <button type="button" onClick={() => void remove(promotion)}>
+                            {t("actions.delete")}
+                          </button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
               <div className="admin-pagination">
-                <span>
-                  Trang {currentPage} / {totalPages} - {filteredPromotions.length} muc
-                </span>
+                <span>{t("commerce.pageSummary", { page: currentPage, totalPages, count: filteredPromotions.length })}</span>
                 <div className="admin-pagination-actions">
                   <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
-                    Trang truoc
+                    {t("common.previousPage")}
                   </button>
                   <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
-                    Trang sau
+                    {t("common.nextPage")}
                   </button>
                 </div>
               </div>

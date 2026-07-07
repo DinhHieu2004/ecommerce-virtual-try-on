@@ -27,11 +27,11 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/admin/notifications")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminNotificationController {
     NotificationMessageService service;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW')")
     ApiResponse<List<NotificationMessageResponse>> list() {
         return ApiResponse.<List<NotificationMessageResponse>>builder()
                 .result(service.list())
@@ -39,6 +39,7 @@ public class AdminNotificationController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW')")
     ApiResponse<NotificationMessageResponse> detail(@PathVariable String id) {
         return ApiResponse.<NotificationMessageResponse>builder()
                 .result(service.detail(id))
@@ -46,6 +47,7 @@ public class AdminNotificationController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('NOTIFICATION_CREATE')")
     ApiResponse<NotificationMessageResponse> create(@RequestBody @Valid NotificationMessageRequest request) {
         return ApiResponse.<NotificationMessageResponse>builder()
                 .result(service.create(request))
@@ -53,6 +55,7 @@ public class AdminNotificationController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<NotificationMessageResponse> update(
             @PathVariable String id, @RequestBody @Valid NotificationMessageRequest request) {
         return ApiResponse.<NotificationMessageResponse>builder()
@@ -61,6 +64,7 @@ public class AdminNotificationController {
     }
 
     @PostMapping("/{id}/activate")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<NotificationMessageResponse> activate(@PathVariable String id) {
         return ApiResponse.<NotificationMessageResponse>builder()
                 .result(service.activate(id))
@@ -68,6 +72,7 @@ public class AdminNotificationController {
     }
 
     @PostMapping("/{id}/deactivate")
+    @PreAuthorize("hasAuthority('NOTIFICATION_UPDATE')")
     ApiResponse<NotificationMessageResponse> deactivate(@PathVariable String id) {
         return ApiResponse.<NotificationMessageResponse>builder()
                 .result(service.deactivate(id))
@@ -75,6 +80,7 @@ public class AdminNotificationController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTIFICATION_DELETE')")
     ApiResponse<Void> delete(@PathVariable String id) {
         service.delete(id);
         return ApiResponse.<Void>builder().build();

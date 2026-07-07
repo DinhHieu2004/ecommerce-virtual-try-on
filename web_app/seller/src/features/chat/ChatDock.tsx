@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { Bot, MessageCircle, Send, X } from "lucide-react";
 import { useChat } from "./ChatProvider";
 import {
   buildChatWebSocketUrl,
@@ -7,9 +7,10 @@ import {
   markConversationRead,
   loadConversationMessages,
   loadMyConversations,
+  sendAiMessage,
   sendMessage,
 } from "./api";
-import type { ChatMessage, Conversation } from "./types";
+import type { AiChatTurn, ChatMessage, Conversation } from "./types";
 import "./ChatDock.css";
 
 const formatTime = (value?: string) => {
@@ -28,11 +29,22 @@ const getDisplayName = (conversation: Conversation) =>
     .find(Boolean) ||
   "Conversation";
 
+type ChatMode = "direct" | "ai";
+
+interface AiUiMessage {
+  id: string;
+  role: AiChatTurn["role"];
+  content: string;
+  createdDate?: string;
+}
+
 export const ChatDock = () => {
   const { isOpen, activeTarget, closeChat, toggleChat } = useChat();
+  const [mode, setMode] = useState<ChatMode>("direct");
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [aiMessages, setAiMessages] = useState<AiUiMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -42,11 +54,16 @@ export const ChatDock = () => {
 
   const activeConversation = conversation;
   const activeConversationId = activeConversation?.id ?? null;
-  const canCompose = Boolean(activeConversation || activeTarget);
-  const chatTitle = activeConversation
+  const isAiMode = mode === "ai";
+  const canCompose = isAiMode || Boolean(activeConversation || activeTarget);
+  const chatTitle = isAiMode
+    ? "Tro ly AI"
+    : activeConversation
     ? getDisplayName(activeConversation)
     : activeTarget?.title || "Tin nhan";
-  const chatSubtitle = activeTarget?.threadLabel || activeTarget?.referenceId || activeTarget?.threadType || null;
+  const chatSubtitle = isAiMode
+    ? "Qwen qua OpenRouter"
+    : activeTarget?.threadLabel || activeTarget?.referenceId || activeTarget?.threadType || null;
 
   const unreadCount = useMemo(() => {
     return conversations.reduce((sum, item) => sum + (item.unreadCount ?? 0), 0);
@@ -189,12 +206,22 @@ export const ChatDock = () => {
   }, [activeConversationId, isOpen]);
 
   const handleSend = async () => {
-    if (!draft.trim() || !activeConversationId) {
+    if (!draft.trim() || (!isAiMode && !activeConversationId)) {
+      return;
+    }
+
+    if (isAiMode) {
+      await handleAiSend();
+      return;
+    }
+
+    const conversationId = activeConversationId;
+    if (!conversationId) {
       return;
     }
 
     const payload = {
-      conversationId: activeConversationId,
+      conversationId,
       message: draft.trim(),
     };
 
@@ -210,7 +237,7 @@ export const ChatDock = () => {
       }
 
       setDraft("");
-      const updatedConversation = await markConversationRead(activeConversationId);
+      const updatedConversation = await markConversationRead(conversationId);
       upsertConversation(updatedConversation);
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "Khong the gui tin nhan.");
@@ -219,7 +246,53 @@ export const ChatDock = () => {
     }
   };
 
+  const handleAiSend = async () => {
+    const content = draft.trim();
+    if (!content) {
+      return;
+    }
+
+    const userMessage: AiUiMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content,
+      createdDate: new Date().toISOString(),
+    };
+
+    const history: AiChatTurn[] = aiMessages.slice(-12).map((message) => ({
+      role: message.role,
+      content: message.content,
+    }));
+
+    setAiMessages((current) => [...current, userMessage]);
+    setDraft("");
+    setSending(true);
+    setError(null);
+
+    try {
+      const response = await sendAiMessage({
+        message: content,
+        history,
+      });
+
+      setAiMessages((current) => [
+        ...current,
+        {
+          id: `assistant-${Date.now()}`,
+          role: "assistant",
+          content: response.message,
+          createdDate: response.createdDate,
+        },
+      ]);
+    } catch (sendError) {
+      setError(sendError instanceof Error ? sendError.message : "Khong the goi tro ly AI.");
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSelectConversation = async (selected: Conversation) => {
+    setMode("direct");
     setConversation(selected);
     setError(null);
     setLoading(true);
@@ -274,6 +347,22 @@ export const ChatDock = () => {
                 <span className="chat-section-count">{conversations.length}</span>
               </div>
 
+              <button
+                className={`chat-ai-entry ${isAiMode ? "active" : ""}`}
+                onClick={() => {
+                  setMode("ai");
+                  setError(null);
+                }}
+              >
+                <span className="chat-ai-icon">
+                  <Bot size={16} />
+                </span>
+                <span>
+                  <strong>Tro ly AI</strong>
+                  <small>Hoi ve van hanh shop</small>
+                </span>
+              </button>
+
               <div className="chat-conversation-list">
                 {conversations.length > 0 ? (
                   conversations.map((item) => {
@@ -322,7 +411,33 @@ export const ChatDock = () => {
               </div>
 
               <div className="chat-message-list">
-                {loading ? (
+                {isAiMode ? (
+                  aiMessages.length > 0 || sending ? (
+                    <>
+                      {aiMessages.map((message) => (
+                        <div key={message.id} className={`chat-message-row ${message.role === "user" ? "me" : ""}`}>
+                          <div className="chat-message-bubble">
+                            <p>{message.content}</p>
+                            <span>{formatTime(message.createdDate)}</span>
+                          </div>
+                        </div>
+                      ))}
+                      {sending ? (
+                        <div className="chat-message-row">
+                          <div className="chat-message-bubble chat-ai-loading">
+                            <span className="chat-loading-dots" aria-label="AI dang tra loi">
+                              <i />
+                              <i />
+                              <i />
+                            </span>
+                          </div>
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (
+                    <div className="chat-empty-state">Nhap cau hoi de bat dau voi tro ly AI.</div>
+                  )
+                ) : loading ? (
                   <div className="chat-empty-state">Dang tai tin nhan...</div>
                 ) : messages.length > 0 ? (
                   messages.map((message) => (

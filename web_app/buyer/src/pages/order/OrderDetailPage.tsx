@@ -62,7 +62,7 @@ export const OrderDetailPage = () => {
       }
     };
 
-    loadOrder();
+    void loadOrder();
   }, [id]);
 
   const receiverAddress = useMemo(() => {
@@ -71,12 +71,9 @@ export const OrderDetailPage = () => {
     }
 
     const receiver = order.receiverInfoResponse;
-    return [receiver.detail, receiver.ward, receiver.district, receiver.city]
-      .filter(Boolean)
-      .join(", ");
+    return [receiver.detail, receiver.ward, receiver.district, receiver.city].filter(Boolean).join(", ");
   }, [order]);
 
-  const getOriginalLinePrice = (unitPrice: number, quantity: number) => unitPrice * quantity;
   const completedOrder = order?.status === "COMPLETED";
   const refundEligible =
     completedOrder &&
@@ -84,14 +81,14 @@ export const OrderDetailPage = () => {
     Boolean(order.completedAt) &&
     Date.now() - new Date(order.completedAt || "").getTime() <= RETURN_WINDOW_MS;
   const refundButtonLabel = !order
-    ? "Hoàn tiền"
+    ? "Hoan tien"
     : order.refundCompleted
-      ? "Đã hoàn tiền"
+      ? "Da hoan tien"
       : !order.completedAt
-        ? "Chưa đủ dữ liệu"
+        ? "Chua du du lieu"
         : refundEligible
-          ? "Hoàn tiền"
-          : "Hết hạn hoàn tiền";
+          ? "Hoan tien"
+          : "Het han hoan tien";
   const orderStatusLabel = order ? getOrderStatusLabel(order.status) : "";
   const returnStatusByItemId = useMemo(
     () => Object.fromEntries(returnRequests.map((item) => [item.orderItemId, item.status])),
@@ -122,10 +119,13 @@ export const OrderDetailPage = () => {
       <div className="orders-shell">
         <div className="orders-heading">
           <div>
+            <span className="orders-kicker">Order</span>
             <h1>Order Details</h1>
-            <p>Review shipping information and every item in this order.</p>
+            <p>Review delivery information, item status, refund options, and product reviews.</p>
           </div>
-          <button className="order-detail-btn" onClick={() => navigate("/orders")}>Back to Orders</button>
+          <button className="order-detail-btn subtle" onClick={() => navigate("/orders")}>
+            Back to Orders
+          </button>
         </div>
 
         {error && <div className="orders-message error">{error}</div>}
@@ -137,129 +137,136 @@ export const OrderDetailPage = () => {
         ) : (
           <div className="order-detail-layout">
             <section className="order-detail-main">
-              <div className="order-detail-card">
-                <div className="order-card-top">
-                  <div>
-                    <strong>#{order.orderId}</strong>
-                    <p>{formatDate(order.createdAt)}</p>
-                  </div>
-                    <span className="order-status">{orderStatusLabel}</span>
+              <div className="order-detail-card order-detail-hero">
+                <div>
+                  <span className="order-card-label">Order ID</span>
+                  <strong>#{order.orderId}</strong>
+                  <p>{formatDate(order.createdAt)}</p>
+                </div>
+                <div className="order-detail-hero-stats">
+                  <span className="order-status">{orderStatusLabel}</span>
+                  {order.paymentStatus ? <span className="order-status muted">Payment: {order.paymentStatus}</span> : null}
+                  <strong>{formatCurrency(order.totalPrice)}</strong>
                 </div>
               </div>
 
               <div className="order-detail-card">
-                <h3>Items</h3>
+                <div className="order-section-title">
+                  <h3>Items</h3>
+                  <span>{order.items.length} product(s)</span>
+                </div>
                 <div className="order-detail-items">
-                  {order.items.map((item) => (
-                    <div
-                      key={item.orderItemId}
-                      ref={(node) => {
-                        itemRefs.current[item.orderItemId] = node;
-                      }}
-                      className="order-detail-item-group"
-                    >
-                      {returnStatusByItemId[item.orderItemId] ? (
-                        <div className={`order-mini-status return ${returnStatusByItemId[item.orderItemId]!.toLowerCase()}`}>
-                          Hoàn tiền: {returnStatusByItemId[item.orderItemId]}
-                        </div>
-                      ) : null}
-                      {complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId] ? (
-                        <div className={`order-mini-status complaint ${(complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId])!.toLowerCase()}`}>
-                          Khiếu nại: {complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId]}
-                        </div>
-                      ) : null}
+                  {order.items.map((item) => {
+                    const returnStatus = returnStatusByItemId[item.orderItemId];
+                    const complaintStatus = complaintStatusByKey[item.orderItemId] || complaintStatusByKey[order.orderId];
+                    const originalLinePrice = item.unitPrice * item.quantity;
+
+                    return (
                       <div
-                        className="order-detail-item"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => navigate(`/product/${item.productId}`)}
+                        key={item.orderItemId}
+                        ref={(node) => {
+                          itemRefs.current[item.orderItemId] = node;
+                        }}
+                        className="order-detail-item-group"
                       >
-                        <img src={item.productImage} alt={item.productName} />
-                        <div className="order-detail-item-info">
-                          <strong>{item.productName}</strong>
-                          <span>Variant: {item.variantInfo || item.skuCode}</span>
-                          <span>Quantity: {item.quantity}</span>
-                          {item.discountAmount > 0 ? (
-                            <>
-                              <span
-                                style={{
-                                  color: "#9ca3af",
-                                  textDecoration: "line-through",
+                        <div className="order-detail-item">
+                          <button
+                            className="order-detail-product"
+                            type="button"
+                            onClick={() => navigate(`/product/${item.productId}`)}
+                          >
+                            <img src={item.productImage} alt={item.productName} />
+                            <div className="order-detail-item-info">
+                              <strong>{item.productName}</strong>
+                              <span>{item.variantInfo || item.skuCode}</span>
+                              <span>Quantity: {item.quantity}</span>
+                              <div className="order-status-chip-row">
+                                {returnStatus ? (
+                                  <span className={`order-mini-status return ${returnStatus.toLowerCase()}`}>
+                                    Refund: {returnStatus}
+                                  </span>
+                                ) : null}
+                                {complaintStatus ? (
+                                  <span className={`order-mini-status complaint ${complaintStatus.toLowerCase()}`}>
+                                    Complaint: {complaintStatus}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </button>
+
+                          <div className="order-detail-price">
+                            {item.discountAmount > 0 ? (
+                              <>
+                                <span className="order-old-price">{formatCurrency(originalLinePrice)}</span>
+                                <span className="order-discount">-{formatCurrency(item.discountAmount)}</span>
+                              </>
+                            ) : null}
+                            <strong>{formatCurrency(item.finalPrice || item.subtotal || item.unitPrice)}</strong>
+                          </div>
+
+                          <div className="order-detail-item-actions">
+                            {completedOrder ? (
+                              <button
+                                type="button"
+                                className="order-review-btn secondary"
+                                disabled={!refundEligible}
+                                title={refundButtonLabel}
+                                onClick={() => {
+                                  if (!refundEligible) {
+                                    return;
+                                  }
+
+                                  navigate(`/orders/${order.orderId}/refund/${item.orderItemId}`);
                                 }}
                               >
-                                Original: {formatCurrency(getOriginalLinePrice(item.unitPrice, item.quantity))}
-                              </span>
-                              <span>Discount: -{formatCurrency(item.discountAmount)}</span>
-                              <span>Price: {formatCurrency(item.finalPrice)}</span>
-                            </>
-                          ) : (
-                            <span>Price: {formatCurrency(item.finalPrice || item.subtotal || item.unitPrice)}</span>
-                          )}
-                          {completedOrder ? (
-                          <button
-                            type="button"
-                            className="order-review-btn secondary refund-inline-btn"
-                            disabled={!refundEligible}
-                              title={refundButtonLabel}
-                              onClick={(event) => {
-                                event.stopPropagation();
-
-                                if (!refundEligible) {
-                                  return;
-                                }
-
-                                navigate(`/orders/${order.orderId}/refund/${item.orderItemId}`);
-                              }}
-                            >
-                              {refundButtonLabel}
-                            </button>
-                          ) : null}
-                          {order.status === "SHIPPING" ? (
+                                {refundButtonLabel}
+                              </button>
+                            ) : null}
+                            {order.status === "SHIPPING" ? (
+                              <button
+                                type="button"
+                                className="order-review-btn secondary"
+                                onClick={async () => {
+                                  try {
+                                    const updated = await orderApi.confirmDelivered(order.orderId);
+                                    setOrder(updated);
+                                  } catch (confirmError) {
+                                    setError(confirmError instanceof Error ? confirmError.message : "Unable to confirm delivery.");
+                                  }
+                                }}
+                              >
+                                Confirm received
+                              </button>
+                            ) : null}
                             <button
                               type="button"
-                              className="order-review-btn secondary refund-inline-btn"
-                              onClick={async (event) => {
-                                event.stopPropagation();
-
-                                try {
-                                  const updated = await orderApi.confirmDelivered(order.orderId);
-                                  setOrder(updated);
-                                } catch (confirmError) {
-                                  setError(confirmError instanceof Error ? confirmError.message : "Unable to confirm delivery.");
-                                }
+                              className="order-review-btn secondary"
+                              onClick={() => {
+                                navigate("/complaints", {
+                                  state: {
+                                    orderId: order.orderId,
+                                    orderItemId: item.orderItemId,
+                                  },
+                                });
                               }}
                             >
-                              Xác nhận đã nhận hàng
+                              Complaint
                             </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            className="order-review-btn secondary refund-inline-btn"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              navigate("/complaints", {
-                                state: {
-                                  orderId: order.orderId,
-                                  orderItemId: item.orderItemId,
-                                },
-                              });
-                            }}
-                          >
-                            Khiếu nại
-                          </button>
+                          </div>
                         </div>
-                      </div>
 
-                      <OrderItemReviewPanel
-                        orderItemId={item.orderItemId}
-                        orderStatus={order.status}
-                        productId={item.productId}
-                        productName={item.productName}
-                        productImage={item.productImage}
-                        shopId={item.shopId}
-                      />
-                    </div>
-                  ))}
+                        <OrderItemReviewPanel
+                          orderItemId={item.orderItemId}
+                          orderStatus={order.status}
+                          productId={item.productId}
+                          productName={item.productName}
+                          productImage={item.productImage}
+                          shopId={item.shopId}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </section>
@@ -268,18 +275,36 @@ export const OrderDetailPage = () => {
               <div className="order-detail-card">
                 <h3>Delivery</h3>
                 <div className="order-info-list">
-                  <p><strong>Recipient:</strong> {order.receiverInfoResponse.receiverName}</p>
-                  <p><strong>Phone:</strong> {order.receiverInfoResponse.phone}</p>
-                  <p><strong>Address:</strong> {receiverAddress}</p>
+                  <p>
+                    <strong>Recipient</strong>
+                    <span>{order.receiverInfoResponse.receiverName}</span>
+                  </p>
+                  <p>
+                    <strong>Phone</strong>
+                    <span>{order.receiverInfoResponse.phone}</span>
+                  </p>
+                  <p>
+                    <strong>Address</strong>
+                    <span>{receiverAddress}</span>
+                  </p>
                 </div>
               </div>
 
               <div className="order-detail-card">
                 <h3>Summary</h3>
                 <div className="order-info-list">
-                  <p><strong>Status:</strong> {orderStatusLabel}</p>
-                  <p><strong>Total:</strong> {formatCurrency(order.totalPrice)}</p>
-                  <p><strong>Subtotal:</strong> {formatCurrency(order.totalAmount)}</p>
+                  <p>
+                    <strong>Status</strong>
+                    <span>{orderStatusLabel}</span>
+                  </p>
+                  <p>
+                    <strong>Subtotal</strong>
+                    <span>{formatCurrency(order.totalAmount)}</span>
+                  </p>
+                  <p>
+                    <strong>Total</strong>
+                    <span>{formatCurrency(order.totalPrice)}</span>
+                  </p>
                 </div>
               </div>
             </aside>

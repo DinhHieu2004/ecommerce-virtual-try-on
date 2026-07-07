@@ -51,14 +51,14 @@ const isRefundEligible = (order: OrderSummaryResponse) => {
 
 const getRefundButtonLabel = (order: OrderSummaryResponse) => {
   if (order.refundCompleted) {
-    return "Đã hoàn tiền";
+    return "Da hoan tien";
   }
 
   if (!order.completedAt) {
-    return "Chưa đủ dữ liệu";
+    return "Chua du du lieu";
   }
 
-  return isRefundEligible(order) ? "Hoàn tiền" : "Hết hạn hoàn tiền";
+  return isRefundEligible(order) ? "Hoan tien" : "Het han hoan tien";
 };
 
 export const OrdersPage = () => {
@@ -76,20 +76,17 @@ export const OrdersPage = () => {
 
   const selectedTab = useMemo(
     () => ORDER_TABS.find((tab) => tab.key === activeTab) || ORDER_TABS[0],
-    [activeTab]
+    [activeTab],
   );
 
   const returnStatusByItemId = useMemo(
     () => Object.fromEntries(returnRequests.map((item) => [item.orderItemId, item.status])),
-    [returnRequests]
+    [returnRequests],
   );
 
   const complaintStatusByKey = useMemo(
-    () =>
-      Object.fromEntries(
-        complaints.map((item) => [item.orderItemId || item.orderId, item.status])
-      ),
-    [complaints]
+    () => Object.fromEntries(complaints.map((item) => [item.orderItemId || item.orderId, item.status])),
+    [complaints],
   );
 
   useEffect(() => {
@@ -166,7 +163,7 @@ export const OrdersPage = () => {
         uniqueIds.map(async (orderItemId) => {
           const review = await reviewApi.getMyReviewByOrderItem(orderItemId);
           return [orderItemId, Boolean(review)] as const;
-        })
+        }),
       );
 
       setReviewedItemIds((current) => ({
@@ -184,12 +181,16 @@ export const OrdersPage = () => {
       <div className="orders-shell">
         <div className="orders-heading">
           <div>
+            <span className="orders-kicker">Account</span>
             <h1>My Orders</h1>
-            <p>Track all of your orders and open each one for full details.</p>
+            <p>Track all purchases, payment status, refund requests, and product reviews.</p>
           </div>
+          <button className="order-detail-btn subtle" onClick={() => navigate("/complaints")}>
+            Complaints
+          </button>
         </div>
 
-        <div className="orders-tabs">
+        <div className="orders-tabs" aria-label="Order status filters">
           {ORDER_TABS.map((tab) => (
             <button
               key={tab.key}
@@ -216,10 +217,10 @@ export const OrdersPage = () => {
               const completedOrder = order.status === "COMPLETED";
               const refundEligible = isRefundEligible(order);
               const canPayNow = Boolean(
-                order.paymentUrl
-                  && (order.status === "PENDING" || order.status === "CONFIRMED")
-                  && order.paymentStatus
-                  && order.paymentStatus !== "PAID"
+                order.paymentUrl &&
+                  (order.status === "PENDING" || order.status === "CONFIRMED") &&
+                  order.paymentStatus &&
+                  order.paymentStatus !== "PAID",
               );
               const firstUnreviewedItem = order.items.find((item) => !reviewedItemIds[item.orderItemId]);
               const allOrderItemsReviewed =
@@ -237,10 +238,17 @@ export const OrdersPage = () => {
                 <article key={order.orderId} className="order-card">
                   <div className="order-card-top">
                     <div>
+                      <span className="order-card-label">Order</span>
                       <strong>#{order.orderId}</strong>
                       <p>{formatDate(order.createdAt)}</p>
                     </div>
                     <span className="order-status">{getOrderStatusLabel(order.status)}</span>
+                  </div>
+
+                  <div className="order-card-meta">
+                    <span>{order.items.length} item(s)</span>
+                    {order.paymentMethod ? <span>{order.paymentMethod}</span> : null}
+                    {order.paymentStatus ? <span>Payment: {order.paymentStatus}</span> : null}
                   </div>
 
                   <div className="order-preview-list">
@@ -262,19 +270,17 @@ export const OrdersPage = () => {
                                 {item.quantity} x {formatCurrency(item.finalPrice || 0)}
                               </span>
                               {item.finalPrice > 0 ? (
-                                <span style={{ color: "#b91c1c", fontSize: "12px" }}>
-                                  Final promotional price applied
-                                </span>
+                                <span className="order-price-note">Final promotional price applied</span>
                               ) : null}
                               <div className="order-status-chip-row">
                                 {returnStatus ? (
                                   <span className={`order-mini-status return ${returnStatus.toLowerCase()}`}>
-                                    Hoàn tiền: {returnStatus}
+                                    Refund: {returnStatus}
                                   </span>
                                 ) : null}
                                 {complaintStatus ? (
                                   <span className={`order-mini-status complaint ${complaintStatus.toLowerCase()}`}>
-                                    Khiếu nại: {complaintStatus}
+                                    Complaint: {complaintStatus}
                                   </span>
                                 ) : null}
                               </div>
@@ -291,7 +297,7 @@ export const OrdersPage = () => {
                                 }
                               }}
                             >
-                              {isReviewed ? "Đã đánh giá" : "Đánh giá"}
+                              {isReviewed ? "Reviewed" : "Review"}
                             </button>
                           ) : null}
                         </div>
@@ -301,17 +307,11 @@ export const OrdersPage = () => {
 
                   <div className="order-card-bottom">
                     <div>
-                      <p>
-                        {order.items.length} item(s)
-                        {remaining > 0 ? `, +${remaining} more` : ""}
-                      </p>
+                      <p>{remaining > 0 ? `+${remaining} more item(s)` : "Order total"}</p>
                       <strong>{formatCurrency(order.totalPrice)}</strong>
                     </div>
                     <div className="order-card-actions">
-                      <button
-                        className="order-detail-btn"
-                        onClick={() => navigate(`/orders/${order.orderId}`)}
-                      >
+                      <button className="order-detail-btn" onClick={() => navigate(`/orders/${order.orderId}`)}>
                         View Details
                       </button>
                       {canPayNow ? (
@@ -338,7 +338,7 @@ export const OrdersPage = () => {
 
                             navigate(`/orders/${order.orderId}/refund/${order.items[0].orderItemId}`);
                           }}
-                          >
+                        >
                           {getRefundButtonLabel(order)}
                         </button>
                       ) : null}
@@ -366,7 +366,7 @@ export const OrdersPage = () => {
                             }
                           }}
                         >
-                          Xác nhận đã nhận hàng
+                          Confirm received
                         </button>
                       ) : null}
                       {completedOrder ? (
@@ -375,7 +375,7 @@ export const OrdersPage = () => {
                           disabled={allOrderItemsReviewed}
                           onClick={() => openOrderDetail(firstUnreviewedItem?.orderItemId ?? previewItems[0]?.orderItemId)}
                         >
-                          {allOrderItemsReviewed ? "Đã đánh giá" : "Review now"}
+                          {allOrderItemsReviewed ? "Reviewed" : "Review now"}
                         </button>
                       ) : null}
                     </div>

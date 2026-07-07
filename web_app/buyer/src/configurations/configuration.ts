@@ -42,10 +42,12 @@ export const API = {
   },
   VENDOR: {
     SHOP_DETAIL: (shopId: string) => `/vendor/shops/${shopId}`,
+    FEATURED_SHOPS: "/vendor/shops/featured",
   },
   CHAT: {
     CONVERSATIONS: "/chat/conversations",
     MESSAGES: "/chat/messages",
+    AI_MESSAGE: "/chat/ai/message",
   },
   ORDER: {
     CREATE: "/order/orders",
@@ -60,14 +62,17 @@ export const API = {
     BASE: "/payment",
   },
   REVIEW: {
-    BASE: "/review/reviews",
-    BY_PRODUCT: (productId: string) => `/review/reviews/products/${productId}`,
-    BY_ORDER_ITEM: (orderItemId: string) => `/review/reviews/order-items/${orderItemId}`,
+    BASE: "/product/reviews",
+    BY_PRODUCT: (productId: string) => `/product/reviews/products/${productId}`,
+    BY_ORDER_ITEM: (orderItemId: string) => `/product/reviews/order-items/${orderItemId}`,
   },
   NOTIFICATION: {
     ACTIVE: "/notification/notifications/active",
   },
   BANNER: {
     ACTIVE: "/notification/banners/active",
+  },
+  HOME_CONTENT: {
+    ACTIVE: "/notification/home-content/active",
   },
 };

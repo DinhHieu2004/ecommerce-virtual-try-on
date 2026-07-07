@@ -7,11 +7,22 @@ import type { ComplaintCreateRequest, ComplaintResponse, OrderSummaryResponse } 
 import "./ComplaintPage.css";
 
 const COMPLAINT_STATUS_LABELS: Record<string, string> = {
-  OPEN: "Đã gửi",
-  INVESTIGATING: "Đang xử lý",
-  RESOLVED: "Đã phản hồi",
-  REJECTED: "Từ chối",
+  OPEN: "Submitted",
+  INVESTIGATING: "Investigating",
+  RESOLVED: "Resolved",
+  REJECTED: "Rejected",
 };
+
+const formatDate = (value?: string | null) =>
+  value
+    ? new Date(value).toLocaleString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "";
 
 export const ComplaintPage = () => {
   const navigate = useNavigate();
@@ -55,7 +66,7 @@ export const ComplaintPage = () => {
           setSelectedOrderItemId(initialItem?.orderItemId || "");
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách đơn hàng.");
+        setError(loadError instanceof Error ? loadError.message : "Unable to load orders.");
       } finally {
         setLoading(false);
       }
@@ -85,13 +96,13 @@ export const ComplaintPage = () => {
     setSelectedOrderItemId(matchedItem?.orderItemId || "");
   }, [selectedOrder, selectedState?.orderItemId]);
 
-  const selectedItemShopName = selectedItem?.shopName || selectedItem?.shopId || "Chưa chọn";
+  const selectedItemShopName = selectedItem?.shopName || selectedItem?.shopId || "Not selected";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!selectedOrderId) {
-      setError("Vui lòng chọn đơn hàng.");
+      setError("Please select an order.");
       return;
     }
 
@@ -115,14 +126,14 @@ export const ComplaintPage = () => {
       await orderApi.createComplaint(payload);
       const complaintData = await orderApi.getMyComplaints();
       setComplaints(complaintData);
-      setMessage("Đã gửi khiếu nại. Admin sẽ phản hồi trên trang này khi xử lý xong.");
+      setMessage("Complaint submitted. Admin will respond here after reviewing it.");
       setSubject("");
       setReason("");
       setDetails("");
       setRequestRefund(false);
       setEvidenceFiles([]);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Không thể gửi khiếu nại.");
+      setError(submitError instanceof Error ? submitError.message : "Unable to submit complaint.");
     } finally {
       setSubmitting(false);
     }
@@ -134,11 +145,12 @@ export const ComplaintPage = () => {
       <div className="complaint-shell">
         <div className="complaint-heading">
           <div>
-            <h1>Khiếu nại</h1>
-            <p>Gửi khiếu nại trực tiếp tới admin sàn. Chat chỉ là kênh phụ nếu cần trao đổi thêm.</p>
+            <span className="complaint-kicker">Support</span>
+            <h1>Complaint Center</h1>
+            <p>Send order-related issues to marketplace admin and track the response status in one place.</p>
           </div>
           <button className="complaint-back-btn" onClick={() => navigate("/orders")}>
-            Đơn hàng của tôi
+            My Orders
           </button>
         </div>
 
@@ -146,50 +158,60 @@ export const ComplaintPage = () => {
         {message ? <div className="complaint-message success">{message}</div> : null}
 
         {loading ? (
-          <div className="complaint-state">Đang tải đơn hàng...</div>
+          <div className="complaint-state">Loading orders...</div>
         ) : (
           <div className="complaint-layout">
-            <section className="complaint-card">
-              <h3>Chọn đơn hàng</h3>
-              <div className="complaint-order-list">
-                {orders.map((order) => (
-                  <button
-                    key={order.orderId}
-                    className={`complaint-order-card ${selectedOrderId === order.orderId ? "selected" : ""}`}
-                    onClick={() => setSelectedOrderId(order.orderId)}
-                    type="button"
-                  >
-                    <div>
-                      <strong>#{order.orderId}</strong>
-                      <p>{getOrderStatusLabel(order.status)}</p>
-                    </div>
-                    <span>{order.items.length} sản phẩm</span>
-                  </button>
-                ))}
+            <aside className="complaint-card complaint-picker">
+              <div className="complaint-card-title">
+                <h3>Select order</h3>
+                <span>{orders.length} order(s)</span>
               </div>
-            </section>
+              <div className="complaint-order-list">
+                {orders.map((order) => {
+                  const firstItem = order.items[0];
+                  const remainingItems = Math.max(order.items.length - 1, 0);
+
+                  return (
+                    <button
+                      key={order.orderId}
+                      className={`complaint-order-card ${selectedOrderId === order.orderId ? "selected" : ""}`}
+                      onClick={() => setSelectedOrderId(order.orderId)}
+                      type="button"
+                    >
+                      {firstItem?.productImage ? (
+                        <img src={firstItem.productImage} alt={firstItem.productName} />
+                      ) : (
+                        <span className="complaint-order-image-placeholder">No image</span>
+                      )}
+                      <div className="complaint-order-card-body">
+                        <div>
+                          <strong>#{order.orderId}</strong>
+                          <p>{getOrderStatusLabel(order.status)}</p>
+                        </div>
+                        <div className="complaint-order-product">
+                          <span>{firstItem?.productName || "No product information"}</span>
+                          {remainingItems > 0 ? <small>+{remainingItems} more item(s)</small> : null}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
 
             <form className="complaint-card complaint-form" onSubmit={handleSubmit}>
-              <div className="complaint-chat-row">
+              <div className="complaint-context">
                 <div>
-                  <strong>Ngữ cảnh khiếu nại</strong>
-                  <p>
-                    {selectedItemShopName}
-                    {selectedItem ? ` · ${selectedItem.productName}` : ""}
-                  </p>
+                  <span className="complaint-context-label">Complaint context</span>
+                  <strong>{selectedItemShopName}</strong>
+                  <p>{selectedItem ? selectedItem.productName : "Select an order item to continue."}</p>
                 </div>
-                <button
-                  type="button"
-                  className="complaint-chat-btn"
-                  onClick={() => navigate("/orders")}
-                >
-                  Quay lại đơn hàng
-                </button>
+                {selectedItem?.productImage ? <img src={selectedItem.productImage} alt={selectedItem.productName} /> : null}
               </div>
 
               <div className="complaint-grid">
                 <label>
-                  <span>Chọn sản phẩm trong đơn</span>
+                  <span>Order item</span>
                   <select value={selectedOrderItemId} onChange={(event) => setSelectedOrderItemId(event.target.value)}>
                     {selectedOrder?.items.map((item) => (
                       <option key={item.orderItemId} value={item.orderItemId}>
@@ -200,35 +222,51 @@ export const ComplaintPage = () => {
                 </label>
 
                 <label>
-                  <span>Yêu cầu hoàn tiền</span>
+                  <span>Refund request</span>
                   <div className="complaint-switch">
                     <input
                       type="checkbox"
                       checked={requestRefund}
                       onChange={(event) => setRequestRefund(event.target.checked)}
                     />
-                    <span>Gửi kèm yêu cầu hoàn tiền nếu cần</span>
+                    <span>Ask admin to review refund eligibility</span>
                   </div>
                 </label>
               </div>
 
               <label>
-                <span>Tiêu đề khiếu nại</span>
-                <input value={subject} onChange={(event) => setSubject(event.target.value)} required />
+                <span>Subject</span>
+                <input
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="Example: Wrong item delivered"
+                  required
+                />
               </label>
 
               <label>
-                <span>Lý do khiếu nại</span>
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={4} required />
+                <span>Reason</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={4}
+                  placeholder="Describe the main issue."
+                  required
+                />
               </label>
 
               <label>
-                <span>Chi tiết</span>
-                <textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={4} />
+                <span>Additional details</span>
+                <textarea
+                  value={details}
+                  onChange={(event) => setDetails(event.target.value)}
+                  rows={4}
+                  placeholder="Add timeline, product condition, seller response, or other context."
+                />
               </label>
 
               <label>
-                <span>Ảnh bằng chứng</span>
+                <span>Evidence images</span>
                 <input
                   type="file"
                   multiple
@@ -245,17 +283,25 @@ export const ComplaintPage = () => {
                 </div>
               ) : null}
 
-              <button type="submit" className="complaint-submit-btn" disabled={submitting || !selectedOrderId}>
-                {submitting ? "Đang gửi..." : "Gửi khiếu nại"}
-              </button>
+              <div className="complaint-form-actions">
+                <button type="button" className="complaint-back-btn" onClick={() => navigate("/orders")}>
+                  Cancel
+                </button>
+                <button type="submit" className="complaint-submit-btn" disabled={submitting || !selectedOrderId}>
+                  {submitting ? "Submitting..." : "Submit complaint"}
+                </button>
+              </div>
             </form>
           </div>
         )}
 
         <section className="complaint-card complaint-history">
-          <h3>Khiếu nại của tôi</h3>
+          <div className="complaint-card-title">
+            <h3>My complaints</h3>
+            <span>{complaints.length} case(s)</span>
+          </div>
           {complaints.length === 0 ? (
-            <div className="complaint-state">Chưa có khiếu nại nào.</div>
+            <div className="complaint-state inline">No complaints yet.</div>
           ) : (
             <div className="complaint-history-list">
               {complaints.map((complaint) => (
@@ -263,21 +309,30 @@ export const ComplaintPage = () => {
                   <div className="complaint-history-top">
                     <div>
                       <strong>#{complaint.complaintId}</strong>
-                      <p>Order: {complaint.orderId}</p>
+                      <p>Order #{complaint.orderId}</p>
+                      {complaint.createdAt ? <p>{formatDate(complaint.createdAt)}</p> : null}
                     </div>
                     <span className={`complaint-history-status ${complaint.status.toLowerCase()}`}>
                       {COMPLAINT_STATUS_LABELS[complaint.status] ?? complaint.status}
                     </span>
                   </div>
-                  <p><strong>Tiêu đề:</strong> {complaint.subject}</p>
-                  <p><strong>Lý do:</strong> {complaint.reason}</p>
+                  <div className="complaint-history-body">
+                    <p>
+                      <strong>Subject</strong>
+                      <span>{complaint.subject}</span>
+                    </p>
+                    <p>
+                      <strong>Reason</strong>
+                      <span>{complaint.reason}</span>
+                    </p>
+                  </div>
                   {complaint.resolutionNote ? (
                     <div className="complaint-resolution">
-                      <strong>Phản hồi admin:</strong>
+                      <strong>Admin response</strong>
                       <p>{complaint.resolutionNote}</p>
                     </div>
                   ) : (
-                    <p className="complaint-empty-note">Chưa có phản hồi từ admin.</p>
+                    <p className="complaint-empty-note">Waiting for admin response.</p>
                   )}
                 </article>
               ))}

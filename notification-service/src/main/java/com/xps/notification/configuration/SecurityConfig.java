@@ -19,6 +19,7 @@ public class SecurityConfig {
     private static final String EMAIL_ENDPOINT = "/email/send";
     private static final String ACTIVE_MESSAGES_ENDPOINT = "/notifications/active";
     private static final String ACTIVE_BANNERS_ENDPOINT = "/banners/active";
+    private static final String ACTIVE_HOME_CONTENT_ENDPOINT = "/home-content/active";
 
     private final CustomJwtDecoder customJwtDecoder;
 
@@ -33,6 +34,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, ACTIVE_MESSAGES_ENDPOINT)
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, ACTIVE_BANNERS_ENDPOINT)
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, ACTIVE_HOME_CONTENT_ENDPOINT)
                 .permitAll()
                 .anyRequest()
                 .authenticated());

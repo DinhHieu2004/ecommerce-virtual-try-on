@@ -46,7 +46,7 @@ public class ComplaintController {
                 .build();
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('COMPLAINT_VIEW')")
     @GetMapping("/admin")
     public ApiResponse<List<ComplaintResponse>> getAdminComplaints(
             @RequestParam(value = "status", required = false) String status) {
@@ -55,7 +55,7 @@ public class ComplaintController {
                 .build();
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('COMPLAINT_VIEW')")
     @GetMapping("/admin/{id}")
     public ApiResponse<ComplaintResponse> getAdminDetail(@PathVariable String id) {
         return ApiResponse.<ComplaintResponse>builder()
@@ -64,6 +64,7 @@ public class ComplaintController {
     }
 
     @PatchMapping("/{id}/admin/status")
+    @PreAuthorize("hasAuthority('COMPLAINT_RESOLVE')")
     public ApiResponse<ComplaintResponse> updateStatus(
             @PathVariable String id, @Valid @RequestBody ComplaintStatusUpdateRequest request) {
         return ApiResponse.<ComplaintResponse>builder()
@@ -72,6 +73,7 @@ public class ComplaintController {
     }
 
     @PatchMapping("/{id}/admin/respond")
+    @PreAuthorize("hasAuthority('COMPLAINT_REPLY')")
     public ApiResponse<ComplaintResponse> respond(
             @PathVariable String id, @Valid @RequestBody ComplaintStatusUpdateRequest request) {
         return ApiResponse.<ComplaintResponse>builder()

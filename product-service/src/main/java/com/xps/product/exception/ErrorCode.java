@@ -27,7 +27,22 @@ public enum ErrorCode {
     EXTERNAL_AI_TIMEOUT(2013, "External AI API timeout", HttpStatus.GATEWAY_TIMEOUT),
     EXTERNAL_AI_ERROR(2014, "External AI API error", HttpStatus.INTERNAL_SERVER_ERROR),
     VARIANT_NOT_FOUND(2015, "Variant not found", HttpStatus.NOT_FOUND),
-    STOCK_NOT_ENOUGH(2016, "Not enough stock", HttpStatus.BAD_REQUEST);
+    STOCK_NOT_ENOUGH(2016, "Not enough stock", HttpStatus.BAD_REQUEST),
+    ORDER_ITEM_ID_REQUIRED(2017, "Order item id is required", HttpStatus.BAD_REQUEST),
+    RATING_REQUIRED(2018, "Rating is required", HttpStatus.BAD_REQUEST),
+    RATING_MIN_INVALID(2019, "Rating must be at least 1", HttpStatus.BAD_REQUEST),
+    RATING_MAX_INVALID(2020, "Rating must be at most 5", HttpStatus.BAD_REQUEST),
+    COMMENT_TOO_LONG(2021, "Comment must not exceed 1000 characters", HttpStatus.BAD_REQUEST),
+    REVIEW_NOT_FOUND(2022, "Review not found", HttpStatus.NOT_FOUND),
+    REVIEW_ALREADY_EXISTS(2023, "Review already exists for this order item", HttpStatus.CONFLICT),
+    REVIEW_OWNERSHIP_MISMATCH(2024, "Review does not belong to the given user", HttpStatus.FORBIDDEN),
+    ORDER_SERVICE_UNAVAILABLE(2025, "Unable to verify purchase from order service", HttpStatus.BAD_GATEWAY),
+    REVIEW_CONFLICT(2026, "Review was modified concurrently. Please retry", HttpStatus.CONFLICT),
+    SHOP_ID_REQUIRED(2027, "Shop id is required", HttpStatus.BAD_REQUEST),
+    SHOP_ID_MISMATCH(2028, "Shop id does not match the existing review", HttpStatus.BAD_REQUEST),
+    PRODUCT_ID_MISMATCH(2029, "Product id does not match the purchased order item", HttpStatus.BAD_REQUEST),
+    ORDER_ITEM_NOT_PURCHASED(2030, "User has not purchased this order item", HttpStatus.BAD_REQUEST),
+    PRODUCT_ID_REQUIRED(2031, "Product id is required", HttpStatus.BAD_REQUEST);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

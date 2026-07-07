@@ -12,10 +12,12 @@ import com.xps.order.repositories.OutboxEventRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
 public class OutboxWorker {
 
     OutboxEventRepository outboxRepository;
@@ -26,12 +28,10 @@ public class OutboxWorker {
         List<OutboxEvent> events = outboxRepository.findTop20BySentFalseOrderByCreatedAtAsc();
 
         for (OutboxEvent event : events) {
-            event.setSent(true);
-            outboxRepository.save(event);
             try {
                 outboxEventProducer.publish(event);
             } catch (Exception e) {
-                System.err.println("Failed to process outbox event: " + event.getId() + " - " + e.getMessage());
+                log.error("Failed to process outbox event: {}", event.getId(), e);
             }
         }
     }

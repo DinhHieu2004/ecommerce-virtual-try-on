@@ -23,11 +23,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 @RequestMapping("/admin/reviews")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminReviewController {
     ReviewService reviewService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('REVIEW_VIEW')")
     ApiResponse<List<ReviewResponse>> getReviews() {
         return ApiResponse.<List<ReviewResponse>>builder()
                 .result(reviewService.getAdminReviews())
@@ -35,6 +35,7 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/{id}/hide")
+    @PreAuthorize("hasAuthority('REVIEW_MODERATE')")
     ApiResponse<ReviewResponse> hideReview(@PathVariable String id, @RequestParam(defaultValue = "true") boolean hidden) {
         return ApiResponse.<ReviewResponse>builder()
                 .result(reviewService.hideReview(id, hidden))
@@ -42,6 +43,7 @@ public class AdminReviewController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('REVIEW_DELETE')")
     ApiResponse<Void> deleteReview(@PathVariable String id) {
         reviewService.adminDeleteReview(id);
         return ApiResponse.<Void>builder().build();

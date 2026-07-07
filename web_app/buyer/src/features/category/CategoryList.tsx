@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card } from "../../shared/ui/Card";
 import { LayoutGrid } from "lucide-react";
 
@@ -9,6 +10,7 @@ type Category = {
 };
 
 export const CategoryList = () => {
+    const { t } = useTranslation();
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -24,7 +26,7 @@ export const CategoryList = () => {
                 const cats = data.result && Array.isArray(data.result) ? data.result : [];
                 setCategories(cats);
             } catch (err: any) {
-                setError(err.message || "Failed to load categories");
+                setError(err.message || t("categories.loadError"));
             } finally {
                 setLoading(false);
             }
@@ -38,7 +40,7 @@ export const CategoryList = () => {
             <div className="h-5 w-36 bg-[var(--surface-2)] rounded mb-4" />
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
                 {[1, 2, 3, 4, 5, 6].map(i => (
-                    <div key={i} className="h-20 bg-[var(--surface-2)] rounded-lg" />
+                    <div key={i} className="h-20 bg-[var(--surface-2)] rounded-[var(--radius-lg)]" />
                 ))}
             </div>
         </section>
@@ -53,7 +55,7 @@ export const CategoryList = () => {
                     <LayoutGrid size={15} />
                 </div>
                 <h2 className="text-sm font-semibold text-[var(--text)] tracking-tight">
-                    Popular Categories
+                    {t("categories.popular")}
                 </h2>
             </div>
             
@@ -65,7 +67,7 @@ export const CategoryList = () => {
                         className="p-3.5 flex flex-col items-center justify-center gap-2 text-center group"
                     >
                         {c.urlImage ? (
-                            <div className="w-12 h-12 rounded-lg overflow-hidden bg-[var(--surface-2)] group-hover:scale-105 transition-transform duration-300">
+                            <div className="w-12 h-12 rounded-[var(--radius-md)] overflow-hidden bg-[var(--surface-2)] group-hover:scale-105 transition-transform duration-300">
                                 <img 
                                     src={c.urlImage} 
                                     alt={c.categoryName} 
@@ -74,7 +76,7 @@ export const CategoryList = () => {
                                 />
                             </div>
                         ) : (
-                            <div className="w-12 h-12 rounded-lg bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-soft)]">
+                            <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-soft)]">
                                 <LayoutGrid size={18} />
                             </div>
                         )}

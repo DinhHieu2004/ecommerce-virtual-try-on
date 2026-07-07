@@ -12,6 +12,13 @@ export const API = {
     ADMIN_BASE: "/identity/admin/users",
     ADMIN_DETAIL: (userId: string) => `/identity/admin/users/${userId}`,
     ADMIN_STATUS: (userId: string) => `/identity/admin/users/${userId}/status`,
+    ADMIN_ROLES: (userId: string) => `/identity/admin/users/${userId}/roles`,
+  },
+  ROLE: {
+    BASE: "/identity/roles",
+  },
+  PERMISSION: {
+    BASE: "/identity/permissions",
   },
   COMPLAINT: {
     BASE: "/order/orders/complaints",
@@ -24,11 +31,15 @@ export const API = {
     ADMIN_DETAIL: (orderId: string) => `/order/admin/orders/${orderId}`,
     ADMIN_STATUS: (orderId: string) => `/order/admin/orders/${orderId}/status`,
   },
+  SHOP: {
+    ADMIN_BASE: "/vendor/admin/shops",
+    ADMIN_STATUS: (shopId: string) => `/vendor/admin/shops/${shopId}/status`,
+  },
   REVIEW: {
-    ADMIN_BASE: "/review/admin/reviews",
-    ADMIN_HIDE: (reviewId: string) => `/review/admin/reviews/${reviewId}/hide`,
-    ADMIN_DETAIL: (reviewId: string) => `/review/reviews/${reviewId}`,
-    ADMIN_DELETE: (reviewId: string) => `/review/admin/reviews/${reviewId}`,
+    ADMIN_BASE: "/product/admin/reviews",
+    ADMIN_HIDE: (reviewId: string) => `/product/admin/reviews/${reviewId}/hide`,
+    ADMIN_DETAIL: (reviewId: string) => `/product/reviews/${reviewId}`,
+    ADMIN_DELETE: (reviewId: string) => `/product/admin/reviews/${reviewId}`,
   },
   CATEGORY: {
     ADMIN_BASE: "/product/admin/categories",
@@ -67,7 +78,18 @@ export const API = {
     UPLOAD: "/notification/admin/banners/upload",
     ACTIVE: "/notification/banners/active",
   },
+  HOME_CONTENT: {
+    ADMIN_BASE: "/notification/admin/home-content",
+    ADMIN_DETAIL: (contentId: string) => `/notification/admin/home-content/${contentId}`,
+    ADMIN_ACTIVATE: (contentId: string) => `/notification/admin/home-content/${contentId}/activate`,
+    ADMIN_DEACTIVATE: (contentId: string) => `/notification/admin/home-content/${contentId}/deactivate`,
+    ACTIVE: "/notification/home-content/active",
+  },
   DASHBOARD: {
     ADMIN: "/order/admin/dashboard",
+    ADMIN_ANALYTICS: "/order/admin/dashboard/analytics",
+  },
+  CHAT: {
+    AI_MESSAGE: "/chat/ai/message",
   },
 };

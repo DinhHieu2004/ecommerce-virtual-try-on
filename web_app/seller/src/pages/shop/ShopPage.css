@@ -69,7 +69,7 @@
 .shop-avatar-large {
   width: 96px;
   height: 96px;
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   background: var(--primary);
   color: #fff;
   display: flex;
@@ -77,6 +77,7 @@
   justify-content: center;
   font-weight: 700;
   font-size: 2rem;
+  font-family: "Playfair Display", serif;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -129,14 +130,18 @@
 }
 
 .verified-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--rose);
 }
 
 .shop-stats-row {
@@ -190,9 +195,10 @@
 }
 
 .metric-value {
-  margin: 12px 0 0 0;
+  margin: 10px 0 0 0;
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 600;
+  font-family: "Playfair Display", serif;
   color: var(--text);
 }
 

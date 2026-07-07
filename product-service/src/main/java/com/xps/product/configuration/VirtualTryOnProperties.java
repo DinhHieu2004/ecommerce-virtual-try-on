@@ -19,6 +19,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class VirtualTryOnProperties {
     String url;
-    int connectTimeoutMs = 60000;
-    int readTimeoutMs = 60000;
+    int connectTimeoutMs = 600000;
+    int readTimeoutMs = 600000;
 }

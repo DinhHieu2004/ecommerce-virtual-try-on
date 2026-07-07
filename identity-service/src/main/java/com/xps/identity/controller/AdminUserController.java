@@ -4,6 +4,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.xps.identity.dto.request.ApiResponse;
+import com.xps.identity.dto.request.UserRolesUpdateRequest;
 import com.xps.identity.dto.request.UserStatusUpdateRequest;
 import com.xps.identity.dto.response.PageResponse;
 import com.xps.identity.dto.response.UserResponse;
@@ -18,7 +19,7 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/admin/users")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('USER_VIEW')")
 public class AdminUserController {
     UserService userService;
 
@@ -42,9 +43,18 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{userId}/status")
+    @PreAuthorize("hasAuthority('USER_LOCK')")
     ApiResponse<UserResponse> updateStatus(@PathVariable String userId, @RequestBody UserStatusUpdateRequest request) {
         return ApiResponse.<UserResponse>builder()
                 .result(userService.updateUserStatus(userId, request.getStatus()))
+                .build();
+    }
+
+    @PatchMapping("/{userId}/roles")
+    @PreAuthorize("hasAuthority('ROLE_ASSIGN')")
+    ApiResponse<UserResponse> updateRoles(@PathVariable String userId, @RequestBody UserRolesUpdateRequest request) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.updateUserRoles(userId, request.getRoles()))
                 .build();
     }
 }

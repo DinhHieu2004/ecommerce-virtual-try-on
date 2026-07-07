@@ -79,7 +79,7 @@ export const UserMenu = ({ userName, onLogout }: UserMenuProps) => {
           <button
             className="user-menu-item"
             onClick={() => {
-              navigate("/auth?mode=password");
+              navigate("/profile?tab=password");
               setIsOpen(false);
             }}
           >
