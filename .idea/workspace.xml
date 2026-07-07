@@ -4,48 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8617eb0d-77a3-4b15-b37b-af481d214e9f" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/review-service/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/.m2repo/org/springframework/boot/spring-boot-starter-parent/3.2.5/spring-boot-starter-parent-3.2.5.pom.lastUpdated" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/.mvn/local-settings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/.mvn/wrapper/maven-wrapper.properties" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/mvnw" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/mvnw.cmd" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/pom.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/review-service.err.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/review-service.out.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/ReviewServiceApplication.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/configuration/CustomJwtDecoder.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/configuration/FeignConfiguration.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/configuration/JwtAuthenticationEntryPoint.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/configuration/SecurityConfig.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/controller/AdminReviewController.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/controller/ReviewController.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/ApiResponse.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/request/CreateReviewRequest.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/request/UpdateReviewRequest.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/PurchaseCheckResponse.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/ReviewResponse.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/dto/response/UserProfileResponse.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/entity/Review.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/exception/AppException.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/exception/ErrorCode.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/exception/GlobalExceptionHandler.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/kafka/event/ReviewCreatedEvent.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/kafka/event/ReviewDeletedEvent.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/kafka/event/ReviewUpdatedEvent.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/kafka/producer/ReviewEventProducer.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/mapper/ReviewMapper.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/ReviewRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/httpclient/OrderClient.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/repository/httpclient/ProfileClient.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/OrderPurchaseVerifier.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/ReviewService.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/java/com/xps/review/service/ReviewerDisplayService.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/resources/application.yaml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/main/resources/schema.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/review-service/src/test/java/com/xps/review/ReviewServiceApplicationTests.java" beforeDir="false" />
-    </list>
+    <list default="true" id="8617eb0d-77a3-4b15-b37b-af481d214e9f" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -59,6 +18,11 @@
     </option>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="MavenImportPreferences">
@@ -81,49 +45,49 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Application.ApiGatewayApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.CartServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.ChatApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.FileServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.IdentityServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.NotificationServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.OrderServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.PaymentServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.ProductServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.ProfileServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.PromotionServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.ReviewServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.SearchServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Application.VendorServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;Spring Boot.ApiGatewayApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.CartServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.ChatApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.FileServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.IdentityServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.NotificationServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.OrderServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.PaymentServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.ProductServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.ProfileServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.PromotionServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.ReviewServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.SearchServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.VendorServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.ApiGatewayApplication.executor": "Run",
+    "Application.CartServiceApplication.executor": "Run",
+    "Application.ChatApplication.executor": "Run",
+    "Application.FileServiceApplication.executor": "Run",
+    "Application.IdentityServiceApplication.executor": "Run",
+    "Application.NotificationServiceApplication.executor": "Run",
+    "Application.OrderServiceApplication.executor": "Run",
+    "Application.PaymentServiceApplication.executor": "Run",
+    "Application.ProductServiceApplication.executor": "Run",
+    "Application.ProfileServiceApplication.executor": "Run",
+    "Application.PromotionServiceApplication.executor": "Run",
+    "Application.ReviewServiceApplication.executor": "Run",
+    "Application.SearchServiceApplication.executor": "Run",
+    "Application.VendorServiceApplication.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "Spring Boot.ApiGatewayApplication.executor": "Run",
+    "Spring Boot.CartServiceApplication.executor": "Run",
+    "Spring Boot.ChatApplication.executor": "Run",
+    "Spring Boot.FileServiceApplication.executor": "Run",
+    "Spring Boot.IdentityServiceApplication.executor": "Run",
+    "Spring Boot.NotificationServiceApplication.executor": "Run",
+    "Spring Boot.OrderServiceApplication.executor": "Run",
+    "Spring Boot.PaymentServiceApplication.executor": "Run",
+    "Spring Boot.ProductServiceApplication.executor": "Run",
+    "Spring Boot.ProfileServiceApplication.executor": "Run",
+    "Spring Boot.PromotionServiceApplication.executor": "Run",
+    "Spring Boot.ReviewServiceApplication.executor": "Run",
+    "Spring Boot.SearchServiceApplication.executor": "Run",
+    "Spring Boot.VendorServiceApplication.executor": "Run",
+    "git-widget-placeholder": "fix",
+    "kotlin-language-version-configured": "true",
+    "project.structure.last.edited": "Project",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
+}]]></component>
   <component name="RunManager" selected="Application.VendorServiceApplication">
     <configuration name="ApiGatewayApplication" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
       <option name="MAIN_CLASS_NAME" value="com.xps.gateway.ApiGatewayApplication" />
@@ -163,8 +127,8 @@
     <recent_temporary>
       <list>
         <item itemvalue="Application.VendorServiceApplication" />
-        <item itemvalue="Application.NotificationServiceApplication" />
         <item itemvalue="Application.ProductServiceApplication" />
+        <item itemvalue="Application.NotificationServiceApplication" />
         <item itemvalue="Application.IdentityServiceApplication" />
         <item itemvalue="Application.ApiGatewayApplication" />
       </list>
