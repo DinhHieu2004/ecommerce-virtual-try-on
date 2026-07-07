@@ -1,6 +1,8 @@
 # Local agent and skill files
 .agents/
 .codex/
+performance
+uploads
 
 # Temporary or generated Markdown notes
 /create-product-fe.md
