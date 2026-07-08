@@ -49,7 +49,13 @@ export const API = {
     RETURNS: "/order/orders/returns",
   },
   MARKETING: {
-    PROMOTIONS: "/promotion/promotions",
+    PROMOTIONS: "/marketing/promotions",
+    COLLECTIONS: "/marketing/my-shop/collections",
+    COLLECTION_UPLOAD_IMAGE: "/marketing/my-shop/collections/upload-image",
+    COLLECTION_DETAIL: (collectionId: string) => `/marketing/my-shop/collections/${collectionId}`,
+    COLLECTION_PRODUCTS: (collectionId: string) => `/marketing/my-shop/collections/${collectionId}/products`,
+    COLLECTION_PRODUCT_DETAIL: (collectionId: string, productId: string) =>
+      `/marketing/my-shop/collections/${collectionId}/products/${productId}`,
     CAMPAIGNS: "/vendor/campaigns",
   },
 };

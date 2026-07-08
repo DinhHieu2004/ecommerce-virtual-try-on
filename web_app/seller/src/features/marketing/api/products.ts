@@ -5,9 +5,11 @@ import type { ProductVariantOption } from "../types/promotion";
 type ProductSummary = {
   productId: string;
   productName: string;
+  imageUrl?: string | null;
+  priceFrom?: number | null;
 };
 
-type ProductDetail = {
+export type ProductDetail = {
   productId: string;
   productName: string;
   images?: Array<{ imageUrl?: string | null }>;
@@ -35,6 +37,17 @@ function buildVariantName(variant: NonNullable<ProductDetail["variants"]>[number
 export async function getProduct(productId: string): Promise<ProductDetail> {
   const response = await httpClient.get(API.PRODUCT.DETAIL(productId));
   return response.data?.result;
+}
+
+export async function listProductsByShop(
+  shopId: string,
+  params: { page?: number; size?: number } = {},
+): Promise<ProductSummary[]> {
+  const response = await httpClient.get(API.PRODUCT.BY_SHOP(shopId), {
+    params: { page: params.page ?? 1, size: params.size ?? 50 },
+  });
+
+  return response.data?.result?.data ?? [];
 }
 
 export async function listProductVariantsByShop(

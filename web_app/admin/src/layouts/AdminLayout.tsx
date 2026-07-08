@@ -15,6 +15,7 @@ const navItems = [
   { to: "/categories", key: "categories", permissions: [PERMISSIONS.PRODUCT_VIEW] },
   { to: "/discounts", key: "discounts", permissions: [PERMISSIONS.PROMOTION_VIEW] },
   { to: "/promotions", key: "promotions", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+  { to: "/collections", key: "collections", permissions: [PERMISSIONS.PROMOTION_VIEW] },
   { to: "/vouchers", key: "vouchers", permissions: [PERMISSIONS.PROMOTION_VIEW] },
   { to: "/notifications", key: "notifications", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
   { to: "/banners", key: "banners", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },

@@ -75,4 +75,9 @@ export const API = {
   HOME_CONTENT: {
     ACTIVE: "/notification/home-content/active",
   },
+  MARKETING: {
+    HOME_COLLECTIONS: "/marketing/collections/home-featured",
+    COLLECTION_DETAIL: (collectionId: string) => `/marketing/collections/${collectionId}`,
+    SHOP_COLLECTIONS: (shopId: string) => `/marketing/shops/${shopId}/collections`,
+  },
 };

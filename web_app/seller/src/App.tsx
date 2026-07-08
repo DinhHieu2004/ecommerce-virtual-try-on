@@ -5,6 +5,7 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import { AuthRequiredPage } from "./pages/auth/AuthRequiredPage";
 import { DashboardHomePage } from "./pages/dashboard/DashboardHomePage";
 import { FlashSalesPage } from "./pages/marketing/FlashSalesPage";
+import { CollectionsPage } from "./pages/marketing/CollectionsPage";
 import { PromotionsPage } from "./pages/marketing/PromotionsPage";
 import { CreateShopPage } from "./pages/onboarding/CreateShopPage";
 import { OrdersPage } from "./pages/orders/OrdersPage";
@@ -82,6 +83,7 @@ function SellerAppRoutes() {
         <Route path="/marketing" element={<Navigate to="/marketing/promotions" replace />} />
         <Route path="/marketing/promotions" element={<PromotionsPage />} />
         <Route path="/marketing/flash-sales" element={<FlashSalesPage />} />
+        <Route path="/marketing/collections" element={<CollectionsPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/returns" element={<ReturnRequestsPage />} />
         <Route path="/returns/:id" element={<ReturnRequestDetailPage />} />

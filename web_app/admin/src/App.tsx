@@ -19,6 +19,7 @@ import { CategoriesPage } from "./pages/categories/CategoriesPage";
 import { CategoryDetailPage } from "./pages/categories/CategoryDetailPage";
 import { DiscountsPage } from "./pages/discounts/DiscountsPage";
 import { PromotionsPage } from "./pages/promotions/PromotionsPage";
+import { CollectionsPage } from "./pages/collections/CollectionsPage";
 import { VouchersPage } from "./pages/vouchers/VouchersPage";
 import { NotificationsPage } from "./pages/notifications/NotificationsPage";
 import { BannersPage } from "./pages/banners/BannersPage";
@@ -78,6 +79,7 @@ function AdminRoutes() {
         <Route path="/categories/:id" element={<PermissionRoute permissions={[PERMISSIONS.PRODUCT_VIEW]}><CategoryDetailPage /></PermissionRoute>} />
         <Route path="/discounts" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><DiscountsPage /></PermissionRoute>} />
         <Route path="/promotions" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><PromotionsPage /></PermissionRoute>} />
+        <Route path="/collections" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><CollectionsPage /></PermissionRoute>} />
         <Route path="/vouchers" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><VouchersPage /></PermissionRoute>} />
         <Route path="/notifications" element={<PermissionRoute permissions={[PERMISSIONS.NOTIFICATION_VIEW]}><NotificationsPage /></PermissionRoute>} />
         <Route path="/banners" element={<PermissionRoute permissions={[PERMISSIONS.NOTIFICATION_VIEW]}><BannersPage /></PermissionRoute>} />
@@ -101,6 +103,7 @@ function firstAllowedPath(user: ReturnType<typeof useAdminAuth>["user"]) {
     { path: "/categories", permissions: [PERMISSIONS.PRODUCT_VIEW] },
     { path: "/discounts", permissions: [PERMISSIONS.PROMOTION_VIEW] },
     { path: "/promotions", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+    { path: "/collections", permissions: [PERMISSIONS.PROMOTION_VIEW] },
     { path: "/notifications", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
     { path: "/home-content", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
     { path: "/complaints", permissions: [PERMISSIONS.COMPLAINT_VIEW] },

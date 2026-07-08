@@ -71,7 +71,7 @@ app:
     file:
       url: http://localhost:8084/file
     promotion:
-      url: http://localhost:8099/promotion
+      url: http://localhost:8099/marketing
     virtual-try-on:
       url: https://9785-34-121-239-230.ngrok-free.app/process
       connect-timeout-ms: 600000

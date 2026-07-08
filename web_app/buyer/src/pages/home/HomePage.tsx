@@ -8,6 +8,7 @@ import { ProductGrid } from "../../features/product/ProductGrid";
 import { FollowedProducts } from "../../features/product/FollowedProducts";
 import { HomeBannerCarousel } from "../../features/notifications/HomeBannerCarousel";
 import { getActiveHomeContent, type HomeContentBlockResponse } from "../../features/notifications/api";
+import { getHomeCollections, type MarketingCollection } from "../../features/marketing/api";
 import { fetchFeaturedShops } from "../../features/shop/api";
 import type { ShopDetail } from "../../features/shop/types";
 import { CONFIG } from "../../configurations/configuration";
@@ -60,28 +61,29 @@ export const HomePage = () => {
   const { t } = useTranslation();
   const [featuredShops, setFeaturedShops] = useState<ShopDetail[]>(fallbackShops);
   const [homeContent, setHomeContent] = useState<Record<string, HomeContentBlockResponse>>({});
+  const [homeCollections, setHomeCollections] = useState<MarketingCollection[]>([]);
 
   const collections = [
     {
       key: "collection-1",
-      title: homeContent["collection-1"]?.title || "Cozy Knits & Cashmere",
-      description: homeContent["collection-1"]?.body || "Soft knits, cardigans, and breathable textures for cooler days.",
-      imageUrl: homeContent["collection-1"]?.imageUrl || "https://images.unsplash.com/photo-1574169208507-84376144848b?q=80&w=600&auto=format&fit=cover",
-      link: homeContent["collection-1"]?.targetUrl || "/search?keyword=knit",
+      title: homeCollections[0]?.title || "Cozy Knits & Cashmere",
+      description: homeCollections[0]?.description || homeCollections[0]?.subtitle || "Soft knits, cardigans, and breathable textures for cooler days.",
+      imageUrl: homeCollections[0]?.imageUrl || "https://images.unsplash.com/photo-1574169208507-84376144848b?q=80&w=600&auto=format&fit=cover",
+      link: homeCollections[0]?.targetUrl || (homeCollections[0]?.collectionId ? `/search?collection=${homeCollections[0].collectionId}` : "/search?keyword=knit"),
     },
     {
       key: "collection-2",
-      title: homeContent["collection-2"]?.title || "Artisanal Leather Goods",
-      description: homeContent["collection-2"]?.body || "Structured bags, wallets, and daily carry pieces from trusted shops.",
-      imageUrl: homeContent["collection-2"]?.imageUrl || "https://images.unsplash.com/photo-1547949003-9792a18a2601?q=80&w=600&auto=format&fit=cover",
-      link: homeContent["collection-2"]?.targetUrl || "/search?keyword=leather",
+      title: homeCollections[1]?.title || "Artisanal Leather Goods",
+      description: homeCollections[1]?.description || homeCollections[1]?.subtitle || "Structured bags, wallets, and daily carry pieces from trusted shops.",
+      imageUrl: homeCollections[1]?.imageUrl || "https://images.unsplash.com/photo-1547949003-9792a18a2601?q=80&w=600&auto=format&fit=cover",
+      link: homeCollections[1]?.targetUrl || (homeCollections[1]?.collectionId ? `/search?collection=${homeCollections[1].collectionId}` : "/search?keyword=leather"),
     },
     {
       key: "collection-3",
-      title: homeContent["collection-3"]?.title || "Curated Accessories",
-      description: homeContent["collection-3"]?.body || "Scarves, jewelry, belts, and quiet accents that complete a look.",
-      imageUrl: homeContent["collection-3"]?.imageUrl || "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=600&auto=format&fit=cover",
-      link: homeContent["collection-3"]?.targetUrl || "/search?keyword=accessory",
+      title: homeCollections[2]?.title || "Curated Accessories",
+      description: homeCollections[2]?.description || homeCollections[2]?.subtitle || "Scarves, jewelry, belts, and quiet accents that complete a look.",
+      imageUrl: homeCollections[2]?.imageUrl || "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=600&auto=format&fit=cover",
+      link: homeCollections[2]?.targetUrl || (homeCollections[2]?.collectionId ? `/search?collection=${homeCollections[2].collectionId}` : "/search?keyword=accessory"),
     },
   ];
   const storyContent = homeContent.story;
@@ -99,6 +101,18 @@ export const HomePage = () => {
     };
 
     void loadFeaturedShops();
+  }, []);
+
+  useEffect(() => {
+    const loadHomeCollections = async () => {
+      try {
+        setHomeCollections(await getHomeCollections());
+      } catch {
+        setHomeCollections([]);
+      }
+    };
+
+    void loadHomeCollections();
   }, []);
 
   useEffect(() => {

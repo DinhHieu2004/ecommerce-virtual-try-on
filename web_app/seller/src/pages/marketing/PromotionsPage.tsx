@@ -30,6 +30,9 @@ export const PromotionsPage = () => {
         <NavLink className={({ isActive }) => `marketing-nav-link${isActive ? " active" : ""}`} to="/marketing/flash-sales">
           {t("marketing.navFlashSale")}
         </NavLink>
+        <NavLink className={({ isActive }) => `marketing-nav-link${isActive ? " active" : ""}`} to="/marketing/collections">
+          {t("marketing.navCollections", { defaultValue: "Bo suu tap" })}
+        </NavLink>
       </nav>
 
       <PromotionsTab shopId={shop.shopId} />

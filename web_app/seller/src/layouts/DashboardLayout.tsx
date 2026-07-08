@@ -25,6 +25,7 @@ export const DashboardLayout = () => {
       children: [
         { label: t("layout.menu.promotions"), path: "/marketing/promotions" },
         { label: t("layout.menu.flashSales"), path: "/marketing/flash-sales" },
+        { label: t("layout.menu.collections", { defaultValue: "Bo suu tap" }), path: "/marketing/collections" },
       ],
     },
     { label: t("layout.menu.shop"), path: "/shop" },

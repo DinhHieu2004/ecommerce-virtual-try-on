@@ -16,7 +16,8 @@ uploads
 /OPTIMIZATION_RECOMMENDATIONS.md
 /SAGA_PATTERN_ANALYSIS.md
 /web_app/fix-ui.md
-
+/KAFKA_RELIABILITY_GAPS.md
+/docker-compose.yml
 
 # Frontend dependencies and build output
 node_modules/

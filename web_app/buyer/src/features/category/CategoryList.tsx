@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../shared/ui/Card";
 import { LayoutGrid } from "lucide-react";
@@ -10,6 +11,7 @@ type Category = {
 };
 
 export const CategoryList = () => {
+    const navigate = useNavigate();
     const { t } = useTranslation();
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
@@ -65,6 +67,7 @@ export const CategoryList = () => {
                         key={c.categoryId || c.categoryName} 
                         hoverable 
                         className="p-3.5 flex flex-col items-center justify-center gap-2 text-center group"
+                        onClick={() => navigate(`/search?category=${encodeURIComponent(c.categoryName)}`)}
                     >
                         {c.urlImage ? (
                             <div className="w-12 h-12 rounded-[var(--radius-md)] overflow-hidden bg-[var(--surface-2)] group-hover:scale-105 transition-transform duration-300">

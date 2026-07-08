@@ -6,6 +6,9 @@ import { fetchSearch, fetchSearchProducts, fetchSearchShops } from "../../featur
 import type { ProductSearchResult, SearchResponse, SearchShop } from "../../features/search/types";
 import type { ShopDetail } from "../../features/shop/types";
 import { fetchShopDetail } from "../../features/shop/api";
+import { fetchProductDetail, fetchProducts } from "../../features/flash-sale/api/productApi";
+import type { Product, ProductDetail } from "../../features/flash-sale/types";
+import { getCollectionDetail } from "../../features/marketing/api";
 import { ProductCard } from "../../features/product/ProductCard";
 import { Card } from "../../shared/ui/Card";
 import "./SearchPage.css";
@@ -71,10 +74,66 @@ const uniqueValues = (values: Array<string | null | undefined>) =>
     ),
   );
 
+const isPromotionFilterEnabled = (params: URLSearchParams) => params.get("onPromotion") === "true";
+
+const buildProductSearchParams = (params: URLSearchParams, keyword: string) => {
+  const next = buildSearchParams(params);
+  next.delete("onPromotion");
+
+  if (keyword && !next.get("keyword")) {
+    next.set("keyword", keyword);
+  }
+  if (!next.get("size")) {
+    next.set("size", "24");
+  }
+
+  return next;
+};
+
+const toSearchProduct = (product: Product) => ({
+  productId: product.productId,
+  shopId: "",
+  name: product.productName,
+  imageUrl: product.imageUrl,
+  priceFrom: product.priceFrom,
+  originalPriceFrom: product.originalPriceFrom,
+  onPromotion: product.onPromotion,
+  promotionType: product.promotionType,
+  ratingAverage: product.ratingAverage,
+  ratingCount: product.ratingCount,
+});
+
+const toSearchProductFromDetail = (product: ProductDetail) => {
+  const activeVariants = product.variants?.filter((variant) => variant.isActive !== false) ?? [];
+  const prices = activeVariants.map((variant) => variant.price).filter((price) => typeof price === "number");
+  const originalPrices = activeVariants
+    .map((variant) => variant.originalPrice)
+    .filter((price): price is number => typeof price === "number");
+  const promotedVariant = activeVariants.find((variant) => variant.onPromotion);
+
+  return {
+    productId: product.productId,
+    shopId: product.shopId,
+    name: product.productName,
+    category: product.category?.categoryName,
+    brand: product.brand?.brandName,
+    imageUrl: product.images?.[0]?.imageUrl || activeVariants.find((variant) => variant.variantImage)?.variantImage,
+    priceFrom: prices.length > 0 ? Math.min(...prices) : null,
+    originalPriceFrom: originalPrices.length > 0 ? Math.min(...originalPrices) : null,
+    onPromotion: Boolean(promotedVariant),
+    promotionType: promotedVariant?.promotionType,
+    ratingAverage: product.ratingAverage,
+    ratingCount: product.ratingCount,
+  };
+};
+
 export const SearchPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const keyword = searchParams.get("keyword")?.trim() || "";
+  const category = searchParams.get("category")?.trim() || "";
+  const collectionId = searchParams.get("collection")?.trim() || "";
+  const promotionOnly = isPromotionFilterEnabled(searchParams);
 
   const [summary, setSummary] = useState<SearchResponse | null>(null);
   const [productResult, setProductResult] = useState<ProductSearchResult | null>(null);
@@ -94,24 +153,66 @@ export const SearchPage = () => {
 
   useEffect(() => {
     const load = async () => {
-      if (!keyword) {
-        setSummary(null);
-        setProductResult(null);
-        setShops([]);
-        setLoading(false);
-        setError(null);
-        return;
-      }
-
       try {
         setLoading(true);
         setError(null);
 
-        const [allResult, productsResult, shopResult] = await Promise.all([
-          fetchSearch(keyword),
-          fetchSearchProducts(buildSearchParams(searchParams)),
-          fetchSearchShops(keyword),
-        ]);
+        if (collectionId) {
+          const collection = await getCollectionDetail(collectionId);
+          const products = await Promise.all(
+            collection.items.map((item) => fetchProductDetail(item.productId).then(toSearchProductFromDetail)),
+          );
+          setSummary(null);
+          setProductResult({
+            products,
+            filters: {},
+            minPrice: null,
+            maxPrice: null,
+            minRating: null,
+            maxRating: null,
+          });
+          setShops([]);
+          return;
+        }
+
+        const productsResult = await fetchSearchProducts(buildProductSearchParams(searchParams, keyword));
+        const visibleProducts = promotionOnly
+          ? productsResult.products.filter((product) => product.onPromotion)
+          : productsResult.products;
+
+        let nextProductResult: ProductSearchResult = {
+          ...productsResult,
+          products: visibleProducts,
+        };
+        let allResult: SearchResponse | null = null;
+        let shopResult: SearchShop[] = [];
+
+        if (keyword) {
+          [allResult, shopResult] = await Promise.all([
+            fetchSearch(keyword),
+            fetchSearchShops(keyword),
+          ]);
+        } else if (promotionOnly && visibleProducts.length === 0) {
+          const fallbackProducts = await fetchProducts(1, 24);
+          nextProductResult = {
+            products: fallbackProducts.data.filter((product) => product.onPromotion).map(toSearchProduct),
+            filters: {},
+            minPrice: null,
+            maxPrice: null,
+            minRating: null,
+            maxRating: null,
+          };
+        } else if (!category && visibleProducts.length === 0) {
+          const fallbackProducts = await fetchProducts(1, 24);
+          nextProductResult = {
+            products: fallbackProducts.data.map(toSearchProduct),
+            filters: {},
+            minPrice: null,
+            maxPrice: null,
+            minRating: null,
+            maxRating: null,
+          };
+        }
 
         const shopViews = await Promise.all(
           shopResult.map(async (shop) => {
@@ -138,7 +239,7 @@ export const SearchPage = () => {
         );
 
         setSummary(allResult);
-        setProductResult(productsResult);
+        setProductResult(nextProductResult);
         setShops(shopViews);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : "Khong the tai ket qua tim kiem.");
@@ -148,7 +249,7 @@ export const SearchPage = () => {
     };
 
     void load();
-  }, [keyword, searchParamsKey]);
+  }, [category, collectionId, keyword, promotionOnly, searchParamsKey]);
 
   const overview = useMemo(
     () => [
@@ -255,7 +356,7 @@ export const SearchPage = () => {
               Kết quả tìm kiếm
             </span>
             <h1 className="text-3xl font-serif font-bold text-[var(--text)] tracking-tight">
-              {keyword ? `“${keyword}”` : "Bộ sưu tập"}
+              {keyword ? `“${keyword}”` : promotionOnly ? "Khuyến mãi" : category ? category : "Bộ sưu tập"}
             </h1>
             <p className="text-xs text-[var(--text-muted)] font-sans mt-1">
               Bộ lọc động thông minh giúp bạn tuyển chọn sản phẩm tối giản & chất lượng.
@@ -286,7 +387,7 @@ export const SearchPage = () => {
           </div>
         )}
 
-        {!loading && keyword && (
+        {!loading && (
           <div className="flex flex-col gap-6">
             
             {/* Redesigned Filters: Horizontal Pill-Style Filter Bar */}
@@ -434,7 +535,7 @@ export const SearchPage = () => {
               </section>
 
               {/* Shop Results Section */}
-              <section className="search-section">
+              {keyword && <section className="search-section">
                 <div className="flex items-end justify-between mb-4 pb-2 border-b border-[var(--border)]/55">
                   <h2 className="text-lg font-serif font-semibold text-[var(--text)] flex items-center gap-2">
                     <Store size={16} className="text-[var(--accent)]" />
@@ -480,19 +581,9 @@ export const SearchPage = () => {
                     Không tìm thấy cửa hàng nào liên quan tới từ khóa tìm kiếm.
                   </div>
                 )}
-              </section>
+              </section>}
 
             </div>
-          </div>
-        )}
-
-        {!loading && !keyword && (
-          <div className="py-24 flex flex-col items-center justify-center text-center">
-            <SlidersHorizontal size={48} className="text-[var(--text-soft)] mb-4" />
-            <h3 className="text-xl font-serif font-bold text-[var(--text)] mb-2">Tìm kiếm sản phẩm</h3>
-            <p className="text-xs text-[var(--text-soft)] max-w-xs leading-relaxed">
-              Vui lòng nhập từ khóa tìm kiếm hoặc chọn danh mục ở thanh menu để khám phá các sản phẩm của chúng tôi.
-            </p>
           </div>
         )}
 

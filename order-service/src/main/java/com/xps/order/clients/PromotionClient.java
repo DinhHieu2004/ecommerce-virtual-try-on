@@ -16,7 +16,7 @@ import com.xps.order.dto.response.OrderDiscountQuoteResponse;
 import com.xps.order.dto.response.PromotionPricingResponse;
 
 @FeignClient(
-        name = "promotion-service",
+        name = "marketing-service",
         url = "${services.promotion.url}",
         configuration = {AuthenticationRequestInterceptor.class})
 public interface PromotionClient {

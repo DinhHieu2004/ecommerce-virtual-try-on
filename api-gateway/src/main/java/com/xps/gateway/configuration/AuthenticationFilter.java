@@ -48,6 +48,9 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             "/product/products.*",
             "/product/categories.*",
             "/product/variant.*",
+            "/marketing/promotions.*",
+            "/marketing/collections.*",
+            "/marketing/shops/.*/collections",
             "/review/reviews.*"
     };
 
