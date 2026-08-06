@@ -149,7 +149,7 @@ public class VirtualTryOnService {
         }
 
         String normalized = tryOnType.trim().toLowerCase(Locale.ROOT);
-        if (!"upper_body".equals(normalized) && !"lower_body".equals(normalized)) {
+        if (!"upper".equals(normalized) && !"lower".equals(normalized)) {
             throw new AppException(ErrorCode.UNSUPPORTED_CATEGORY);
         }
 

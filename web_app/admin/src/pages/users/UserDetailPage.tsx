@@ -205,8 +205,8 @@ export function UserDetailPage() {
 
           {canAssignRoles ? (
             <form className="admin-card" onSubmit={handleRoleSubmit}>
-              <h3>Assign roles</h3>
-              <p className="admin-user-subtext">Select one or more roles for this user.</p>
+              <h3>{t("users.assignRoles")}</h3>
+              <p className="admin-user-subtext">{t("users.assignRolesHint")}</p>
 
               <div className="admin-user-role-list">
                 {availableRoles.map((role) => (

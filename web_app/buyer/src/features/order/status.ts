@@ -10,4 +10,6 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   REJECTED: "Từ chối",
 };
 
-export const getOrderStatusLabel = (status: string) => ORDER_STATUS_LABELS[status] ?? status;
+export const getOrderStatusLabel = (status: string, t?: TFunction) =>
+  t ? t(`orderStatus.${status}`, { defaultValue: ORDER_STATUS_LABELS[status] ?? status }) : ORDER_STATUS_LABELS[status] ?? status;
+import type { TFunction } from "i18next";

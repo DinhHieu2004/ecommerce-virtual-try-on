@@ -59,13 +59,11 @@ public class UserService {
         }
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         HashSet<Role> roles = new HashSet<>();
-
         roleRepository.findById(PredefinedRole.USER_ROLE).ifPresent(roles::add);
 
         user.setRoles(roles);
         user.setEmailVerified(false);
         user.setStatus(UserStatus.ACTIVE);
-
         try {
             user = userRepository.save(user);
         } catch (DataIntegrityViolationException exception) {
@@ -83,13 +81,11 @@ public class UserService {
                 .subject("Welcome to shop")
                 .body("Hello, " + request.getUsername())
                 .build();
-
+        // send event to notify for user
         notificationProducer.send(notificationEvent);
-
-        var userCreationReponse = normalizeAndMap(user);
-        userCreationReponse.setId(profile.getResult().getId());
-
-        return userCreationReponse;
+        var userCreationResponse = normalizeAndMap(user);
+        userCreationResponse.setId(profile.getResult().getId());
+        return userCreationResponse;
     }
 
     public UserResponse getMyInfo() {
@@ -146,7 +142,7 @@ public class UserService {
                 .filter(user -> matchesSearch(user, normalizedSearch))
                 .filter(user -> matchesRole(user, normalizedRole))
                 .filter(user -> status == null || normalizeStatus(user.getStatus()) == status)
-                .sorted(Comparator.comparing(UserResponse::getUsername, String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing(user -> nullToEmpty(user.getUsername()), String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
         int totalElements = filtered.size();
@@ -203,6 +199,9 @@ public class UserService {
             user.setStatus(UserStatus.ACTIVE);
         }
         UserResponse response = userMapper.toUserResponse(user);
+        if (!StringUtils.hasText(response.getUsername())) {
+            response.setUsername(StringUtils.hasText(response.getEmail()) ? response.getEmail() : response.getId());
+        }
         response.setPermissions(flattenPermissions(user));
         return response;
     }
@@ -234,12 +233,13 @@ public class UserService {
         String roleNames = user.getRoles() == null
                 ? ""
                 : user.getRoles().stream()
-                        .map(role -> role.getName().toLowerCase(Locale.ROOT))
+                        .filter(Objects::nonNull)
+                        .map(role -> nullToEmpty(role.getName()).toLowerCase(Locale.ROOT))
                         .collect(Collectors.joining(" "));
 
-        return user.getUsername().toLowerCase(Locale.ROOT).contains(search)
-                || user.getEmail().toLowerCase(Locale.ROOT).contains(search)
-                || user.getId().toLowerCase(Locale.ROOT).contains(search)
+        return nullToEmpty(user.getUsername()).toLowerCase(Locale.ROOT).contains(search)
+                || nullToEmpty(user.getEmail()).toLowerCase(Locale.ROOT).contains(search)
+                || nullToEmpty(user.getId()).toLowerCase(Locale.ROOT).contains(search)
                 || roleNames.contains(search);
     }
 
@@ -249,7 +249,8 @@ public class UserService {
         }
 
         boolean isAdmin = user.getRoles() != null
-                && user.getRoles().stream().anyMatch(item -> "ADMIN".equalsIgnoreCase(item.getName()));
+                && user.getRoles().stream().filter(Objects::nonNull).anyMatch(item -> "ADMIN"
+                        .equalsIgnoreCase(item.getName()));
         if ("ADMIN".equals(role)) {
             return isAdmin;
         }
@@ -258,6 +259,12 @@ public class UserService {
         }
 
         return user.getRoles() != null
-                && user.getRoles().stream().anyMatch(item -> role.equalsIgnoreCase(item.getName()));
+                && user.getRoles().stream()
+                        .filter(Objects::nonNull)
+                        .anyMatch(item -> role.equalsIgnoreCase(item.getName()));
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 }

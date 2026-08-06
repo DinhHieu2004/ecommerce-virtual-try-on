@@ -36,18 +36,17 @@ export const CartItemComponent: React.FC<CartItemComponentProps> = ({
   return (
     <div className="flex flex-col sm:grid sm:grid-cols-12 gap-4 items-center p-4 bg-[var(--surface)] transition-opacity duration-200" style={{ opacity: isLoading ? 0.6 : 1 }}>
       <div className="w-full sm:col-span-1 flex items-center justify-start">
-        <button
-          type="button"
+        <input
+          type="checkbox"
+          checked={Boolean(item.selected)}
           disabled={isLoading}
-          onClick={() => onToggleSelect?.(item.productId, item.variantId)}
-          className={`w-5 h-5 flex items-center justify-center bg-transparent border border-solid rounded-[3px] text-xs font-bold text-[var(--primary)] cursor-pointer ${item.selected ? "border-[var(--primary)]" : "border-[var(--border)] hover:border-[var(--border-strong)]"}`}
+          onChange={() => onToggleSelect?.(item.productId, item.variantId)}
+          className="h-4 w-4 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
           aria-label={t("common.selected")}
-        >
-          {item.selected ? "✓" : ""}
-        </button>
+        />
       </div>
 
-      <div className="w-full sm:col-span-6 flex items-start gap-3">
+      <div className="w-full sm:col-span-5 flex items-start gap-3">
         <div className="w-14 aspect-[3/4] bg-[var(--surface-2)] rounded-[4px] overflow-hidden border border-[var(--border)] flex-shrink-0">
           <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
         </div>
@@ -64,7 +63,7 @@ export const CartItemComponent: React.FC<CartItemComponentProps> = ({
         </div>
       </div>
 
-      <div className="w-full sm:col-span-3 flex sm:justify-center items-center justify-between gap-2.5">
+      <div className="w-full sm:col-span-2 flex sm:justify-center items-center justify-between gap-2.5">
         <span className="text-xs text-[var(--text-soft)] sm:hidden">{t("common.quantity")}:</span>
         <div className="flex items-stretch border border-solid border-[var(--border)] rounded-[4px] bg-[var(--surface-2)] h-8">
           <button
@@ -102,7 +101,7 @@ export const CartItemComponent: React.FC<CartItemComponentProps> = ({
         <span className="text-xs font-bold text-[var(--text)]">{formatCurrency(item.totalPrice)}</span>
       </div>
 
-      <div className="w-full sm:col-span-12 flex justify-end pt-2 border-t border-dashed border-[var(--border)]/35 sm:border-none sm:pt-0 sm:absolute sm:right-6">
+      <div className="w-full sm:col-span-2 flex justify-end pt-2 border-t border-dashed border-[var(--border)]/35 sm:border-none sm:pt-0">
         <button
           onClick={onRemove}
           disabled={isLoading}

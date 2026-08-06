@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { authApi } from "../api/authApi";
 import type { PasswordResetConfirmRequest } from "../api/authApi";
@@ -8,6 +9,7 @@ interface ResetPasswordFormProps {
 }
 
 export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
 
@@ -22,9 +24,7 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
   if (!token) {
     return (
       <div className="auth-status-panel">
-        <p className="auth-status-message error">
-          Token không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu reset mật khẩu lại.
-        </p>
+        <p className="auth-status-message error">{t("auth.resetInvalidTokenLong")}</p>
       </div>
     );
   }
@@ -33,23 +33,23 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
     const newErrors: Record<string, string> = {};
 
     if (!formData.password) {
-      newErrors.password = "Mật khẩu không được để trống";
+      newErrors.password = t("auth.passwordRequired");
     } else if (formData.password.length < 8) {
-      newErrors.password = "Mật khẩu phải có ít nhất 8 ký tự";
+      newErrors.password = t("auth.passwordMinLength");
     }
 
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Xác nhận mật khẩu không được để trống";
+      newErrors.confirmPassword = t("auth.confirmPasswordRequired");
     } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Mật khẩu không khớp";
+      newErrors.confirmPassword = t("auth.passwordMismatch");
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -64,8 +64,8 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
 
     if (!validateForm()) return;
 
@@ -77,7 +77,7 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
       } as PasswordResetConfirmRequest);
 
       if (response.result) {
-        setSuccessMessage("Mật khẩu đã được cập nhật thành công!");
+        setSuccessMessage(t("auth.passwordResetSuccess"));
         setFormData({ password: "", confirmPassword: "" });
         setTimeout(() => {
           onSuccess();
@@ -86,12 +86,12 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
         setErrors({ submit: response.message });
       } else {
         setErrors({
-          submit: "Token không hợp lệ hoặc đã hết hạn",
+          submit: t("auth.invalidOrExpiredToken"),
         });
       }
     } catch (error) {
       setErrors({
-        submit: "Lỗi kết nối. Vui lòng thử lại.",
+        submit: t("auth.connectionError"),
       });
       console.error("Reset password error:", error);
     } finally {
@@ -102,26 +102,26 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
   return (
     <form onSubmit={handleSubmit} className="auth-form">
       <div className="form-group">
-        <label htmlFor="password">Mật khẩu mới</label>
+        <label htmlFor="password">{t("auth.newPassword")}</label>
         <input
           type="password"
           id="password"
           name="password"
-          placeholder="Tối thiểu 8 ký tự"
+          placeholder={t("auth.passwordMinPlaceholder")}
           value={formData.password}
           onChange={handleChange}
         />
         {errors.password && <span className="error-text">{errors.password}</span>}
-        <small className="auth-help-text">Mật khẩu phải có ít nhất 8 ký tự</small>
+        <small className="auth-help-text">{t("auth.passwordMinLength")}</small>
       </div>
 
       <div className="form-group">
-        <label htmlFor="confirmPassword">Xác nhận mật khẩu</label>
+        <label htmlFor="confirmPassword">{t("auth.confirmPassword")}</label>
         <input
           type="password"
           id="confirmPassword"
           name="confirmPassword"
-          placeholder="Nhập lại mật khẩu"
+          placeholder={t("auth.confirmPasswordPlaceholder")}
           value={formData.confirmPassword}
           onChange={handleChange}
         />
@@ -132,7 +132,7 @@ export const ResetPasswordForm = ({ onSuccess }: ResetPasswordFormProps) => {
       {errors.submit && <div className="error-message">{errors.submit}</div>}
 
       <button type="submit" className="submit-btn" disabled={loading}>
-        {loading ? "Đang xử lý..." : "Cập nhật mật khẩu"}
+        {loading ? t("auth.processing") : t("auth.updatePassword")}
       </button>
     </form>
   );

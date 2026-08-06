@@ -90,6 +90,50 @@ public class ProductDocumentRepositoryImpl implements ProductDocumentRepositoryC
         return operations.search(builder.build(), ProductDocument.class);
     }
 
+    @Override
+    public SearchHits<ProductDocument> searchByOwnerIdsOrShopIds(
+            List<String> ownerIds, List<String> shopIds, int page, int size) {
+        List<String> cleanedOwnerIds = ownerIds == null
+                ? List.of()
+                : ownerIds.stream()
+                        .filter(ownerId -> ownerId != null && !ownerId.isBlank())
+                        .toList();
+        List<String> cleanedShopIds = shopIds == null
+                ? List.of()
+                : shopIds.stream()
+                        .filter(shopId -> shopId != null && !shopId.isBlank())
+                        .toList();
+
+        if (cleanedOwnerIds.isEmpty() && cleanedShopIds.isEmpty()) {
+            NativeQuery query = NativeQuery.builder()
+                    .withPageable(PageRequest.of(Math.max(page, 0), Math.max(size, 1)))
+                    .withQuery(q -> q.matchNone(matchNone -> matchNone))
+                    .build();
+            return operations.search(query, ProductDocument.class);
+        }
+
+        NativeQuery query = NativeQuery.builder()
+                .withPageable(PageRequest.of(Math.max(page, 0), Math.max(size, 1)))
+                .withQuery(q -> q.bool(bool -> {
+                    if (!cleanedOwnerIds.isEmpty()) {
+                        bool.should(should -> should.terms(terms -> terms.field("ownerId")
+                                .terms(termsValue -> termsValue.value(cleanedOwnerIds.stream()
+                                        .map(FieldValue::of)
+                                        .toList()))));
+                    }
+                    if (!cleanedShopIds.isEmpty()) {
+                        bool.should(should -> should.terms(terms -> terms.field("shopId")
+                                .terms(termsValue -> termsValue.value(cleanedShopIds.stream()
+                                        .map(FieldValue::of)
+                                        .toList()))));
+                    }
+                    return bool.minimumShouldMatch("1");
+                }))
+                .build();
+
+        return operations.search(query, ProductDocument.class);
+    }
+
     private void addAggregations(NativeQueryBuilder builder, ProductSearchCriteria criteria) {
         builder.withAggregation(
                 "brand",

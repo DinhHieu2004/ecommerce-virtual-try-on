@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { getProductById } from "../../features/products/api";
 import type { ProductDetailResponse } from "../../features/products/types";
 import "./ProductDetailPage.css";
 
 export function ProductDetailPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { productId } = useParams();
   const [product, setProduct] = useState<ProductDetailResponse | null>(null);
@@ -14,7 +16,7 @@ export function ProductDetailPage() {
   useEffect(() => {
     if (!productId) {
       setLoading(false);
-      setError("Khong tim thay productId.");
+      setError(t("productDetail.missingId"));
       return;
     }
 
@@ -30,7 +32,7 @@ export function ProductDetailPage() {
       })
       .catch((loadError) => {
         if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Khong the tai chi tiet san pham.");
+          setError(loadError instanceof Error ? loadError.message : t("productDetail.loadError"));
         }
       })
       .finally(() => {
@@ -42,41 +44,38 @@ export function ProductDetailPage() {
     return () => {
       active = false;
     };
-  }, [productId]);
+  }, [productId, t]);
 
   const variantSummary = useMemo(() => {
     if (!product?.variants?.length) {
-      return "Chua co variant";
+      return t("productDetail.noVariants");
     }
 
-    return `${product.variants.length} variants`;
-  }, [product]);
+    return t("productDetail.variantCount", { count: product.variants.length });
+  }, [product, t]);
 
   if (loading) {
-    return <div className="detail-state surface-card">Dang tai chi tiet san pham...</div>;
+    return <div className="detail-state surface-card">{t("productDetail.loading")}</div>;
   }
 
   if (error || !product) {
-    return <div className="detail-state error surface-card">{error || "Khong co du lieu san pham."}</div>;
+    return <div className="detail-state error surface-card">{error || t("productDetail.empty")}</div>;
   }
 
   return (
     <div className="product-detail-page">
       <header className="detail-hero surface-card">
         <div>
-          <p className="page-kicker">Product Detail</p>
-          <h1>{product.productName || "Khong co ten san pham"}</h1>
-          <p className="page-description">
-            Trang chi tiet hien thi toan bo du lieu san pham, bao gom anh, attribute, classification,
-            variants va shipping.
-          </p>
+          <p className="page-kicker">{t("productDetail.kicker")}</p>
+          <h1>{product.productName || t("productDetail.unnamed")}</h1>
+          <p className="page-description">{t("productDetail.subtitle")}</p>
         </div>
         <div className="header-actions">
           <button type="button" className="secondary-action" onClick={() => navigate("/products")}>
-            Quay lai
+            {t("common.previous")}
           </button>
           <button type="button" className="primary-action" onClick={() => navigate(`/products/${product.productId}/edit`)}>
-            Chinh sua
+            {t("productDetail.edit")}
           </button>
         </div>
       </header>
@@ -86,23 +85,23 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Thong tin co ban</p>
-                <h2>Product overview</h2>
+                <p className="panel-kicker">{t("productDetail.basicInfo")}</p>
+                <h2>{t("productDetail.overview")}</h2>
               </div>
               <span className="panel-badge">{product.status || "unknown"}</span>
             </div>
 
             <div className="detail-meta-grid">
-              <div><span>Shop</span><strong>{product.shopId || "--"}</strong></div>
-              <div><span>Brand</span><strong>{product.brand?.brandName || "--"}</strong></div>
-              <div><span>Category</span><strong>{product.category?.categoryPath || product.category?.categoryName || "--"}</strong></div>
-              <div><span>Preorder</span><strong>{product.isPreorder ? "Yes" : "No"}</strong></div>
-              <div><span>Preorder days</span><strong>{product.preorderDays ?? "--"}</strong></div>
-              <div><span>Ratings</span><strong>{toFixedRating(product.ratingAverage)} ({product.ratingCount ?? 0})</strong></div>
+              <div><span>{t("productForm.shop")}</span><strong>{product.shopId || "--"}</strong></div>
+              <div><span>{t("productForm.brand")}</span><strong>{product.brand?.brandName || "--"}</strong></div>
+              <div><span>{t("productForm.category")}</span><strong>{product.category?.categoryPath || product.category?.categoryName || "--"}</strong></div>
+              <div><span>{t("productForm.preorder")}</span><strong>{product.isPreorder ? t("productDetail.yes") : t("productDetail.no")}</strong></div>
+              <div><span>{t("productForm.preorderDays")}</span><strong>{product.preorderDays ?? "--"}</strong></div>
+              <div><span>{t("productDetail.ratings")}</span><strong>{toFixedRating(product.ratingAverage)} ({product.ratingCount ?? 0})</strong></div>
             </div>
 
             <div className="detail-description">
-              <span>Mieu ta</span>
+              <span>{t("productForm.description")}</span>
               <p>{product.description || "Khong co mo ta."}</p>
             </div>
           </div>
@@ -110,8 +109,8 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Anh san pham</p>
-                <h2>Gallery</h2>
+                <p className="panel-kicker">{t("productForm.images")}</p>
+                <h2>{t("productDetail.gallery")}</h2>
               </div>
               <span className="panel-badge">{product.images?.length || 0} images</span>
             </div>
@@ -132,8 +131,8 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Thuoc tinh</p>
-                <h2>Attributes</h2>
+                <p className="panel-kicker">{t("productForm.attributes")}</p>
+                <h2>{t("productForm.attributes")}</h2>
               </div>
               <span className="panel-badge">{product.attributes?.length || 0}</span>
             </div>
@@ -145,7 +144,7 @@ export function ProductDetailPage() {
                   </span>
                 ))
               ) : (
-                <p className="empty-hint">Chua co thuoc tinh.</p>
+                <p className="empty-hint">{t("productDetail.noAttributes")}</p>
               )}
             </div>
           </div>
@@ -153,8 +152,8 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Classifications</p>
-                <h2>Variations</h2>
+                <p className="panel-kicker">{t("productForm.classifications")}</p>
+                <h2>{t("productDetail.variations")}</h2>
               </div>
               <span className="panel-badge">{variantSummary}</span>
             </div>
@@ -176,7 +175,7 @@ export function ProductDetailPage() {
                   </div>
                 ))
               ) : (
-                <p className="empty-hint">Chua co classification.</p>
+                <p className="empty-hint">{t("productDetail.noClassifications")}</p>
               )}
             </div>
           </div>
@@ -184,8 +183,8 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Variants</p>
-                <h2>Generated variants</h2>
+                <p className="panel-kicker">{t("productForm.variants")}</p>
+                <h2>{t("productDetail.generatedVariants")}</h2>
               </div>
               <span className="panel-badge">{product.variants?.length || 0}</span>
             </div>
@@ -199,8 +198,8 @@ export function ProductDetailPage() {
                       <span>{formatMoney(variant.price)}</span>
                     </div>
                     <div className="detail-meta-grid compact">
-                      <div><span>Stock</span><strong>{variant.stockQuantity ?? 0}</strong></div>
-                      <div><span>Active</span><strong>{variant.isActive === false ? "No" : "Yes"}</strong></div>
+                      <div><span>{t("productForm.stock")}</span><strong>{variant.stockQuantity ?? 0}</strong></div>
+                      <div><span>{t("productDetail.active")}</span><strong>{variant.isActive === false ? t("productDetail.no") : t("productDetail.yes")}</strong></div>
                     </div>
                     <div className="pill-list">
                       {variant.options?.map((entry, entryIndex) => (
@@ -212,7 +211,7 @@ export function ProductDetailPage() {
                   </article>
                 ))
               ) : (
-                <p className="empty-hint">Chua co variant.</p>
+                <p className="empty-hint">{t("productDetail.noVariants")}</p>
               )}
             </div>
           </div>
@@ -220,17 +219,17 @@ export function ProductDetailPage() {
           <div className="surface-card detail-card">
             <div className="card-heading">
               <div>
-                <p className="panel-kicker">Shipping</p>
-                <h2>Package & providers</h2>
+                <p className="panel-kicker">{t("productForm.shipping")}</p>
+                <h2>{t("productDetail.packageProviders")}</h2>
               </div>
               <span className="panel-badge">{product.shippingProviders?.length || 0} providers</span>
             </div>
 
             <div className="detail-meta-grid">
-              <div><span>Length</span><strong>{product.shipping?.packageLength ?? "--"}</strong></div>
-              <div><span>Width</span><strong>{product.shipping?.packageWidth ?? "--"}</strong></div>
-              <div><span>Height</span><strong>{product.shipping?.packageHeight ?? "--"}</strong></div>
-              <div><span>Weight</span><strong>{product.shipping?.packageWeight ?? "--"}</strong></div>
+              <div><span>{t("productForm.length")}</span><strong>{product.shipping?.packageLength ?? "--"}</strong></div>
+              <div><span>{t("productForm.width")}</span><strong>{product.shipping?.packageWidth ?? "--"}</strong></div>
+              <div><span>{t("productForm.height")}</span><strong>{product.shipping?.packageHeight ?? "--"}</strong></div>
+              <div><span>{t("productForm.weight")}</span><strong>{product.shipping?.packageWeight ?? "--"}</strong></div>
             </div>
 
             <div className="pill-list">
@@ -241,7 +240,7 @@ export function ProductDetailPage() {
                   </span>
                 ))
               ) : (
-                <p className="empty-hint">Chua gan shipping provider.</p>
+                <p className="empty-hint">{t("productDetail.noShippingProviders")}</p>
               )}
             </div>
           </div>
@@ -249,11 +248,11 @@ export function ProductDetailPage() {
 
         <aside className="detail-side">
           <div className="surface-card side-card">
-            <p className="panel-kicker">Quick info</p>
+            <p className="panel-kicker">{t("productDetail.quickInfo")}</p>
             <h2>{product.productId}</h2>
             <div className="detail-meta-grid compact">
-              <div><span>Created</span><strong>{formatDate(product.createdAt)}</strong></div>
-              <div><span>Updated</span><strong>{formatDate(product.updatedAt)}</strong></div>
+              <div><span>{t("productDetail.created")}</span><strong>{formatDate(product.createdAt)}</strong></div>
+              <div><span>{t("productDetail.updated")}</span><strong>{formatDate(product.updatedAt)}</strong></div>
             </div>
           </div>
         </aside>

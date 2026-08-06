@@ -43,6 +43,13 @@ public class ShopController {
                 .build();
     }
 
+    @GetMapping("/shops/by-owner-ids")
+    ApiResponse<List<ShopResponse>> getShopsByOwnerIds(@RequestParam("ownerIds") List<String> ownerIds) {
+        return ApiResponse.<List<ShopResponse>>builder()
+                .result(shopService.getShopsByOwnerIds(ownerIds))
+                .build();
+    }
+
     @GetMapping("/shops/{shopId}")
     ApiResponse<ShopResponse> getShopById(@org.springframework.web.bind.annotation.PathVariable String shopId) {
         return ApiResponse.<ShopResponse>builder()

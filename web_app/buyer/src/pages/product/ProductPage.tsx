@@ -33,7 +33,7 @@ const formatRating = (value?: number | null) => (value && value > 0 ? value.toFi
 
 const resolveTryOnType = (category?: ProductDetail["category"] | null) => {
     const configuredType = category?.tryOnType;
-    if (configuredType === "upper_body" || configuredType === "lower_body") {
+    if (configuredType === "upper" || configuredType === "lower") {
         return configuredType;
     }
 
@@ -42,10 +42,10 @@ const resolveTryOnType = (category?: ProductDetail["category"] | null) => {
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
     if (categoryText.includes("ao") || categoryText.includes("shirt") || categoryText.includes("top")) {
-        return "upper_body";
+        return "upper";
     }
     if (categoryText.includes("quan") || categoryText.includes("pants") || categoryText.includes("trouser")) {
-        return "lower_body";
+        return "lower";
     }
 
     return "";
@@ -337,7 +337,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                     <span className="text-[9px] uppercase tracking-[0.2em] text-[var(--accent)] font-bold mb-1 block">
                                         Virtual Fitting Room
                                     </span>
-                                    <h3 className="text-base font-serif font-bold text-[var(--text)] tracking-wide">Thử đồ thông minh AI</h3>
+                                    <h3 className="text-base font-serif font-bold text-[var(--text)] tracking-wide">{t("product.aiTryOnTitle")}</h3>
                                     <p className="text-xs text-[var(--text-muted)] leading-relaxed font-sans max-w-sm mt-1">
                                         Xem sản phẩm trông thế nào trên cơ thể bạn bằng công nghệ thử đồ thông minh của Atelier.
                                     </p>
@@ -376,7 +376,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
 
                         {/* Pricing details */}
                         <div className="bg-[var(--surface-2)] p-4 rounded-[6px] border border-[var(--border)]/80">
-                            <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold block mb-1">Giá bán</span>
+                            <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold block mb-1">{t("product.detail.price")}</span>
                             
                             {selectedVariant ? (
                                 <div className="space-y-1">
@@ -478,7 +478,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                     )}
                                 </div>
                                 <div>
-                                    <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold">Cửa hàng</span>
+                                    <span className="text-[9px] uppercase tracking-wider text-[var(--text-soft)] font-bold">{t("product.detail.shopInfo")}</span>
                                     <h3 className="text-xs font-serif font-bold text-[var(--text)] leading-tight">
                                         {shopInfo?.name || t("common.loading")}
                                     </h3>
@@ -512,7 +512,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                         <div className="space-y-4 pt-4 border-t border-[var(--border)]/55">
                             {product.description && (
                                 <div className="space-y-1">
-                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Mô tả sản phẩm</h4>
+                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">{t("product.detail.description")}</h4>
                                     <p className="text-xs text-[var(--text-muted)] leading-relaxed font-sans">{product.description}</p>
                                 </div>
                             )}
@@ -520,7 +520,7 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                             {/* Specifications Table */}
                             {(product.attributes.length > 0 || product.shipping) && (
                                 <div className="space-y-2">
-                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">Thông tin chi tiết</h4>
+                                    <h4 className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)]">{t("product.details")}</h4>
                                     <div className="border border-solid border-[var(--border)] rounded-[6px] overflow-hidden text-xs">
                                         {product.attributes.map((attr) => (
                                             <div key={attr.attributeId} className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
@@ -529,17 +529,17 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                             </div>
                                         ))}
                                         <div className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
-                                            <span className="text-[var(--text-soft)]">Nguồn gốc</span>
+                                            <span className="text-[var(--text-soft)]">{t("product.detail.origin")}</span>
                                             <span className="font-semibold text-[var(--text)]">{product.originCountry}</span>
                                         </div>
                                         {product.shipping && (
                                             <>
                                                 <div className="flex justify-between p-2.5 border-b border-solid border-[var(--border)]/50 bg-[var(--surface)]">
-                                                    <span className="text-[var(--text-soft)]">Trọng lượng</span>
+                                                    <span className="text-[var(--text-soft)]">{t("product.detail.weight")}</span>
                                                     <span className="font-semibold text-[var(--text)]">{product.shipping.packageWeight}g</span>
                                                 </div>
                                                 <div className="flex justify-between p-2.5 bg-[var(--surface)]">
-                                                    <span className="text-[var(--text-soft)]">Kích thước</span>
+                                                    <span className="text-[var(--text-soft)]">{t("product.detail.dimensions")}</span>
                                                     <span className="font-semibold text-[var(--text)] text-right">
                                                         {product.shipping.packageLength} x {product.shipping.packageWidth} x {product.shipping.packageHeight} cm
                                                     </span>

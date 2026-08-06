@@ -1,21 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { orderApi } from "../../features/order/api/orderApi";
-import { getOrderStatusLabel } from "../../features/order/status";
 import type { ComplaintCreateRequest, ComplaintResponse, OrderSummaryResponse } from "../../features/order/types";
 import "./ComplaintPage.css";
 
-const COMPLAINT_STATUS_LABELS: Record<string, string> = {
-  OPEN: "Submitted",
-  INVESTIGATING: "Investigating",
-  RESOLVED: "Resolved",
-  REJECTED: "Rejected",
-};
-
-const formatDate = (value?: string | null) =>
+const formatDate = (value: string | null | undefined, language: string) =>
   value
-    ? new Date(value).toLocaleString("vi-VN", {
+    ? new Date(value).toLocaleString(language === "vi" ? "vi-VN" : "en-US", {
         hour: "2-digit",
         minute: "2-digit",
         day: "2-digit",
@@ -25,6 +18,7 @@ const formatDate = (value?: string | null) =>
     : "";
 
 export const ComplaintPage = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const selectedState = (location.state as { orderId?: string; orderItemId?: string } | null) ?? null;
@@ -66,7 +60,7 @@ export const ComplaintPage = () => {
           setSelectedOrderItemId(initialItem?.orderItemId || "");
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Unable to load orders.");
+        setError(loadError instanceof Error ? loadError.message : t("complaint.loadOrdersError"));
       } finally {
         setLoading(false);
       }
@@ -96,13 +90,13 @@ export const ComplaintPage = () => {
     setSelectedOrderItemId(matchedItem?.orderItemId || "");
   }, [selectedOrder, selectedState?.orderItemId]);
 
-  const selectedItemShopName = selectedItem?.shopName || selectedItem?.shopId || "Not selected";
+  const selectedItemShopName = selectedItem?.shopName || selectedItem?.shopId || t("complaint.notSelected");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!selectedOrderId) {
-      setError("Please select an order.");
+      setError(t("complaint.selectOrderError"));
       return;
     }
 
@@ -126,14 +120,14 @@ export const ComplaintPage = () => {
       await orderApi.createComplaint(payload);
       const complaintData = await orderApi.getMyComplaints();
       setComplaints(complaintData);
-      setMessage("Complaint submitted. Admin will respond here after reviewing it.");
+      setMessage(t("complaint.submitted"));
       setSubject("");
       setReason("");
       setDetails("");
       setRequestRefund(false);
       setEvidenceFiles([]);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to submit complaint.");
+      setError(submitError instanceof Error ? submitError.message : t("complaint.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -145,12 +139,12 @@ export const ComplaintPage = () => {
       <div className="complaint-shell">
         <div className="complaint-heading">
           <div>
-            <span className="complaint-kicker">Support</span>
-            <h1>Complaint Center</h1>
-            <p>Send order-related issues to marketplace admin and track the response status in one place.</p>
+            <span className="complaint-kicker">{t("complaint.kicker")}</span>
+            <h1>{t("complaint.centerTitle")}</h1>
+            <p>{t("complaint.centerDescription")}</p>
           </div>
           <button className="complaint-back-btn" onClick={() => navigate("/orders")}>
-            My Orders
+            {t("complaint.myOrders")}
           </button>
         </div>
 
@@ -158,13 +152,13 @@ export const ComplaintPage = () => {
         {message ? <div className="complaint-message success">{message}</div> : null}
 
         {loading ? (
-          <div className="complaint-state">Loading orders...</div>
+          <div className="complaint-state">{t("complaint.loadingOrders")}</div>
         ) : (
           <div className="complaint-layout">
             <aside className="complaint-card complaint-picker">
               <div className="complaint-card-title">
-                <h3>Select order</h3>
-                <span>{orders.length} order(s)</span>
+                <h3>{t("complaint.selectOrder")}</h3>
+                <span>{t("complaint.orderCount", { count: orders.length })}</span>
               </div>
               <div className="complaint-order-list">
                 {orders.map((order) => {
@@ -181,16 +175,16 @@ export const ComplaintPage = () => {
                       {firstItem?.productImage ? (
                         <img src={firstItem.productImage} alt={firstItem.productName} />
                       ) : (
-                        <span className="complaint-order-image-placeholder">No image</span>
+                        <span className="complaint-order-image-placeholder">{t("complaint.noImage")}</span>
                       )}
                       <div className="complaint-order-card-body">
                         <div>
                           <strong>#{order.orderId}</strong>
-                          <p>{getOrderStatusLabel(order.status)}</p>
+                          <p>{t(`order.status.${order.status}`, order.status)}</p>
                         </div>
                         <div className="complaint-order-product">
-                          <span>{firstItem?.productName || "No product information"}</span>
-                          {remainingItems > 0 ? <small>+{remainingItems} more item(s)</small> : null}
+                          <span>{firstItem?.productName || t("complaint.noProductInfo")}</span>
+                          {remainingItems > 0 ? <small>{t("complaint.moreItems", { count: remainingItems })}</small> : null}
                         </div>
                       </div>
                     </button>
@@ -202,16 +196,16 @@ export const ComplaintPage = () => {
             <form className="complaint-card complaint-form" onSubmit={handleSubmit}>
               <div className="complaint-context">
                 <div>
-                  <span className="complaint-context-label">Complaint context</span>
+                  <span className="complaint-context-label">{t("complaint.context")}</span>
                   <strong>{selectedItemShopName}</strong>
-                  <p>{selectedItem ? selectedItem.productName : "Select an order item to continue."}</p>
+                  <p>{selectedItem ? selectedItem.productName : t("complaint.selectItemPrompt")}</p>
                 </div>
                 {selectedItem?.productImage ? <img src={selectedItem.productImage} alt={selectedItem.productName} /> : null}
               </div>
 
               <div className="complaint-grid">
                 <label>
-                  <span>Order item</span>
+                  <span>{t("complaint.orderItem")}</span>
                   <select value={selectedOrderItemId} onChange={(event) => setSelectedOrderItemId(event.target.value)}>
                     {selectedOrder?.items.map((item) => (
                       <option key={item.orderItemId} value={item.orderItemId}>
@@ -222,51 +216,51 @@ export const ComplaintPage = () => {
                 </label>
 
                 <label>
-                  <span>Refund request</span>
+                  <span>{t("complaint.refundRequest")}</span>
                   <div className="complaint-switch">
                     <input
                       type="checkbox"
                       checked={requestRefund}
                       onChange={(event) => setRequestRefund(event.target.checked)}
                     />
-                    <span>Ask admin to review refund eligibility</span>
+                    <span>{t("complaint.refundEligibility")}</span>
                   </div>
                 </label>
               </div>
 
               <label>
-                <span>Subject</span>
+                <span>{t("complaint.subjectLabel")}</span>
                 <input
                   value={subject}
                   onChange={(event) => setSubject(event.target.value)}
-                  placeholder="Example: Wrong item delivered"
+                  placeholder={t("complaint.subjectPlaceholder")}
                   required
                 />
               </label>
 
               <label>
-                <span>Reason</span>
+                <span>{t("complaint.reasonLabel")}</span>
                 <textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   rows={4}
-                  placeholder="Describe the main issue."
+                  placeholder={t("complaint.reasonPlaceholder")}
                   required
                 />
               </label>
 
               <label>
-                <span>Additional details</span>
+                <span>{t("complaint.detailsLabel")}</span>
                 <textarea
                   value={details}
                   onChange={(event) => setDetails(event.target.value)}
                   rows={4}
-                  placeholder="Add timeline, product condition, seller response, or other context."
+                  placeholder={t("complaint.detailsPlaceholder")}
                 />
               </label>
 
               <label>
-                <span>Evidence images</span>
+                <span>{t("complaint.evidenceImages")}</span>
                 <input
                   type="file"
                   multiple
@@ -285,10 +279,10 @@ export const ComplaintPage = () => {
 
               <div className="complaint-form-actions">
                 <button type="button" className="complaint-back-btn" onClick={() => navigate("/orders")}>
-                  Cancel
+                  {t("complaint.cancel")}
                 </button>
                 <button type="submit" className="complaint-submit-btn" disabled={submitting || !selectedOrderId}>
-                  {submitting ? "Submitting..." : "Submit complaint"}
+                  {submitting ? t("complaint.submitting") : t("complaint.submit")}
                 </button>
               </div>
             </form>
@@ -297,11 +291,11 @@ export const ComplaintPage = () => {
 
         <section className="complaint-card complaint-history">
           <div className="complaint-card-title">
-            <h3>My complaints</h3>
-            <span>{complaints.length} case(s)</span>
+            <h3>{t("complaint.mine")}</h3>
+            <span>{t("complaint.caseCount", { count: complaints.length })}</span>
           </div>
           {complaints.length === 0 ? (
-            <div className="complaint-state inline">No complaints yet.</div>
+            <div className="complaint-state inline">{t("complaint.empty")}</div>
           ) : (
             <div className="complaint-history-list">
               {complaints.map((complaint) => (
@@ -309,30 +303,30 @@ export const ComplaintPage = () => {
                   <div className="complaint-history-top">
                     <div>
                       <strong>#{complaint.complaintId}</strong>
-                      <p>Order #{complaint.orderId}</p>
-                      {complaint.createdAt ? <p>{formatDate(complaint.createdAt)}</p> : null}
+                      <p>{t("complaint.orderLabel", { id: complaint.orderId })}</p>
+                      {complaint.createdAt ? <p>{formatDate(complaint.createdAt, i18n.language)}</p> : null}
                     </div>
                     <span className={`complaint-history-status ${complaint.status.toLowerCase()}`}>
-                      {COMPLAINT_STATUS_LABELS[complaint.status] ?? complaint.status}
+                      {t(`complaint.status.${complaint.status}`, complaint.status)}
                     </span>
                   </div>
                   <div className="complaint-history-body">
                     <p>
-                      <strong>Subject</strong>
+                      <strong>{t("complaint.subjectLabel")}</strong>
                       <span>{complaint.subject}</span>
                     </p>
                     <p>
-                      <strong>Reason</strong>
+                      <strong>{t("complaint.reasonLabel")}</strong>
                       <span>{complaint.reason}</span>
                     </p>
                   </div>
                   {complaint.resolutionNote ? (
                     <div className="complaint-resolution">
-                      <strong>Admin response</strong>
+                      <strong>{t("complaint.adminResponse")}</strong>
                       <p>{complaint.resolutionNote}</p>
                     </div>
                   ) : (
-                    <p className="complaint-empty-note">Waiting for admin response.</p>
+                    <p className="complaint-empty-note">{t("complaint.waitingResponse")}</p>
                   )}
                 </article>
               ))}

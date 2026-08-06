@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   collectionApi,
   type CollectionProductDetail,
@@ -38,6 +39,7 @@ const statusTone = (status: CollectionResponse["status"]) => {
 };
 
 export function CollectionsPage() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<CollectionResponse[]>([]);
   const [selected, setSelected] = useState<CollectionResponse | null>(null);
   const [form, setForm] = useState<CollectionForm>(DEFAULT_FORM);
@@ -52,6 +54,7 @@ export function CollectionsPage() {
   const [productQuery, setProductQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export function CollectionsPage() {
         setSelected(data.find((item) => item.collectionId === selected.collectionId) ?? null);
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load collections.");
+      setError(loadError instanceof Error ? loadError.message : t("collectionsAdmin.loadError"));
     } finally {
       setLoading(false);
     }
@@ -84,7 +87,7 @@ export function CollectionsPage() {
       const data = await collectionApi.listProducts(1, 80);
       setProductOptions(data);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load products.");
+      setError(loadError instanceof Error ? loadError.message : t("collectionsAdmin.productsLoadError"));
     } finally {
       setLoadingProductOptions(false);
     }
@@ -142,15 +145,16 @@ export function CollectionsPage() {
     };
   }, [selectedItems]);
 
-  const startNew = () => {
+  const openCreate = () => {
     setSelected(null);
     setForm(DEFAULT_FORM);
     setProductId("");
     setShopId("");
     setProductOrder("100");
+    setFormOpen(true);
   };
 
-  const edit = (item: CollectionResponse) => {
+  const selectCollection = (item: CollectionResponse) => {
     setSelected(item);
     setForm({
       title: item.title,
@@ -164,6 +168,11 @@ export function CollectionsPage() {
     });
   };
 
+  const openEdit = (item: CollectionResponse) => {
+    selectCollection(item);
+    setFormOpen(true);
+  };
+
   const uploadImage = async (file?: File | null) => {
     if (!file) return;
     try {
@@ -171,9 +180,9 @@ export function CollectionsPage() {
       setError(null);
       const imageUrl = await collectionApi.uploadImage(file);
       setForm((current) => ({ ...current, imageUrl }));
-      setMessage("Image uploaded.");
+      setMessage(t("collectionsAdmin.imageUploaded"));
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Unable to upload image.");
+      setError(uploadError instanceof Error ? uploadError.message : t("collectionsAdmin.imageUploadError"));
     } finally {
       setUploadingImage(false);
     }
@@ -182,7 +191,7 @@ export function CollectionsPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.title.trim()) {
-      setError("Collection title is required.");
+      setError(t("collectionsAdmin.titleRequired"));
       return;
     }
 
@@ -202,16 +211,18 @@ export function CollectionsPage() {
       setError(null);
       setMessage(null);
       if (selected) {
-        await collectionApi.update(selected.collectionId, payload);
-        setMessage("Collection updated.");
+        const updated = await collectionApi.update(selected.collectionId, payload);
+        setSelected(updated);
+        setMessage(t("collectionsAdmin.updated"));
       } else {
-        await collectionApi.create(payload);
-        setMessage("Collection created.");
+        const created = await collectionApi.create(payload);
+        setSelected(created);
+        setMessage(t("collectionsAdmin.created"));
       }
       await load();
-      startNew();
+      setFormOpen(false);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to save collection.");
+      setError(submitError instanceof Error ? submitError.message : t("collectionsAdmin.saveError"));
     } finally {
       setSaving(false);
     }
@@ -224,7 +235,7 @@ export function CollectionsPage() {
       shopId: shopId.trim() || null,
       sortOrder: Number(productOrder || 100),
     });
-    setMessage("Product added to collection.");
+    setMessage(t("collectionsAdmin.productAdded"));
     setProductId("");
     setShopId("");
     await load();
@@ -233,27 +244,33 @@ export function CollectionsPage() {
   const removeProduct = async (targetProductId: string) => {
     if (!selected) return;
     await collectionApi.removeProduct(selected.collectionId, targetProductId);
-    setMessage("Product removed from collection.");
+    setMessage(t("collectionsAdmin.productRemoved"));
     await load();
   };
 
   const activate = async (item: CollectionResponse) => {
     await collectionApi.activate(item.collectionId);
-    setMessage("Collection activated.");
+    setMessage(t("collectionsAdmin.activated"));
     await load();
   };
 
   const deactivate = async (item: CollectionResponse) => {
     await collectionApi.deactivate(item.collectionId);
-    setMessage("Collection disabled.");
+    setMessage(t("collectionsAdmin.disabled"));
     await load();
   };
 
   const remove = async (item: CollectionResponse) => {
-    if (!window.confirm("Delete this collection?")) return;
+    if (!window.confirm(t("collectionsAdmin.confirmDelete"))) return;
     await collectionApi.delete(item.collectionId);
-    if (selected?.collectionId === item.collectionId) startNew();
-    setMessage("Collection deleted.");
+    if (selected?.collectionId === item.collectionId) {
+      setSelected(null);
+      setForm(DEFAULT_FORM);
+      setProductId("");
+      setShopId("");
+      setProductOrder("100");
+    }
+    setMessage(t("collectionsAdmin.deleted"));
     await load();
   };
 
@@ -282,9 +299,9 @@ export function CollectionsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Marketing</p>
-          <h1>Collections</h1>
-          <p>Manage homepage and campaign collections, then attach product IDs to each collection.</p>
+          <p className="admin-kicker">{t("collectionsAdmin.kicker")}</p>
+          <h1>{t("collectionsAdmin.title")}</h1>
+          <p>{t("collectionsAdmin.subtitle")}</p>
         </div>
       </div>
 
@@ -293,8 +310,9 @@ export function CollectionsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search collections..."
+          placeholder={t("collectionsAdmin.searchPlaceholder")}
         />
+        <button type="button" onClick={openCreate}>{t("collectionsAdmin.create")}</button>
       </div>
 
       {error ? <div className="admin-notice error">{error}</div> : null}
@@ -304,84 +322,45 @@ export function CollectionsPage() {
         <div className="admin-card admin-detail-panel admin-collection-editor">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Update collection" : "Create collection"}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>HOME_FEATURED appears on buyer home.</p>
+              <h3 style={{ margin: 0 }}>{selected ? t("collectionsAdmin.detail") : t("collectionsAdmin.noneSelected")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("collectionsAdmin.selectHint")}</p>
             </div>
-            <button type="button" onClick={startNew}>Reset</button>
+            {selected ? <button type="button" onClick={() => openEdit(selected)}>{t("collectionsAdmin.edit")}</button> : null}
           </div>
 
-          <form className="admin-detail-stack" onSubmit={submit}>
-            <label>
-              <span className="admin-detail-label">Title</span>
-              <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
-            </label>
-            <label>
-              <span className="admin-detail-label">Subtitle</span>
-              <input value={form.subtitle} onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} />
-            </label>
-            <label>
-              <span className="admin-detail-label">Description</span>
-              <textarea rows={4} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
-            </label>
-            <label>
-              <span className="admin-detail-label">Upload image</span>
-              <input type="file" accept="image/*" onChange={(event) => void uploadImage(event.target.files?.[0] ?? null)} />
-            </label>
-            <label>
-              <span className="admin-detail-label">Image URL</span>
-              <input value={form.imageUrl} onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))} />
-            </label>
-            {form.imageUrl ? (
-              <div className="admin-image-preview">
-                <img src={form.imageUrl} alt="Collection preview" />
+          {selected ? (
+            <div className="admin-collection-showcase">
+              <div className="admin-collection-showcase-media">
+                {selected.imageUrl ? <img src={selected.imageUrl} alt={selected.title} /> : "COL"}
               </div>
-            ) : null}
-            <label>
-              <span className="admin-detail-label">Target URL</span>
-              <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
-            </label>
-            <label>
-              <span className="admin-detail-label">Placement</span>
-              <select value={form.placement} onChange={(event) => setForm((current) => ({ ...current, placement: event.target.value as CollectionForm["placement"] }))}>
-                <option value="HOME_FEATURED">HOME_FEATURED</option>
-                <option value="CAMPAIGN">CAMPAIGN</option>
-                <option value="SHOP_FEATURED">SHOP_FEATURED</option>
-              </select>
-            </label>
-            <label>
-              <span className="admin-detail-label">Status</span>
-              <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as CollectionForm["status"] }))}>
-                <option value="DRAFT">DRAFT</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="DISABLED">DISABLED</option>
-              </select>
-            </label>
-            <label>
-              <span className="admin-detail-label">Sort order</span>
-              <input type="number" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-            </label>
-            <button type="submit" disabled={saving || uploadingImage}>
-              {saving ? "Saving..." : uploadingImage ? "Uploading..." : selected ? "Update" : "Create"}
-            </button>
-          </form>
+              <div>
+                <span className={`admin-status ${statusTone(selected.status)}`}>{selected.status}</span>
+                <h2>{selected.title}</h2>
+                <p>{selected.subtitle || selected.description || t("collectionsAdmin.noDescription")}</p>
+                <small>{selected.placement} - #{selected.sortOrder ?? 100} - {t("collectionsAdmin.productCount", { count: selectedItems.length })}</small>
+              </div>
+            </div>
+          ) : (
+            <div className="admin-empty">{t("collectionsAdmin.chooseEmpty")}</div>
+          )}
 
           {selected ? (
             <div className="admin-detail-stack admin-collection-products">
-              <h3 style={{ margin: 0 }}>Collection products</h3>
+              <h3 style={{ margin: 0 }}>{t("collectionsAdmin.productsTitle")}</h3>
               <div className="admin-collection-add-product">
                 <label>
-                  <span className="admin-detail-label">Selected product</span>
+                  <span className="admin-detail-label">{t("collectionsAdmin.selectedProduct")}</span>
                   <input value={productId} readOnly />
                 </label>
                 <label>
-                  <span className="admin-detail-label">Shop ID</span>
+                  <span className="admin-detail-label">{t("collectionsAdmin.shopId")}</span>
                   <input value={shopId} onChange={(event) => setShopId(event.target.value)} />
                 </label>
                 <label>
-                  <span className="admin-detail-label">Sort order</span>
+                  <span className="admin-detail-label">{t("collectionsAdmin.sortOrder")}</span>
                   <input type="number" value={productOrder} onChange={(event) => setProductOrder(event.target.value)} />
                 </label>
-                <button type="button" onClick={() => void addProduct()}>Add product</button>
+                <button type="button" onClick={() => void addProduct()}>{t("collectionsAdmin.addProduct")}</button>
               </div>
 
               <div className="admin-collection-product-picker">
@@ -390,11 +369,11 @@ export function CollectionsPage() {
                     className="admin-search-input"
                     value={productQuery}
                     onChange={(event) => setProductQuery(event.target.value)}
-                    placeholder="Search products to add..."
+                    placeholder={t("collectionsAdmin.searchProducts")}
                   />
-                  <button type="button" onClick={() => void loadProductOptions()}>Refresh products</button>
+                  <button type="button" onClick={() => void loadProductOptions()}>{t("collectionsAdmin.refreshProducts")}</button>
                 </div>
-                {loadingProductOptions ? <div className="admin-empty">Loading products...</div> : null}
+                {loadingProductOptions ? <div className="admin-empty">{t("collectionsAdmin.loadingProducts")}</div> : null}
                 <div className="admin-collection-product-options">
                   {filteredProductOptions.slice(0, 12).map((product) => {
                     const imageUrl = productImage(product);
@@ -421,18 +400,18 @@ export function CollectionsPage() {
                 </div>
               </div>
 
-              {loadingProducts ? <div className="admin-empty">Loading products...</div> : null}
-              {selectedItems.length === 0 ? <div className="admin-empty">No products in this collection.</div> : null}
+              {loadingProducts ? <div className="admin-empty">{t("collectionsAdmin.loadingProducts")}</div> : null}
+              {selectedItems.length === 0 ? <div className="admin-empty">{t("collectionsAdmin.emptyProducts")}</div> : null}
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Product</th>
-                      <th>Price</th>
-                      <th>Variants</th>
-                      <th>Shop ID</th>
-                      <th>Order</th>
-                      <th className="admin-table-actions">Action</th>
+                      <th>{t("collectionsAdmin.product")}</th>
+                      <th>{t("collectionsAdmin.price")}</th>
+                      <th>{t("collectionsAdmin.variants")}</th>
+                      <th>{t("collectionsAdmin.shopId")}</th>
+                      <th>{t("collectionsAdmin.order")}</th>
+                      <th className="admin-table-actions">{t("collectionsAdmin.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -457,7 +436,7 @@ export function CollectionsPage() {
                           <td>{item.shopId || "-"}</td>
                           <td>{item.sortOrder}</td>
                           <td className="admin-table-actions">
-                            <button type="button" onClick={() => void removeProduct(item.productId)}>Remove</button>
+                            <button type="button" onClick={() => void removeProduct(item.productId)}>{t("collectionsAdmin.remove")}</button>
                           </td>
                         </tr>
                       );
@@ -472,27 +451,27 @@ export function CollectionsPage() {
         <div className="admin-card admin-detail-panel admin-collection-list-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Collection list</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Active HOME_FEATURED collections appear on buyer home.</p>
+              <h3 style={{ margin: 0 }}>{t("collectionsAdmin.listTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("collectionsAdmin.listSubtitle")}</p>
             </div>
-            <button type="button" onClick={() => void load()}>Refresh</button>
+            <button type="button" onClick={() => void load()}>{t("collectionsAdmin.refresh")}</button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Loading collections...</div>
+            <div className="admin-empty">{t("collectionsAdmin.loading")}</div>
           ) : filteredItems.length === 0 ? (
-            <div className="admin-empty">No collections yet.</div>
+            <div className="admin-empty">{t("collectionsAdmin.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Collection</th>
-                      <th>Placement</th>
-                      <th>Status</th>
-                      <th>Products</th>
-                      <th className="admin-table-actions">Action</th>
+                      <th>{t("collectionsAdmin.collection")}</th>
+                      <th>{t("collectionsAdmin.placement")}</th>
+                      <th>{t("collectionsAdmin.status")}</th>
+                      <th>{t("collectionsAdmin.products")}</th>
+                      <th className="admin-table-actions">{t("collectionsAdmin.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -511,10 +490,11 @@ export function CollectionsPage() {
                         <td><span className={`admin-status ${statusTone(item.status)}`}>{item.status}</span></td>
                         <td>{item.items?.length ?? 0}</td>
                         <td className="admin-table-actions">
-                          <button type="button" onClick={() => edit(item)}>Edit</button>
-                          <button type="button" onClick={() => void activate(item)}>Activate</button>
-                          <button type="button" onClick={() => void deactivate(item)}>Pause</button>
-                          <button type="button" onClick={() => void remove(item)}>Delete</button>
+                          <button type="button" onClick={() => selectCollection(item)}>{t("collectionsAdmin.view")}</button>
+                          <button type="button" onClick={() => openEdit(item)}>{t("collectionsAdmin.edit")}</button>
+                          <button type="button" onClick={() => void activate(item)}>{t("collectionsAdmin.activate")}</button>
+                          <button type="button" onClick={() => void deactivate(item)}>{t("collectionsAdmin.pause")}</button>
+                          <button type="button" onClick={() => void remove(item)}>{t("collectionsAdmin.delete")}</button>
                         </td>
                       </tr>
                     ))}
@@ -523,16 +503,88 @@ export function CollectionsPage() {
               </div>
 
               <div className="admin-pagination">
-                <span>Page {currentPage} / {totalPages} - {filteredItems.length} collection(s)</span>
+                <span>{t("collectionsAdmin.pageSummary", { page: currentPage, totalPages, count: filteredItems.length })}</span>
                 <div className="admin-pagination-actions">
-                  <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>Previous</button>
-                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>Next</button>
+                  <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>{t("collectionsAdmin.previous")}</button>
+                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>{t("collectionsAdmin.next")}</button>
                 </div>
               </div>
             </>
           )}
         </div>
       </div>
+
+      {formOpen ? (
+        <div className="admin-modal-backdrop" role="presentation" onMouseDown={() => setFormOpen(false)}>
+          <div className="admin-modal admin-collection-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="admin-detail-head">
+              <div>
+                <h3 style={{ margin: 0 }}>{selected ? t("collectionsAdmin.updateTitle") : t("collectionsAdmin.createTitle")}</h3>
+                <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("collectionsAdmin.formSubtitle")}</p>
+              </div>
+              <button type="button" onClick={() => setFormOpen(false)}>{t("collectionsAdmin.close")}</button>
+            </div>
+
+            <form className="admin-detail-stack admin-collection-modal-grid" onSubmit={submit}>
+              <label>
+                <span className="admin-detail-label">{t("collectionsAdmin.titleLabel")}</span>
+                <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
+              </label>
+              <label>
+                <span className="admin-detail-label">{t("collectionsAdmin.subtitleLabel")}</span>
+                <input value={form.subtitle} onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} />
+              </label>
+              <label className="admin-collection-modal-full">
+                <span className="admin-detail-label">{t("collectionsAdmin.descriptionLabel")}</span>
+                <textarea rows={4} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
+              </label>
+              <label>
+                <span className="admin-detail-label">{t("collectionsAdmin.uploadImage")}</span>
+                <input type="file" accept="image/*" onChange={(event) => void uploadImage(event.target.files?.[0] ?? null)} />
+              </label>
+              <label>
+                <span className="admin-detail-label">{t("collectionsAdmin.sortOrder")}</span>
+                <input type="number" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+              </label>
+              <label className="admin-collection-modal-full">
+                <span className="admin-detail-label">{t("collectionsAdmin.imageUrl")}</span>
+                <input value={form.imageUrl} onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))} />
+              </label>
+              {form.imageUrl ? (
+                <div className="admin-image-preview admin-collection-modal-full">
+                  <img src={form.imageUrl} alt={t("collectionsAdmin.previewAlt")} />
+                </div>
+              ) : null}
+              <label className="admin-collection-modal-full">
+                <span className="admin-detail-label">{t("collectionsAdmin.targetUrl")}</span>
+                <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
+              </label>
+              <label>
+                <span className="admin-detail-label">Placement</span>
+                <select value={form.placement} onChange={(event) => setForm((current) => ({ ...current, placement: event.target.value as CollectionForm["placement"] }))}>
+                  <option value="HOME_FEATURED">HOME_FEATURED</option>
+                  <option value="CAMPAIGN">CAMPAIGN</option>
+                  <option value="SHOP_FEATURED">SHOP_FEATURED</option>
+                </select>
+              </label>
+              <label>
+                <span className="admin-detail-label">Status</span>
+                <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as CollectionForm["status"] }))}>
+                  <option value="DRAFT">DRAFT</option>
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="DISABLED">DISABLED</option>
+                </select>
+              </label>
+              <div className="admin-modal-actions admin-collection-modal-full">
+                <button type="button" onClick={() => setFormOpen(false)}>{t("collectionsAdmin.cancel")}</button>
+                <button type="submit" disabled={saving || uploadingImage}>
+                  {saving ? t("collectionsAdmin.saving") : uploadingImage ? t("collectionsAdmin.uploading") : selected ? t("collectionsAdmin.update") : t("collectionsAdmin.create")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

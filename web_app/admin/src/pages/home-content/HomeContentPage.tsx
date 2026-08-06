@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   homeContentApi,
   type HomeContentBlockRequest,
@@ -35,6 +36,7 @@ const statusTone = (status: HomeContentBlockResponse["status"]) => {
 };
 
 export function HomeContentPage() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<HomeContentBlockResponse[]>([]);
   const [selected, setSelected] = useState<HomeContentBlockResponse | null>(null);
   const [form, setForm] = useState<HomeContentForm>(DEFAULT_FORM);
@@ -56,7 +58,7 @@ export function HomeContentPage() {
       }
     } catch (loadError) {
       setItems([]);
-      setError(loadError instanceof Error ? loadError.message : "Unable to load home content.");
+      setError(loadError instanceof Error ? loadError.message : t("homeContentAdmin.loadError"));
     } finally {
       setLoading(false);
     }
@@ -105,7 +107,7 @@ export function HomeContentPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.blockKey.trim() || !form.title.trim()) {
-      setError("Block key and title are required.");
+      setError(t("homeContentAdmin.required"));
       return;
     }
 
@@ -125,15 +127,15 @@ export function HomeContentPage() {
       setMessage(null);
       if (selected) {
         await homeContentApi.update(selected.id, payload);
-        setMessage("Home content updated.");
+        setMessage(t("homeContentAdmin.updated"));
       } else {
         await homeContentApi.create(payload);
-        setMessage("Home content created.");
+        setMessage(t("homeContentAdmin.created"));
       }
       await load();
       startNew();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to save home content.");
+      setError(submitError instanceof Error ? submitError.message : t("homeContentAdmin.saveError"));
     } finally {
       setSaving(false);
     }
@@ -141,21 +143,21 @@ export function HomeContentPage() {
 
   const activate = async (item: HomeContentBlockResponse) => {
     await homeContentApi.activate(item.id);
-    setMessage("Home content activated.");
+    setMessage(t("homeContentAdmin.activated"));
     await load();
   };
 
   const deactivate = async (item: HomeContentBlockResponse) => {
     await homeContentApi.deactivate(item.id);
-    setMessage("Home content paused.");
+    setMessage(t("homeContentAdmin.paused"));
     await load();
   };
 
   const remove = async (item: HomeContentBlockResponse) => {
-    if (!window.confirm("Delete this home content block?")) return;
+    if (!window.confirm(t("homeContentAdmin.confirmDelete"))) return;
     await homeContentApi.delete(item.id);
     if (selected?.id === item.id) startNew();
-    setMessage("Home content deleted.");
+    setMessage(t("homeContentAdmin.deleted"));
     await load();
   };
 
@@ -163,9 +165,9 @@ export function HomeContentPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Homepage</p>
-          <h1>Home Content</h1>
-          <p>Manage buyer homepage collections, story, and philosophy blocks.</p>
+          <p className="admin-kicker">{t("homeContentAdmin.kicker")}</p>
+          <h1>{t("homeContentAdmin.title")}</h1>
+          <p>{t("homeContentAdmin.subtitle")}</p>
         </div>
       </div>
 
@@ -174,7 +176,7 @@ export function HomeContentPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search home content..."
+          placeholder={t("homeContentAdmin.searchPlaceholder")}
         />
       </div>
 
@@ -185,70 +187,70 @@ export function HomeContentPage() {
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>{selected ? "Update block" : "Create block"}</h3>
+              <h3 style={{ margin: 0 }}>{selected ? t("homeContentAdmin.updateBlock") : t("homeContentAdmin.createBlock")}</h3>
               <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>
                 Suggested keys: collection-1, collection-2, collection-3, story, philosophy.
               </p>
             </div>
-            <button type="button" onClick={startNew}>Reset</button>
+            <button type="button" onClick={startNew}>{t("homeContentAdmin.reset")}</button>
           </div>
 
           <form className="admin-detail-stack" onSubmit={submit}>
             <label>
-              <span className="admin-detail-label">Block key</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.blockKey")}</span>
               <input value={form.blockKey} onChange={(event) => setForm((current) => ({ ...current, blockKey: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Title</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.titleLabel")}</span>
               <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Subtitle</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.subtitleLabel")}</span>
               <input value={form.subtitle} onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Body</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.body")}</span>
               <textarea rows={5} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Image URL</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.imageUrl")}</span>
               <input value={form.imageUrl} onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Target URL</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.targetUrl")}</span>
               <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
             </label>
             <label>
-              <span className="admin-detail-label">Sort order</span>
+              <span className="admin-detail-label">{t("homeContentAdmin.sortOrder")}</span>
               <input type="number" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
             </label>
-            <button type="submit" disabled={saving}>{saving ? "Saving..." : selected ? "Update" : "Create"}</button>
+            <button type="submit" disabled={saving}>{saving ? t("homeContentAdmin.saving") : selected ? t("homeContentAdmin.update") : t("homeContentAdmin.create")}</button>
           </form>
         </div>
 
         <div className="admin-card admin-detail-panel">
           <div className="admin-detail-head">
             <div>
-              <h3 style={{ margin: 0 }}>Content blocks</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>Active blocks appear on the buyer home page.</p>
+              <h3 style={{ margin: 0 }}>{t("homeContentAdmin.blocksTitle")}</h3>
+              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("homeContentAdmin.blocksSubtitle")}</p>
             </div>
-            <button type="button" onClick={() => void load()}>Refresh</button>
+            <button type="button" onClick={() => void load()}>{t("homeContentAdmin.refresh")}</button>
           </div>
 
           {loading ? (
-            <div className="admin-empty">Loading home content...</div>
+            <div className="admin-empty">{t("homeContentAdmin.loading")}</div>
           ) : filteredItems.length === 0 ? (
-            <div className="admin-empty">No home content yet.</div>
+            <div className="admin-empty">{t("homeContentAdmin.empty")}</div>
           ) : (
             <>
               <div className="admin-table-shell">
                 <table className="admin-table admin-table-compact">
                   <thead>
                     <tr>
-                      <th>Block</th>
-                      <th>Status</th>
-                      <th>Order</th>
-                      <th className="admin-table-actions">Action</th>
+                      <th>{t("homeContentAdmin.block")}</th>
+                      <th>{t("homeContentAdmin.status")}</th>
+                      <th>{t("homeContentAdmin.order")}</th>
+                      <th className="admin-table-actions">{t("homeContentAdmin.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -266,10 +268,10 @@ export function HomeContentPage() {
                         <td><span className={`admin-status ${statusTone(item.status)}`}>{item.status}</span></td>
                         <td>{item.sortOrder ?? 100}</td>
                         <td className="admin-table-actions">
-                          <button type="button" onClick={() => edit(item)}>Edit</button>
-                          <button type="button" onClick={() => void activate(item)}>Activate</button>
-                          <button type="button" onClick={() => void deactivate(item)}>Pause</button>
-                          <button type="button" onClick={() => void remove(item)}>Delete</button>
+                          <button type="button" onClick={() => edit(item)}>{t("homeContentAdmin.edit")}</button>
+                          <button type="button" onClick={() => void activate(item)}>{t("homeContentAdmin.activate")}</button>
+                          <button type="button" onClick={() => void deactivate(item)}>{t("homeContentAdmin.pause")}</button>
+                          <button type="button" onClick={() => void remove(item)}>{t("homeContentAdmin.delete")}</button>
                         </td>
                       </tr>
                     ))}
@@ -280,8 +282,8 @@ export function HomeContentPage() {
               <div className="admin-pagination">
                 <span>Page {currentPage} / {totalPages} · {filteredItems.length} block(s)</span>
                 <div className="admin-pagination-actions">
-                  <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>Previous</button>
-                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>Next</button>
+                  <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>{t("homeContentAdmin.previous")}</button>
+                  <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>{t("homeContentAdmin.next")}</button>
                 </div>
               </div>
             </>

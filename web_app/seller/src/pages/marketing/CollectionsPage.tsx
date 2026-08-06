@@ -48,6 +48,7 @@ export const CollectionsPage = () => {
   const [productDetails, setProductDetails] = useState<Record<string, ProductDetail>>({});
   const [productOptions, setProductOptions] = useState<Array<{ productId: string; productName: string; imageUrl?: string | null; priceFrom?: number | null }>>([]);
   const [productQuery, setProductQuery] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +64,7 @@ export const CollectionsPage = () => {
         setSelected(data.find((item) => item.collectionId === selected.collectionId) ?? null);
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai bo suu tap.");
+      setError(loadError instanceof Error ? loadError.message : t("marketing.collections.loadError"));
     } finally {
       setLoading(false);
     }
@@ -81,7 +82,7 @@ export const CollectionsPage = () => {
       const data = await listProductsByShop(shop.shopId, { page: 1, size: 80 });
       setProductOptions(data);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach san pham.");
+      setError(loadError instanceof Error ? loadError.message : t("marketing.collections.productsLoadError"));
     } finally {
       setLoadingProductOptions(false);
     }
@@ -127,14 +128,15 @@ export const CollectionsPage = () => {
     return <div className="marketing-page-shell"><div className="marketing-state">{t("app.bootstrapChecking")}</div></div>;
   }
 
-  const reset = () => {
+  const openCreate = () => {
     setSelected(null);
     setForm(DEFAULT_FORM);
     setProductId("");
     setProductOrder("100");
+    setFormOpen(true);
   };
 
-  const edit = (collection: Collection) => {
+  const selectCollection = (collection: Collection) => {
     setSelected(collection);
     setForm({
       title: collection.title,
@@ -146,6 +148,11 @@ export const CollectionsPage = () => {
     });
   };
 
+  const openEdit = (collection: Collection) => {
+    selectCollection(collection);
+    setFormOpen(true);
+  };
+
   const uploadImage = async (file?: File | null) => {
     if (!file) return;
     try {
@@ -153,9 +160,9 @@ export const CollectionsPage = () => {
       setError(null);
       const imageUrl = await uploadCollectionImage(file);
       setForm((current) => ({ ...current, imageUrl }));
-      setMessage("Da upload anh bo suu tap.");
+      setMessage(t("marketing.collections.uploaded"));
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Khong the upload anh bo suu tap.");
+      setError(uploadError instanceof Error ? uploadError.message : t("marketing.collections.uploadError"));
     } finally {
       setUploadingImage(false);
     }
@@ -164,7 +171,7 @@ export const CollectionsPage = () => {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.title.trim()) {
-      setError("Vui long nhap ten bo suu tap.");
+      setError(t("marketing.collections.titleRequired"));
       return;
     }
 
@@ -183,16 +190,18 @@ export const CollectionsPage = () => {
     try {
       setError(null);
       if (selected) {
-        await updateCollection(selected.collectionId, payload);
-        setMessage("Da cap nhat bo suu tap.");
+        const updated = await updateCollection(selected.collectionId, payload);
+        setSelected(updated);
+        setMessage(t("marketing.collections.updated"));
       } else {
-        await createCollection(payload);
-        setMessage("Da tao bo suu tap.");
+        const created = await createCollection(payload);
+        setSelected(created);
+        setMessage(t("marketing.collections.created"));
       }
       await load();
-      reset();
+      setFormOpen(false);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Khong the luu bo suu tap.");
+      setError(submitError instanceof Error ? submitError.message : t("marketing.collections.saveError"));
     }
   };
 
@@ -204,22 +213,27 @@ export const CollectionsPage = () => {
       sortOrder: Number(productOrder || 100),
     });
     setProductId("");
-    setMessage("Da them san pham.");
+    setMessage(t("marketing.collections.productAdded"));
     await load();
   };
 
   const removeProduct = async (targetProductId: string) => {
     if (!selected) return;
     await removeCollectionProduct(selected.collectionId, targetProductId);
-    setMessage("Da xoa san pham.");
+    setMessage(t("marketing.collections.productRemoved"));
     await load();
   };
 
   const remove = async (collection: Collection) => {
-    if (!window.confirm("Xoa bo suu tap nay?")) return;
+    if (!window.confirm(t("marketing.collections.deleteConfirm"))) return;
     await deleteCollection(collection.collectionId);
-    if (selected?.collectionId === collection.collectionId) reset();
-    setMessage("Da xoa bo suu tap.");
+    if (selected?.collectionId === collection.collectionId) {
+      setSelected(null);
+      setForm(DEFAULT_FORM);
+      setProductId("");
+      setProductOrder("100");
+    }
+    setMessage(t("marketing.collections.deleted"));
     await load();
   };
 
@@ -248,8 +262,8 @@ export const CollectionsPage = () => {
       <section className="marketing-hero">
         <div>
           <p className="marketing-kicker">{t("marketing.kicker")}</p>
-          <h1>{t("marketing.collections.title", { defaultValue: "Bo suu tap" })}</h1>
-          <p>{t("marketing.collections.description", { defaultValue: "Tao cac nhom san pham noi bat hien thi tren trang shop." })}</p>
+          <h1>{t("marketing.collections.title")}</h1>
+          <p>{t("marketing.collections.descriptionText")}</p>
         </div>
         <div className="hero-badge">Shop ID: {shop.shopId}</div>
       </section>
@@ -262,7 +276,7 @@ export const CollectionsPage = () => {
           {t("marketing.navFlashSale")}
         </NavLink>
         <NavLink className={({ isActive }) => `marketing-nav-link${isActive ? " active" : ""}`} to="/marketing/collections">
-          {t("marketing.navCollections", { defaultValue: "Bo suu tap" })}
+          {t("marketing.navCollections")}
         </NavLink>
       </nav>
 
@@ -273,27 +287,27 @@ export const CollectionsPage = () => {
         <section className="marketing-panel collection-list-panel">
           <div className="marketing-panel-header">
             <div>
-              <h2>Danh sach bo suu tap</h2>
-              <p>{loading ? "Dang tai..." : `${collections.length} bo suu tap`}</p>
+              <h2>{t("marketing.collections.listTitle")}</h2>
+              <p>{loading ? t("marketing.collections.loading") : t("marketing.collections.count", { count: collections.length })}</p>
             </div>
-            <button type="button" onClick={() => void load()}>Tai lai</button>
+            <button type="button" onClick={() => void load()}>{t("marketing.collections.reload")}</button>
           </div>
 
-          <button type="button" className="collection-create-button" onClick={reset}>Tao bo suu tap moi</button>
+          <button type="button" className="collection-create-button" onClick={openCreate}>{t("marketing.collections.create")}</button>
 
           <div className="collection-list">
-            {collections.length === 0 ? <div className="marketing-empty">Chua co bo suu tap.</div> : null}
+            {collections.length === 0 ? <div className="marketing-empty">{t("marketing.collections.empty")}</div> : null}
             {collections.map((collection) => (
               <button
                 type="button"
                 className={`collection-list-item${selected?.collectionId === collection.collectionId ? " active" : ""}`}
                 key={collection.collectionId}
-                onClick={() => edit(collection)}
+                onClick={() => selectCollection(collection)}
               >
-                {collection.imageUrl ? <img src={collection.imageUrl} alt={collection.title} /> : <span className="collection-list-thumb">BST</span>}
+                {collection.imageUrl ? <img src={collection.imageUrl} alt={collection.title} /> : <span className="collection-list-thumb">{t("marketing.collections.fallbackThumb")}</span>}
                 <span className="collection-list-copy">
                   <strong>{collection.title}</strong>
-                  <small>{collection.status} - {collection.items?.length ?? 0} san pham</small>
+                  <small>{collection.status} - {t("marketing.collections.itemsCount", { count: collection.items?.length ?? 0 })}</small>
                 </span>
                 <span className="collection-list-order">#{collection.sortOrder ?? 100}</span>
               </button>
@@ -302,88 +316,55 @@ export const CollectionsPage = () => {
         </section>
 
         <section className="marketing-panel collection-detail-panel">
-          <div className="marketing-panel-header">
-            <div>
-              <h2>{selected ? "Chi tiet bo suu tap" : "Tao bo suu tap"}</h2>
-              <p>{selected ? "Cap nhat thong tin va san pham trong bo suu tap." : "Tao nhom san pham hien thi tren trang shop."}</p>
-            </div>
-            {selected ? <button type="button" onClick={() => void remove(selected)}>Xoa</button> : null}
-          </div>
-
-          <div className="collection-detail-grid">
-            <form className="marketing-form collection-form" onSubmit={submit}>
-              <label>
-                <span>Ten bo suu tap</span>
-                <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
-              </label>
-              <label>
-                <span>Mo ta ngan</span>
-                <input value={form.subtitle} onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} />
-              </label>
-              <label className="collection-field-full">
-                <span>Mo ta</span>
-                <textarea rows={3} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
-              </label>
-              <label>
-                <span>Upload anh</span>
-                <input type="file" accept="image/*" onChange={(event) => void uploadImage(event.target.files?.[0] ?? null)} />
-              </label>
-              <label>
-                <span>Sort order</span>
-                <input type="number" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
-              </label>
-              <label className="collection-field-full">
-                <span>Image URL</span>
-                <input value={form.imageUrl} onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))} />
-              </label>
-              <label className="collection-field-full">
-                <span>Target URL</span>
-                <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
-              </label>
-              <button type="submit" disabled={uploadingImage}>
-                {uploadingImage ? "Dang upload..." : selected ? "Luu thay doi" : "Tao bo suu tap"}
-              </button>
-            </form>
-
-            <div className="collection-preview-panel">
-              {form.imageUrl ? (
-                <img src={form.imageUrl} alt="Collection preview" />
-              ) : (
-                <div className="collection-preview-empty">Chua co anh</div>
-              )}
-              <div>
-                <strong>{form.title || "Ten bo suu tap"}</strong>
-                <span>{form.subtitle || "Mo ta ngan"}</span>
+          {selected ? (
+            <div className="collection-showcase">
+              <div className="collection-showcase-media">
+                {selected.imageUrl ? <img src={selected.imageUrl} alt={selected.title} /> : <span>{t("marketing.collections.fallbackThumb")}</span>}
+              </div>
+              <div className="collection-showcase-copy">
+                <span className="status-pill status-active">{selected.status}</span>
+                <h2>{selected.title}</h2>
+                <p>{selected.subtitle || selected.description || t("marketing.collections.noDescription")}</p>
+                <small>{t("marketing.collections.orderAndCount", { order: selected.sortOrder ?? 100, count: selectedItems.length })}</small>
+              </div>
+              <div className="collection-showcase-actions">
+                <button type="button" onClick={() => openEdit(selected)}>{t("marketing.collections.edit")}</button>
+                <button type="button" onClick={() => void remove(selected)}>{t("marketing.collections.delete")}</button>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="marketing-empty">
+              <h3>{t("marketing.collections.chooseTitle")}</h3>
+              <p>{t("marketing.collections.chooseDescription")}</p>
+            </div>
+          )}
 
           {selected ? (
             <div className="collection-products">
               <div className="collection-products-head">
                 <div>
-                  <h3>San pham trong bo suu tap</h3>
-                  <p>{selectedItems.length} san pham</p>
+                  <h3>{t("marketing.collections.productsTitle")}</h3>
+                  <p>{t("marketing.collections.itemsCount", { count: selectedItems.length })}</p>
                 </div>
                 <div className="collection-add-product">
-                  <input placeholder="San pham da chon" value={productId} readOnly />
+                  <input placeholder={t("marketing.collections.selectedProduct")} value={productId} readOnly />
                   <input type="number" value={productOrder} onChange={(event) => setProductOrder(event.target.value)} />
-                  <button type="button" onClick={() => void addProduct()}>Them</button>
+                  <button type="button" onClick={() => void addProduct()}>{t("marketing.collections.add")}</button>
                 </div>
               </div>
               <div className="collection-product-picker">
                 <div className="picker-toolbar">
                   <input
                     className="picker-search"
-                    placeholder="Tim san pham de them..."
+                    placeholder={t("marketing.collections.searchProducts")}
                     value={productQuery}
                     onChange={(event) => setProductQuery(event.target.value)}
                   />
                   <button className="btn-secondary" type="button" onClick={() => void loadProductOptions()}>
-                    Tai lai
+                    {t("marketing.collections.reload")}
                   </button>
                 </div>
-                {loadingProductOptions ? <div className="picker-state">Dang tai san pham...</div> : null}
+                {loadingProductOptions ? <div className="picker-state">{t("marketing.collections.loadingProducts")}</div> : null}
                 <div className="collection-product-options">
                   {filteredProductOptions.slice(0, 12).map((product) => (
                     <button
@@ -403,8 +384,8 @@ export const CollectionsPage = () => {
                   ))}
                 </div>
               </div>
-              {loadingProducts ? <div className="marketing-state">Dang tai san pham...</div> : null}
-              {selectedItems.length === 0 ? <div className="marketing-empty">Chua co san pham trong bo suu tap.</div> : null}
+              {loadingProducts ? <div className="marketing-state">{t("marketing.collections.loadingProducts")}</div> : null}
+              {selectedItems.length === 0 ? <div className="marketing-empty">{t("marketing.collections.emptyProducts")}</div> : null}
               <div className="collection-product-list">
                 {selectedItems.map((item) => {
                   const product = productDetails[item.productId];
@@ -416,9 +397,9 @@ export const CollectionsPage = () => {
                       </div>
                       <div>
                         <strong>{product?.productName || item.productId}</strong>
-                        <small>{minPrice(product)} - {product?.variants?.length ?? 0} bien the - #{item.sortOrder}</small>
+                        <small>{minPrice(product)} - {t("marketing.collections.variantsCount", { count: product?.variants?.length ?? 0 })} - #{item.sortOrder}</small>
                       </div>
-                      <button type="button" onClick={() => void removeProduct(item.productId)}>Xoa</button>
+                      <button type="button" onClick={() => void removeProduct(item.productId)}>{t("marketing.collections.delete")}</button>
                     </div>
                   );
                 })}
@@ -427,6 +408,71 @@ export const CollectionsPage = () => {
           ) : null}
         </section>
       </div>
+
+      {formOpen ? (
+        <div className="marketing-modal-backdrop" role="presentation" onMouseDown={() => setFormOpen(false)}>
+          <div className="marketing-modal collection-form-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="marketing-modal-header">
+              <div>
+                <h3>{selected ? t("marketing.collections.editTitle") : t("marketing.collections.createTitle")}</h3>
+                <p>{selected ? t("marketing.collections.editDescription") : t("marketing.collections.createDescription")}</p>
+              </div>
+              <button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>{t("marketing.collections.close")}</button>
+            </div>
+
+            <div className="collection-detail-grid">
+              <form className="marketing-form collection-form" onSubmit={submit}>
+                <label>
+                  <span>{t("marketing.collections.name")}</span>
+                  <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
+                </label>
+                <label>
+                  <span>{t("marketing.collections.subtitle")}</span>
+                  <input value={form.subtitle} onChange={(event) => setForm((current) => ({ ...current, subtitle: event.target.value }))} />
+                </label>
+                <label className="collection-field-full">
+                  <span>{t("marketing.collections.description")}</span>
+                  <textarea rows={3} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />
+                </label>
+                <label>
+                  <span>{t("marketing.collections.uploadImage")}</span>
+                  <input type="file" accept="image/*" onChange={(event) => void uploadImage(event.target.files?.[0] ?? null)} />
+                </label>
+                <label>
+                  <span>{t("marketing.collections.sortOrder")}</span>
+                  <input type="number" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+                </label>
+                <label className="collection-field-full">
+                  <span>{t("marketing.collections.imageUrl")}</span>
+                  <input value={form.imageUrl} onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))} />
+                </label>
+                <label className="collection-field-full">
+                  <span>{t("marketing.collections.targetUrl")}</span>
+                  <input value={form.targetUrl} onChange={(event) => setForm((current) => ({ ...current, targetUrl: event.target.value }))} />
+                </label>
+                <div className="marketing-modal-actions collection-field-full">
+                  <button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>{t("marketing.collections.cancel")}</button>
+                  <button type="submit" className="btn-primary" disabled={uploadingImage}>
+                    {uploadingImage ? t("marketing.collections.uploading") : selected ? t("marketing.collections.saveChanges") : t("marketing.collections.create")}
+                  </button>
+                </div>
+              </form>
+
+              <div className="collection-preview-panel">
+                {form.imageUrl ? (
+                  <img src={form.imageUrl} alt={t("marketing.collections.previewAlt")} />
+                ) : (
+                  <div className="collection-preview-empty">{t("marketing.collections.noImage")}</div>
+                )}
+                <div>
+                  <strong>{form.title || t("marketing.collections.namePlaceholder")}</strong>
+                  <span>{form.subtitle || t("marketing.collections.subtitlePlaceholder")}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

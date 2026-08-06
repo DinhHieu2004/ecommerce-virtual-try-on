@@ -80,6 +80,24 @@ public class ShopService {
         return shopMapper.toShopResponse(shop);
     }
 
+    public List<ShopResponse> getShopsByOwnerIds(List<String> ownerIds) {
+        if (ownerIds == null || ownerIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<String> cleanedOwnerIds = ownerIds.stream()
+                .filter(ownerId -> ownerId != null && !ownerId.isBlank())
+                .distinct()
+                .toList();
+        if (cleanedOwnerIds.isEmpty()) {
+            return List.of();
+        }
+
+        return shopRepository.findByOwnerIdIn(cleanedOwnerIds).stream()
+                .map(shopMapper::toShopResponse)
+                .toList();
+    }
+
     public List<ShopResponse> getFeaturedShops(int limit) {
         int pageSize = Math.max(1, Math.min(limit, 12));
         return shopRepository

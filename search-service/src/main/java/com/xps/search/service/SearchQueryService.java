@@ -15,9 +15,11 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.stereotype.Service;
 
 import com.xps.search.client.ProfileClient;
+import com.xps.search.client.VendorClient;
 import com.xps.search.dto.document.ProductDocument;
 import com.xps.search.dto.document.ShopDocument;
 import com.xps.search.dto.request.ProductSearchCriteria;
+import com.xps.search.dto.response.PageResponse;
 import com.xps.search.dto.response.ProductSearchResponse;
 import com.xps.search.dto.response.ProductSearchResult;
 import com.xps.search.dto.response.SearchResponse;
@@ -40,6 +42,7 @@ public class SearchQueryService {
     private final ShopDocumentRepository shopRepository;
     private final ProductFacetResolver facetResolver;
     private final ProfileClient profileClient;
+    private final VendorClient vendorClient;
 
     public SearchResponse search(String keyword) {
         ProductSearchResult productSearchResult = searchProducts(ProductSearchCriteria.builder()
@@ -117,13 +120,15 @@ public class SearchQueryService {
                 .toList();
     }
 
-    public List<ProductSearchResponse> findFollowedProducts() {
+    public PageResponse<ProductSearchResponse> findFollowedProducts(int page, int size) {
         try {
             log.info("Fetching followed products...");
+            int pageSize = Math.max(size, 1);
+            int pageIndex = Math.max(page - 1, 0);
             var response = profileClient.getFollowing();
             if (response == null || response.getResult() == null) {
                 log.warn("Profile service returned null or empty result");
-                return List.of();
+                return emptyPage(pageIndex + 1, pageSize);
             }
 
             log.info(
@@ -140,17 +145,58 @@ public class SearchQueryService {
 
             if (ownerIds.isEmpty()) {
                 log.info("No ownerIds to search for");
+                return emptyPage(pageIndex + 1, pageSize);
+            }
+
+            List<String> shopIds = resolveFollowedShopIds(ownerIds);
+            SearchHits<ProductDocument> documents =
+                    productRepository.searchByOwnerIdsOrShopIds(ownerIds, shopIds, pageIndex, pageSize);
+            log.info("Found {} products for ownerIds {} and shopIds {}", documents.getTotalHits(), ownerIds, shopIds);
+
+            return PageResponse.<ProductSearchResponse>builder()
+                    .currentPage(pageIndex + 1)
+                    .totalPages((int) Math.ceil((double) documents.getTotalHits() / pageSize))
+                    .pageSize(pageSize)
+                    .totalElements(documents.getTotalHits())
+                    .data(documents.getSearchHits().stream()
+                            .map(SearchHit::getContent)
+                            .map(this::toProductResponse)
+                            .toList())
+                    .build();
+        } catch (Exception ex) {
+            log.error("Error finding followed products: {}", ex.getMessage(), ex);
+            return emptyPage(Math.max(page, 1), Math.max(size, 1));
+        }
+    }
+
+    private List<String> resolveFollowedShopIds(List<String> ownerIds) {
+        try {
+            var response = vendorClient.getShopsByOwnerIds(ownerIds);
+            if (response == null || response.getResult() == null) {
                 return List.of();
             }
 
-            List<ProductDocument> documents = productRepository.findByOwnerIdIn(ownerIds);
-            log.info("Found {} products for ownerIds {}", documents.size(), ownerIds);
-
-            return documents.stream().map(this::toProductResponse).toList();
+            return response.getResult().stream()
+                    .filter(shop -> shop != null
+                            && shop.getShopId() != null
+                            && !shop.getShopId().isBlank())
+                    .map(shop -> shop.getShopId().trim())
+                    .distinct()
+                    .toList();
         } catch (Exception ex) {
-            log.error("Error finding followed products: {}", ex.getMessage(), ex);
+            log.warn("Unable to resolve followed shop ids for ownerIds={}", ownerIds, ex);
             return List.of();
         }
+    }
+
+    private PageResponse<ProductSearchResponse> emptyPage(int page, int size) {
+        return PageResponse.<ProductSearchResponse>builder()
+                .currentPage(page)
+                .totalPages(0)
+                .pageSize(size)
+                .totalElements(0)
+                .data(List.of())
+                .build();
     }
 
     private ProductSearchResponse toProductResponse(ProductDocument document) {

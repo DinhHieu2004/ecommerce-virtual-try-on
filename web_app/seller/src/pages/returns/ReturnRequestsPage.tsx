@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useChat } from "../../features/chat";
 import {
@@ -26,6 +27,7 @@ function formatDate(value?: string | null) {
 
 export const ReturnRequestsPage = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { openChat } = useChat();
   const [status, setStatus] = useState("ALL");
   const [requests, setRequests] = useState<ReturnRequestResponse[]>([]);
@@ -43,7 +45,7 @@ export const ReturnRequestsPage = () => {
       });
       setRequests(data);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách hoàn tiền.");
+      setError(loadError instanceof Error ? loadError.message : t("returns.loadError"));
     } finally {
       setLoading(false);
     }
@@ -56,34 +58,34 @@ export const ReturnRequestsPage = () => {
   const filteredRequests = useMemo(() => requests, [requests]);
 
   const handleReview = async (requestId: string, nextStatus: "APPROVED" | "REJECTED") => {
-    const note = window.prompt(nextStatus === "APPROVED" ? "Ghi chú phê duyệt" : "Lý do từ chối") || "";
+    const note = window.prompt(nextStatus === "APPROVED" ? t("returns.approvePrompt") : t("returns.rejectPrompt")) || "";
     setBusyId(requestId);
     setError(null);
     setMessage(null);
 
     try {
       await reviewSellerReturnRequest(requestId, { status: nextStatus, note });
-      setMessage(nextStatus === "APPROVED" ? "Đã duyệt yêu cầu hoàn tiền." : "Đã từ chối yêu cầu hoàn tiền.");
+      setMessage(nextStatus === "APPROVED" ? t("returns.approvedMessage") : t("returns.rejectedMessage"));
       await loadRequests();
     } catch (reviewError) {
-      setError(reviewError instanceof Error ? reviewError.message : "Không thể cập nhật yêu cầu.");
+      setError(reviewError instanceof Error ? reviewError.message : t("returns.updateError"));
     } finally {
       setBusyId(null);
     }
   };
 
   const handleReceived = async (requestId: string) => {
-    const note = window.prompt("Ghi chú xác nhận nhận hàng") || "";
+    const note = window.prompt(t("returns.receivedPrompt")) || "";
     setBusyId(requestId);
     setError(null);
     setMessage(null);
 
     try {
       await confirmSellerReturnReceived(requestId, note);
-      setMessage("Đã xác nhận nhận hàng và kích hoạt hoàn tiền.");
+      setMessage(t("returns.receivedMessage"));
       await loadRequests();
     } catch (receiveError) {
-      setError(receiveError instanceof Error ? receiveError.message : "Không thể xác nhận nhận hàng.");
+      setError(receiveError instanceof Error ? receiveError.message : t("returns.receivedError"));
     } finally {
       setBusyId(null);
     }
@@ -93,15 +95,15 @@ export const ReturnRequestsPage = () => {
     <div className="returns-page">
       <div className="page-header">
         <div>
-          <h1>Hoàn tiền / trả hàng</h1>
-          <p>Theo dõi các yêu cầu từ buyer, duyệt hoặc xác nhận nhận hàng trước khi hoàn tiền.</p>
+          <h1>{t("returns.title")}</h1>
+          <p>{t("returns.subtitle")}</p>
         </div>
       </div>
 
       <div className="tabs-section">
         {STATUS_OPTIONS.map((item) => (
           <button key={item} className={`tab ${status === item ? "active" : ""}`} onClick={() => setStatus(item)}>
-            {item === "ALL" ? "Tất cả" : item}
+            {item === "ALL" ? t("returns.all") : item}
           </button>
         ))}
       </div>
@@ -111,9 +113,9 @@ export const ReturnRequestsPage = () => {
 
       <div className="returns-list">
         {loading ? (
-          <div className="returns-empty">Đang tải yêu cầu...</div>
+          <div className="returns-empty">{t("returns.loading")}</div>
         ) : filteredRequests.length === 0 ? (
-          <div className="returns-empty">Không có yêu cầu hoàn tiền nào.</div>
+          <div className="returns-empty">{t("returns.empty")}</div>
         ) : (
           filteredRequests.map((request) => {
             const canReview = request.status === "PENDING";
@@ -132,29 +134,29 @@ export const ReturnRequestsPage = () => {
 
                 <div className="return-grid">
                   <div>
-                    <p><strong>Lý do:</strong> {request.reason}</p>
-                    <p><strong>Địa chỉ lấy hàng:</strong> {request.pickupAddress}</p>
+                    <p><strong>{t("returns.reason")}</strong> {request.reason}</p>
+                    <p><strong>{t("returns.pickupAddress")}</strong> {request.pickupAddress}</p>
                     <p>
-                      <strong>Tài khoản nhận tiền:</strong> {request.bankAccountNumber} - {request.bankAccountName} ({request.bankName})
+                      <strong>{t("returns.bankAccount")}</strong> {request.bankAccountNumber} - {request.bankAccountName} ({request.bankName})
                     </p>
-                    <p><strong>Hết hạn:</strong> {formatDate(request.expiryAt)}</p>
+                    <p><strong>{t("returns.expiry")}</strong> {formatDate(request.expiryAt)}</p>
                   </div>
 
                   <div className="return-evidence">
-                    <strong>Bằng chứng</strong>
+                    <strong>{t("returns.evidence")}</strong>
                     <div className="return-evidence-list">
                       {request.evidenceUrls.length > 0 ? request.evidenceUrls.map((url) => (
                         <a key={url} href={url} target="_blank" rel="noreferrer">
-                          Ảnh
+                          {t("returns.image")}
                         </a>
-                      )) : <span>Không có</span>}
+                      )) : <span>{t("returns.noEvidence")}</span>}
                     </div>
                   </div>
                 </div>
 
                 <div className="return-actions">
                   <button className="action-btn" onClick={() => navigate(`/returns/${request.returnRequestId}`)}>
-                    Xem chi tiết
+                    {t("returns.viewDetail")}
                   </button>
                   <button
                     className="action-btn"
@@ -166,7 +168,7 @@ export const ReturnRequestsPage = () => {
                       })
                     }
                   >
-                    Nhắn buyer
+                    {t("returns.messageBuyer")}
                   </button>
                   {canReview ? (
                     <>
@@ -175,14 +177,14 @@ export const ReturnRequestsPage = () => {
                         disabled={busyId === request.returnRequestId}
                         onClick={() => void handleReview(request.returnRequestId, "APPROVED")}
                       >
-                        Duyệt
+                        {t("returns.approve")}
                       </button>
                       <button
                         className="action-btn danger"
                         disabled={busyId === request.returnRequestId}
                         onClick={() => void handleReview(request.returnRequestId, "REJECTED")}
                       >
-                        Từ chối
+                        {t("returns.reject")}
                       </button>
                     </>
                   ) : null}
@@ -192,7 +194,7 @@ export const ReturnRequestsPage = () => {
                       disabled={busyId === request.returnRequestId}
                       onClick={() => void handleReceived(request.returnRequestId)}
                     >
-                      Xác nhận đã nhận
+                      {t("returns.confirmReceived")}
                     </button>
                   ) : null}
                 </div>

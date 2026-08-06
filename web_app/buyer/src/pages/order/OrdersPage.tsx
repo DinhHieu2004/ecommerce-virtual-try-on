@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { getOrderStatusLabel } from "../../features/order/status";
@@ -10,17 +11,17 @@ import "./OrdersPage.css";
 
 type OrderTab = {
   key: string;
-  label: string;
+  labelKey: string;
   status?: string;
 };
 
 const ORDER_TABS: OrderTab[] = [
-  { key: "ALL", label: "All" },
-  { key: "COMPLETED", label: "Completed", status: "COMPLETED" },
-  { key: "REJECTED", label: "Failed", status: "REJECTED" },
-  { key: "REFUNDED", label: "Refund / Return", status: "REFUNDED" },
-  { key: "CANCELLED", label: "Cancelled", status: "CANCELLED" },
-  { key: "SHIPPING", label: "Shipping", status: "SHIPPING" },
+  { key: "ALL", labelKey: "ordersPage.tabs.all" },
+  { key: "COMPLETED", labelKey: "ordersPage.tabs.completed", status: "COMPLETED" },
+  { key: "REJECTED", labelKey: "ordersPage.tabs.failed", status: "REJECTED" },
+  { key: "REFUNDED", labelKey: "ordersPage.tabs.refunded", status: "REFUNDED" },
+  { key: "CANCELLED", labelKey: "ordersPage.tabs.cancelled", status: "CANCELLED" },
+  { key: "SHIPPING", labelKey: "ordersPage.tabs.shipping", status: "SHIPPING" },
 ];
 
 const formatCurrency = (value: number) =>
@@ -49,19 +50,20 @@ const isRefundEligible = (order: OrderSummaryResponse) => {
   return Date.now() - new Date(order.completedAt).getTime() <= RETURN_WINDOW_MS;
 };
 
-const getRefundButtonLabel = (order: OrderSummaryResponse) => {
+const getRefundButtonKey = (order: OrderSummaryResponse) => {
   if (order.refundCompleted) {
-    return "Da hoan tien";
+    return "ordersPage.refunded";
   }
 
   if (!order.completedAt) {
-    return "Chua du du lieu";
+    return "ordersPage.missingRefundData";
   }
 
-  return isRefundEligible(order) ? "Hoan tien" : "Het han hoan tien";
+  return isRefundEligible(order) ? "ordersPage.refund" : "ordersPage.refundExpired";
 };
 
 export const OrdersPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const routeMessage = (location.state as { message?: string } | null)?.message || null;
@@ -107,7 +109,7 @@ export const OrdersPage = () => {
       try {
         await paymentApi.confirmVnpayReturn(paymentId, params);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to finalize VNPAY payment.");
+        setError(err instanceof Error ? err.message : t("ordersPage.paymentFinalizeError"));
         return;
       }
 
@@ -116,7 +118,7 @@ export const OrdersPage = () => {
     };
 
     void syncPaymentReturn();
-  }, [location.search, navigate]);
+  }, [location.search, navigate, t]);
 
   useEffect(() => {
     const loadOrders = async () => {
@@ -137,14 +139,14 @@ export const OrdersPage = () => {
         setReturnRequests(myReturnRequests);
         setComplaints(myComplaints);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to load orders.");
+        setError(err instanceof Error ? err.message : t("ordersPage.loadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void loadOrders();
-  }, [selectedTab, refreshTick]);
+  }, [selectedTab, refreshTick, t]);
 
   useEffect(() => {
     const loadReviewedItems = async () => {
@@ -181,23 +183,23 @@ export const OrdersPage = () => {
       <div className="orders-shell">
         <div className="orders-heading">
           <div>
-            <span className="orders-kicker">Account</span>
-            <h1>My Orders</h1>
-            <p>Track all purchases, payment status, refund requests, and product reviews.</p>
+            <span className="orders-kicker">{t("ordersPage.kicker")}</span>
+            <h1>{t("orders.title")}</h1>
+            <p>{t("ordersPage.subtitle")}</p>
           </div>
           <button className="order-detail-btn subtle" onClick={() => navigate("/complaints")}>
-            Complaints
+            {t("ordersPage.complaints")}
           </button>
         </div>
 
-        <div className="orders-tabs" aria-label="Order status filters">
+        <div className="orders-tabs" aria-label={t("ordersPage.filtersLabel")}>
           {ORDER_TABS.map((tab) => (
             <button
               key={tab.key}
               className={`orders-tab ${activeTab === tab.key ? "active" : ""}`}
               onClick={() => setActiveTab(tab.key)}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -206,9 +208,9 @@ export const OrdersPage = () => {
         {error && <div className="orders-message error">{error}</div>}
 
         {loading ? (
-          <div className="orders-state">Loading orders...</div>
+          <div className="orders-state">{t("ordersPage.loading")}</div>
         ) : orders.length === 0 ? (
-          <div className="orders-state">No orders found in this tab.</div>
+          <div className="orders-state">{t("ordersPage.empty")}</div>
         ) : (
           <div className="orders-list">
             {orders.map((order) => {
@@ -238,17 +240,17 @@ export const OrdersPage = () => {
                 <article key={order.orderId} className="order-card">
                   <div className="order-card-top">
                     <div>
-                      <span className="order-card-label">Order</span>
+                      <span className="order-card-label">{t("ordersPage.order")}</span>
                       <strong>#{order.orderId}</strong>
                       <p>{formatDate(order.createdAt)}</p>
                     </div>
-                    <span className="order-status">{getOrderStatusLabel(order.status)}</span>
+                    <span className="order-status">{getOrderStatusLabel(order.status, t)}</span>
                   </div>
 
                   <div className="order-card-meta">
-                    <span>{order.items.length} item(s)</span>
+                    <span>{t("ordersPage.itemCount", { count: order.items.length })}</span>
                     {order.paymentMethod ? <span>{order.paymentMethod}</span> : null}
-                    {order.paymentStatus ? <span>Payment: {order.paymentStatus}</span> : null}
+                    {order.paymentStatus ? <span>{t("ordersPage.payment", { status: order.paymentStatus })}</span> : null}
                   </div>
 
                   <div className="order-preview-list">
@@ -270,17 +272,17 @@ export const OrdersPage = () => {
                                 {item.quantity} x {formatCurrency(item.finalPrice || 0)}
                               </span>
                               {item.finalPrice > 0 ? (
-                                <span className="order-price-note">Final promotional price applied</span>
+                                <span className="order-price-note">{t("ordersPage.promotionApplied")}</span>
                               ) : null}
                               <div className="order-status-chip-row">
                                 {returnStatus ? (
                                   <span className={`order-mini-status return ${returnStatus.toLowerCase()}`}>
-                                    Refund: {returnStatus}
+                                    {t("ordersPage.refundStatus", { status: returnStatus })}
                                   </span>
                                 ) : null}
                                 {complaintStatus ? (
                                   <span className={`order-mini-status complaint ${complaintStatus.toLowerCase()}`}>
-                                    Complaint: {complaintStatus}
+                                    {t("ordersPage.complaintStatus", { status: complaintStatus })}
                                   </span>
                                 ) : null}
                               </div>
@@ -297,7 +299,7 @@ export const OrdersPage = () => {
                                 }
                               }}
                             >
-                              {isReviewed ? "Reviewed" : "Review"}
+                              {isReviewed ? t("review.reviewed") : t("ordersPage.review")}
                             </button>
                           ) : null}
                         </div>
@@ -307,12 +309,12 @@ export const OrdersPage = () => {
 
                   <div className="order-card-bottom">
                     <div>
-                      <p>{remaining > 0 ? `+${remaining} more item(s)` : "Order total"}</p>
+                      <p>{remaining > 0 ? t("ordersPage.moreItems", { count: remaining }) : t("ordersPage.orderTotal")}</p>
                       <strong>{formatCurrency(order.totalPrice)}</strong>
                     </div>
                     <div className="order-card-actions">
                       <button className="order-detail-btn" onClick={() => navigate(`/orders/${order.orderId}`)}>
-                        View Details
+                        {t("orders.view")}
                       </button>
                       {canPayNow ? (
                         <button
@@ -323,14 +325,14 @@ export const OrdersPage = () => {
                             }
                           }}
                         >
-                          Pay now
+                          {t("ordersPage.payNow")}
                         </button>
                       ) : null}
                       {completedOrder && order.items[0]?.orderItemId ? (
                         <button
                           className="order-review-btn secondary"
                           disabled={!refundEligible}
-                          title={getRefundButtonLabel(order)}
+                          title={t(getRefundButtonKey(order))}
                           onClick={() => {
                             if (!refundEligible) {
                               return;
@@ -339,7 +341,7 @@ export const OrdersPage = () => {
                             navigate(`/orders/${order.orderId}/refund/${order.items[0].orderItemId}`);
                           }}
                         >
-                          {getRefundButtonLabel(order)}
+                          {t(getRefundButtonKey(order))}
                         </button>
                       ) : null}
                       {order.status === "SHIPPING" ? (
@@ -362,11 +364,11 @@ export const OrdersPage = () => {
                                 ),
                               );
                             } catch (confirmError) {
-                              setError(confirmError instanceof Error ? confirmError.message : "Unable to confirm delivery.");
+                              setError(confirmError instanceof Error ? confirmError.message : t("ordersPage.confirmDeliveryError"));
                             }
                           }}
                         >
-                          Confirm received
+                          {t("ordersPage.confirmReceived")}
                         </button>
                       ) : null}
                       {completedOrder ? (
@@ -375,7 +377,7 @@ export const OrdersPage = () => {
                           disabled={allOrderItemsReviewed}
                           onClick={() => openOrderDetail(firstUnreviewedItem?.orderItemId ?? previewItems[0]?.orderItemId)}
                         >
-                          {allOrderItemsReviewed ? "Reviewed" : "Review now"}
+                          {allOrderItemsReviewed ? t("review.reviewed") : t("ordersPage.reviewNow")}
                         </button>
                       ) : null}
                     </div>

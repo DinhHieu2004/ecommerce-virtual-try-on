@@ -27,6 +27,7 @@ const defaultRange = () => {
 };
 
 function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
+  const { t } = useTranslation();
   const width = 720;
   const height = 240;
   const padding = 32;
@@ -41,7 +42,7 @@ function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
 
   return (
     <div className="analytics-chart">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue trend">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("dashboard.revenueTrend")}>
         <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} />
         <line x1={padding} y1={padding} x2={padding} y2={height - padding} />
         <polyline points={points.join(" ")} />
@@ -66,11 +67,12 @@ function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
 }
 
 function StatusBars({ data }: { data: DashboardStatusBreakdown[] }) {
+  const { t } = useTranslation();
   const visible = data.filter((item) => item.count > 0);
   const max = Math.max(...visible.map((item) => item.count), 1);
 
   if (visible.length === 0) {
-    return <div className="admin-empty">No order status data.</div>;
+    return <div className="admin-empty">{t("dashboard.emptyStatuses")}</div>;
   }
 
   return (
@@ -89,8 +91,9 @@ function StatusBars({ data }: { data: DashboardStatusBreakdown[] }) {
 }
 
 function TopProductsList({ products }: { products: TopSellingProductResponse[] }) {
+  const { t } = useTranslation();
   if (products.length === 0) {
-    return <div className="admin-empty">No top product data.</div>;
+    return <div className="admin-empty">{t("dashboard.emptyTopProducts")}</div>;
   }
 
   return (
@@ -99,7 +102,7 @@ function TopProductsList({ products }: { products: TopSellingProductResponse[] }
         <div className="analytics-product-row" key={item.productId}>
           <div>
             <strong>{item.productName || item.productId}</strong>
-            <span>{item.soldQuantity} sold</span>
+            <span>{t("dashboard.soldCount", { count: item.soldQuantity })}</span>
           </div>
           <b>{formatCurrency(item.revenue)}</b>
         </div>
@@ -165,11 +168,11 @@ export function AdminDashboardPage() {
 
       <div className="analytics-toolbar">
         <label>
-          <span>From</span>
+          <span>{t("dashboard.from")}</span>
           <input type="date" value={range.from} onChange={(event) => setRange((prev) => ({ ...prev, from: event.target.value }))} />
         </label>
         <label>
-          <span>To</span>
+          <span>{t("dashboard.to")}</span>
           <input type="date" value={range.to} onChange={(event) => setRange((prev) => ({ ...prev, to: event.target.value }))} />
         </label>
       </div>
@@ -195,19 +198,19 @@ export function AdminDashboardPage() {
 
       <div className="admin-stats">
         <article className="admin-stat-card">
-          <span>Range orders</span>
+          <span>{t("dashboard.rangeOrders")}</span>
           <strong>{analyticsLoading ? "..." : analytics?.totalOrders ?? 0}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Completed</span>
+          <span>{t("dashboard.completed")}</span>
           <strong>{analyticsLoading ? "..." : analytics?.completedOrders ?? 0}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Range revenue</span>
+          <span>{t("dashboard.rangeRevenue")}</span>
           <strong>{analyticsLoading ? "..." : formatCurrency(analytics?.revenue)}</strong>
         </article>
         <article className="admin-stat-card">
-          <span>Average order</span>
+          <span>{t("dashboard.averageOrder")}</span>
           <strong>{analyticsLoading ? "..." : formatCurrency(analytics?.averageOrderValue)}</strong>
         </article>
       </div>
@@ -216,8 +219,8 @@ export function AdminDashboardPage() {
         <section className="admin-card analytics-panel analytics-panel-wide">
           <div className="admin-detail-head">
             <div>
-              <h3>Revenue and orders</h3>
-              <p>Daily revenue line with order volume bars.</p>
+              <h3>{t("dashboard.revenueOrders")}</h3>
+              <p>{t("dashboard.revenueOrdersHint")}</p>
             </div>
           </div>
           {analyticsLoading ? <div className="admin-empty">{t("dashboard.loadingReport")}</div> : <RevenueChart data={analytics?.revenueSeries ?? []} />}
@@ -225,8 +228,8 @@ export function AdminDashboardPage() {
         <section className="admin-card analytics-panel">
           <div className="admin-detail-head">
             <div>
-              <h3>Status breakdown</h3>
-              <p>Orders grouped by current status.</p>
+              <h3>{t("dashboard.statusBreakdown")}</h3>
+              <p>{t("dashboard.statusBreakdownHint")}</p>
             </div>
           </div>
           {analyticsLoading ? <div className="admin-empty">{t("dashboard.loadingReport")}</div> : <StatusBars data={analytics?.statusBreakdown ?? []} />}
@@ -234,8 +237,8 @@ export function AdminDashboardPage() {
         <section className="admin-card analytics-panel">
           <div className="admin-detail-head">
             <div>
-              <h3>Top products in range</h3>
-              <p>Completed orders only.</p>
+              <h3>{t("dashboard.topProductsRange")}</h3>
+              <p>{t("dashboard.completedOnly")}</p>
             </div>
           </div>
           {analyticsLoading ? <div className="admin-empty">{t("dashboard.loadingReport")}</div> : <TopProductsList products={analytics?.topSellingProducts ?? []} />}

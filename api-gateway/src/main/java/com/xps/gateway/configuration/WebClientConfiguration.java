@@ -1,6 +1,8 @@
 package com.xps.gateway.configuration;
 
 import com.xps.gateway.repository.IdentityClient;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -10,10 +12,8 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 @Configuration
 public class WebClientConfiguration {
     @Bean
-    WebClient webClient(){
-        return WebClient.builder()
-                .baseUrl("http://localhost:8080/identity")
-                .build();
+    WebClient webClient(@Value("${app.services.identity:http://localhost:8080/identity}") String identityUrl) {
+        return WebClient.builder().baseUrl(identityUrl).build();
     }
 
     @Bean

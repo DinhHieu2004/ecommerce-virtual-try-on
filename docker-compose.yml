@@ -1,17 +1,396 @@
-version: '3.8'
-services:
+name: ecommerce-thesis
+
+x-backend-build: &backend-build
+  context: .
+  dockerfile: docker/backend.Dockerfile
+
+x-backend-common: &backend-common
+  restart: unless-stopped
+  environment: &backend-environment
+    JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+x-backend-postgres-environment: &backend-postgres-environment
+  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+
+x-backend-postgres-redis-environment: &backend-postgres-redis-environment
+  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_PORT: 6379
+
+x-core-dependencies: &core-dependencies
   kafka:
-    image: 'bitnami/kafka:3.7.0'
-    container_name: kafka
-    hostname: kafka
-    restart: always
-    ports:
-      - '9094:9094'
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      - KAFKA_CFG_NODE_ID=0
-      - KAFKA_CFG_PROCESS_ROLES=controller,broker
-      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
-      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
-      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
-      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-root}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5.20-community
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-12345678}
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:-12345678} 'RETURN 1' >/dev/null 2>&1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  kafka:
+    image: bitnami/kafka:3.7.0
+    restart: unless-stopped
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_CFG_NODE_ID: 0
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    volumes:
+      - kafka-data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/bitnami/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  identity-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: identity-service }
+    environment:
+      <<: *backend-postgres-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_identity
+      APP_SERVICES_PROFILE: http://profile-service:8081/profile
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+
+  profile-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: profile-service }
+    environment:
+      <<: *backend-environment
+      SPRING_NEO4J_URI: bolt://neo4j:7687
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: neo4j
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: ${NEO4J_PASSWORD:-12345678}
+      APP_SERVICES_FILE: http://file-service:8084
+    depends_on:
+      <<: *core-dependencies
+      neo4j: { condition: service_healthy }
+
+  notification-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: notification-service }
+    environment:
+      <<: *backend-environment
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/notification-service?authSource=admin
+      NOTIFICATION_EMAIL_BREVO_APIKEY: ${BREVO_API_KEY:-}
+      APP_SERVICES_FILE: http://file-service:8084/file
+    depends_on:
+      <<: *core-dependencies
+      mongodb: { condition: service_healthy }
+
+  file-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: file-service }
+    environment:
+      <<: *backend-environment
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/file-service?authSource=admin
+      APP_FILE_STORAGE_DIR: /data/uploads
+      APP_FILE_DOWNLOAD_PREFIX: http://localhost:8888/api/v1/file/media/download/
+    volumes:
+      - uploads-data:/data/uploads
+    depends_on:
+      mongodb: { condition: service_healthy }
+
+  chat-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: chat-service }
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *backend-environment
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/chat-service?authSource=admin
+      APP_SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-qwen/qwen3.6-plus}
+    depends_on:
+      mongodb: { condition: service_healthy }
+
+  vendor-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: vendor-service }
+    environment:
+      <<: *backend-postgres-redis-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_shops
+      SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      SERVICES_IDENTITY_URL: http://identity-service:8080/identity
+      SERVICES_FILE_URL: http://file-service:8084
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  order-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: order-service }
+    environment:
+      <<: *backend-postgres-redis-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_orders
+      SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      SERVICES_IDENTITY_URL: http://identity-service:8080/identity
+      SERVICES_FILE_URL: http://file-service:8084/file
+      SERVICES_PROMOTION_URL: http://marketing-service:8099/marketing
+      SERVICES_PRODUCT_URL: http://product-service:8089/product
+      SERVICES_PAYMENT_URL: http://payment-service:8092/payment
+      SERVICES_VENDOR_URL: http://vendor-service:8086
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  search-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: search-service }
+    environment:
+      <<: *backend-environment
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+      APP_SERVICES_PRODUCT_URL: http://product-service:8089/product
+      APP_SERVICES_VENDOR_URL: http://vendor-service:8086/vendor
+      APP_SERVICES_PROFILE_URL: http://profile-service:8081/profile
+    depends_on:
+      <<: *core-dependencies
+      elasticsearch: { condition: service_healthy }
+
+  product-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: product-service }
+    environment:
+      <<: *backend-postgres-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_products
+      APP_SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      APP_SERVICES_ORDER_URL: http://order-service:8087/order
+      APP_SERVICES_IDENTITY_URL: http://identity-service:8080/identity
+      APP_SERVICES_FILE_URL: http://file-service:8084/file
+      APP_SERVICES_PROMOTION_URL: http://marketing-service:8099/marketing
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+
+  cart-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: cart-service }
+    environment:
+      <<: *backend-postgres-redis-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_cart
+      SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      SERVICES_IDENTITY_URL: http://identity-service:8080/identity
+      SERVICES_FILE_URL: http://file-service:8084/file
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  payment-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: payment-service }
+    environment:
+      <<: *backend-postgres-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_payments
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+
+  marketing-service:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: marketing-service }
+    environment:
+      <<: *backend-postgres-redis-environment
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_promotion
+      SERVICES_PROFILE_URL: http://profile-service:8081/profile
+      SERVICES_IDENTITY_URL: http://identity-service:8080/identity
+      SERVICES_FILE_URL: http://file-service:8084/file
+    depends_on:
+      <<: *core-dependencies
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  api-gateway:
+    <<: *backend-common
+    build:
+      <<: *backend-build
+      args: { SERVICE: api-gateway }
+    ports:
+      - "8888:8888"
+    environment:
+      APP_SERVICES_IDENTITY: http://identity-service:8080/identity
+      SPRING_CLOUD_GATEWAY_ROUTES_0_URI: http://identity-service:8080
+      SPRING_CLOUD_GATEWAY_ROUTES_1_URI: http://profile-service:8081
+      SPRING_CLOUD_GATEWAY_ROUTES_2_URI: http://notification-service:8082
+      SPRING_CLOUD_GATEWAY_ROUTES_4_URI: http://file-service:8084
+      SPRING_CLOUD_GATEWAY_ROUTES_5_URI: http://chat-service:8085
+      SPRING_CLOUD_GATEWAY_ROUTES_6_URI: http://vendor-service:8086
+      SPRING_CLOUD_GATEWAY_ROUTES_7_URI: http://order-service:8087
+      SPRING_CLOUD_GATEWAY_ROUTES_8_URI: http://search-service:8088
+      SPRING_CLOUD_GATEWAY_ROUTES_9_URI: http://product-service:8089
+      SPRING_CLOUD_GATEWAY_ROUTES_10_URI: http://cart-service:8090
+      SPRING_CLOUD_GATEWAY_ROUTES_11_URI: http://payment-service:8092
+      SPRING_CLOUD_GATEWAY_ROUTES_12_URI: http://marketing-service:8099
+    depends_on:
+      - identity-service
+      - profile-service
+      - notification-service
+      - file-service
+      - chat-service
+      - vendor-service
+      - order-service
+      - search-service
+      - product-service
+      - cart-service
+      - payment-service
+      - marketing-service
+
+  buyer-web:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: { APP: buyer }
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on: [api-gateway]
+
+  seller-web:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: { APP: seller }
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on: [api-gateway]
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: { APP: admin }
+    restart: unless-stopped
+    ports:
+      - "5176:80"
+    depends_on: [api-gateway]
+
+volumes:
+  postgres-data:
+  mongodb-data:
+  redis-data:
+  neo4j-data:
+  elasticsearch-data:
+  kafka-data:
+  uploads-data:

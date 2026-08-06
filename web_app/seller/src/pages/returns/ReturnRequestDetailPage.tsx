@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { useChat } from "../../features/chat";
 import {
@@ -17,6 +18,7 @@ function formatDate(value?: string | null) {
 
 export const ReturnRequestDetailPage = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { openChat } = useChat();
   const { id } = useParams<{ id: string }>();
   const [request, setRequest] = useState<ReturnRequestResponse | null>(null);
@@ -28,7 +30,7 @@ export const ReturnRequestDetailPage = () => {
   useEffect(() => {
     const loadDetail = async () => {
       if (!id) {
-        setError("Thiếu mã yêu cầu hoàn tiền.");
+        setError(t("returns.missingId"));
         setLoading(false);
         return;
       }
@@ -37,14 +39,14 @@ export const ReturnRequestDetailPage = () => {
         setLoading(true);
         setRequest(await getSellerReturnRequestDetail(id));
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Không thể tải chi tiết hoàn tiền.");
+        setError(loadError instanceof Error ? loadError.message : t("returns.detailLoadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void loadDetail();
-  }, [id]);
+  }, [id, t]);
 
   const canReview = request?.status === "PENDING";
   const canConfirmReceived = request?.status === "APPROVED" || request?.status === "RETURNING";
@@ -54,7 +56,7 @@ export const ReturnRequestDetailPage = () => {
       return;
     }
 
-    const note = window.prompt(nextStatus === "APPROVED" ? "Ghi chú phê duyệt" : "Lý do từ chối") || "";
+    const note = window.prompt(nextStatus === "APPROVED" ? t("returns.approvePrompt") : t("returns.rejectPrompt")) || "";
     setBusy(true);
     setMessage(null);
     setError(null);
@@ -62,9 +64,9 @@ export const ReturnRequestDetailPage = () => {
     try {
       await reviewSellerReturnRequest(request.returnRequestId, { status: nextStatus, note });
       setRequest(await getSellerReturnRequestDetail(request.returnRequestId));
-      setMessage(nextStatus === "APPROVED" ? "Đã duyệt yêu cầu hoàn tiền." : "Đã từ chối yêu cầu hoàn tiền.");
+      setMessage(nextStatus === "APPROVED" ? t("returns.approvedMessage") : t("returns.rejectedMessage"));
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể cập nhật yêu cầu.");
+      setError(actionError instanceof Error ? actionError.message : t("returns.updateError"));
     } finally {
       setBusy(false);
     }
@@ -75,7 +77,7 @@ export const ReturnRequestDetailPage = () => {
       return;
     }
 
-    const note = window.prompt("Ghi chú xác nhận nhận hàng") || "";
+    const note = window.prompt(t("returns.receivedPrompt")) || "";
     setBusy(true);
     setMessage(null);
     setError(null);
@@ -83,9 +85,9 @@ export const ReturnRequestDetailPage = () => {
     try {
       await confirmSellerReturnReceived(request.returnRequestId, note);
       setRequest(await getSellerReturnRequestDetail(request.returnRequestId));
-      setMessage("Đã xác nhận nhận hàng và kích hoạt hoàn tiền.");
+      setMessage(t("returns.receivedMessage"));
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : "Không thể xác nhận nhận hàng.");
+      setError(actionError instanceof Error ? actionError.message : t("returns.receivedError"));
     } finally {
       setBusy(false);
     }
@@ -93,25 +95,25 @@ export const ReturnRequestDetailPage = () => {
 
   const timeline = useMemo(
     () => [
-      { label: "Tạo yêu cầu", value: request?.createdAt },
-      { label: "Duyệt", value: request?.approvedAt },
-      { label: "Từ chối", value: request?.rejectedAt },
-      { label: "Trả hàng", value: request?.returningAt },
-      { label: "Hoàn tiền", value: request?.refundedAt },
-      { label: "Hoàn tất", value: request?.completedAt },
+      { label: t("returns.timeline.created"), value: request?.createdAt },
+      { label: t("returns.timeline.approved"), value: request?.approvedAt },
+      { label: t("returns.timeline.rejected"), value: request?.rejectedAt },
+      { label: t("returns.timeline.returning"), value: request?.returningAt },
+      { label: t("returns.timeline.refunded"), value: request?.refundedAt },
+      { label: t("returns.timeline.completed"), value: request?.completedAt },
     ],
-    [request],
+    [request, t],
   );
 
   return (
     <div className="returns-page">
       <div className="page-header">
         <div>
-          <h1>Chi tiết hoàn tiền</h1>
-          <p>Xem đầy đủ tiến trình và xử lý yêu cầu từ buyer.</p>
+          <h1>{t("returns.detailTitle")}</h1>
+          <p>{t("returns.detailSubtitle")}</p>
         </div>
         <button className="action-btn" onClick={() => navigate("/returns")}>
-          Quay lại
+          {t("returns.back")}
         </button>
       </div>
 
@@ -119,9 +121,9 @@ export const ReturnRequestDetailPage = () => {
       {message ? <div className="notice success">{message}</div> : null}
 
       {loading ? (
-        <div className="returns-empty">Đang tải chi tiết...</div>
+        <div className="returns-empty">{t("returns.detailLoading")}</div>
       ) : !request ? (
-        <div className="returns-empty">Không tìm thấy yêu cầu hoàn tiền.</div>
+        <div className="returns-empty">{t("returns.notFound")}</div>
       ) : (
         <div className="return-card">
           <div className="return-card-top">
@@ -135,22 +137,22 @@ export const ReturnRequestDetailPage = () => {
 
           <div className="return-grid">
             <div>
-              <p><strong>Lý do:</strong> {request.reason}</p>
-              <p><strong>Địa chỉ lấy hàng:</strong> {request.pickupAddress}</p>
+              <p><strong>{t("returns.reason")}</strong> {request.reason}</p>
+              <p><strong>{t("returns.pickupAddress")}</strong> {request.pickupAddress}</p>
               <p>
-                <strong>Tài khoản nhận tiền:</strong> {request.bankAccountNumber} - {request.bankAccountName} ({request.bankName})
+                <strong>{t("returns.bankAccount")}</strong> {request.bankAccountNumber} - {request.bankAccountName} ({request.bankName})
               </p>
-              <p><strong>Hết hạn:</strong> {formatDate(request.expiryAt)}</p>
+              <p><strong>{t("returns.expiry")}</strong> {formatDate(request.expiryAt)}</p>
             </div>
 
             <div className="return-evidence">
-              <strong>Bằng chứng</strong>
+              <strong>{t("returns.evidence")}</strong>
               <div className="return-evidence-list">
                 {request.evidenceUrls.length > 0 ? request.evidenceUrls.map((url) => (
                   <a key={url} href={url} target="_blank" rel="noreferrer">
-                    Ảnh
+                    {t("returns.image")}
                   </a>
-                )) : <span>Không có</span>}
+                )) : <span>{t("returns.noEvidence")}</span>}
               </div>
             </div>
           </div>
@@ -170,28 +172,28 @@ export const ReturnRequestDetailPage = () => {
               onClick={() =>
                 openChat({
                   participantId: request.requesterId,
-                  title: `Hoàn tiền - ${request.orderId}`,
+                  title: `Return - ${request.orderId}`,
                   threadType: "RETURN",
                   threadLabel: `Return ${request.returnRequestId}`,
                   referenceId: request.returnRequestId,
                 })
               }
             >
-              Nhắn buyer
+              {t("returns.messageBuyer")}
             </button>
             {canReview ? (
               <>
                 <button className="action-btn" disabled={busy} onClick={() => void handleAction("APPROVED")}>
-                  Duyệt
+                  {t("returns.approve")}
                 </button>
                 <button className="action-btn danger" disabled={busy} onClick={() => void handleAction("REJECTED")}>
-                  Từ chối
+                  {t("returns.reject")}
                 </button>
               </>
             ) : null}
             {canConfirmReceived ? (
               <button className="action-btn primary" disabled={busy} onClick={() => void handleReceived()}>
-                Xác nhận đã nhận
+                {t("returns.confirmReceived")}
               </button>
             ) : null}
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useSellerPortal } from "../../context/SellerPortalContext";
 import {
@@ -62,6 +63,7 @@ const EMPTY_OPTION = () => ({
 const DEFAULT_PREFIX = "PL";
 
 export function CreateProductPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { shop } = useSellerPortal();
 
@@ -494,8 +496,8 @@ export function CreateProductPage() {
     <div className="create-product-page">
       <header className="create-product-header surface-card">
         <div>
-          <p className="page-kicker">Seller Catalog</p>
-          <h1>Tao san pham moi</h1>
+          <p className="page-kicker">{t("productForm.catalog")}</p>
+          <h1>{t("productForm.createTitle")}</h1>
           <p className="page-description">
             Form nay sinh variant tu dong theo classification, gui `multipart/form-data` va giu state
             cua variant neu ban thay doi option.
@@ -507,7 +509,7 @@ export function CreateProductPage() {
             Quay lai danh sach
           </button>
           <div className="summary-chip">
-            <span>Shop</span>
+            <span>{t("productForm.shop")}</span>
             <strong>{shop?.name ?? "Chua co shop"}</strong>
           </div>
         </div>
@@ -519,15 +521,15 @@ export function CreateProductPage() {
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">1. Thong tin san pham</p>
-                  <h2>Thong tin co ban</h2>
+                  <p className="panel-kicker">{t("productForm.sectionBasic")}</p>
+                  <h2>{t("productDetail.basicInfo")}</h2>
                 </div>
                 <span className="panel-badge">{shop?.shopId ?? "No shop"}</span>
               </div>
 
               <div className="form-grid two-col">
                 <label className="field">
-                  <span>Ten san pham</span>
+                  <span>{t("productForm.name")}</span>
                   <input
                     className="form-control"
                     value={productName}
@@ -538,7 +540,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Danh muc</span>
+                  <span>{t("productForm.category")}</span>
                   <select
                     className="form-control"
                     value={categoryId}
@@ -557,7 +559,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Brand</span>
+                  <span>{t("productForm.brand")}</span>
                   <select
                     className="form-control"
                     value={brandId}
@@ -575,7 +577,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>GTIN</span>
+                  <span>{t("productForm.gtin")}</span>
                   <input
                     className="form-control"
                     value={gtin}
@@ -585,7 +587,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Xuat xu</span>
+                  <span>{t("productForm.origin")}</span>
                   <input
                     className="form-control"
                     value={originCountry}
@@ -595,7 +597,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Kieu bao hanh</span>
+                  <span>{t("productForm.warrantyType")}</span>
                   <input
                     className="form-control"
                     value={warrantyType}
@@ -605,7 +607,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Thoi han bao hanh</span>
+                  <span>{t("productForm.warrantyPeriod")}</span>
                   <input
                     className="form-control"
                     value={warrantyPeriod}
@@ -615,7 +617,7 @@ export function CreateProductPage() {
                 </label>
 
                 <label className="field">
-                  <span>Ngay san xuat</span>
+                  <span>{t("productForm.manufactureDate")}</span>
                   <input
                     className="form-control"
                     type="date"
@@ -630,11 +632,11 @@ export function CreateProductPage() {
                     checked={isPreorder}
                     onChange={(event) => setIsPreorder(event.target.checked)}
                   />
-                  <span>San pham preorder</span>
+                  <span>{t("productForm.preorder")}</span>
                 </label>
 
                 <label className="field">
-                  <span>So ngay preorder</span>
+                  <span>{t("productForm.preorderDays")}</span>
                   <input
                     className="form-control"
                     type="number"
@@ -648,7 +650,7 @@ export function CreateProductPage() {
               </div>
 
               <label className="field">
-                <span>Mo ta</span>
+                <span>{t("productForm.description")}</span>
                 <textarea
                   className="form-control"
                   value={description}
@@ -662,8 +664,8 @@ export function CreateProductPage() {
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">2. Anh san pham</p>
-                  <h2>Upload multiple images</h2>
+                  <p className="panel-kicker">{t("productForm.sectionImages")}</p>
+                  <h2>{t("productForm.uploadImages")}</h2>
                 </div>
                 <span className="panel-badge">{productImages.length} files</span>
               </div>
@@ -692,8 +694,8 @@ export function CreateProductPage() {
                   onChange={(event) => void handleProductImageInput(event.target.files)}
                 />
                 <div>
-                  <strong>Keo tha hoac chon nhieu anh</strong>
-                  <p>Anh nay se duoc gui qua `productImages` trong multipart request.</p>
+                  <strong>{t("productForm.chooseImages")}</strong>
+                  <p>{t("productForm.imageHint")}</p>
                 </div>
               </div>
 
@@ -715,15 +717,15 @@ export function CreateProductPage() {
                   ))}
                 </div>
               ) : (
-                <p className="empty-hint">Chua co anh nao.</p>
+                <p className="empty-hint">{t("productForm.noImages")}</p>
               )}
             </section>
 
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">3. Attributes</p>
-                  <h2>Thuoc tinh dong</h2>
+                  <p className="panel-kicker">{t("productForm.sectionAttributes")}</p>
+                  <h2>{t("productForm.attributes")}</h2>
                 </div>
                 <button type="button" className="secondary-action" onClick={addAttribute}>
                   + Them thuoc tinh
@@ -760,8 +762,8 @@ export function CreateProductPage() {
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">4. Classifications</p>
-                  <h2>Tao bien the tu dong</h2>
+                  <p className="panel-kicker">{t("productForm.sectionClassifications")}</p>
+                  <h2>{t("productForm.generateVariants")}</h2>
                 </div>
                 <button type="button" className="secondary-action" onClick={addClassification}>
                   + Them classification
@@ -769,7 +771,7 @@ export function CreateProductPage() {
               </div>
 
               <div className="field">
-                <span>SKU prefix</span>
+                <span>{t("productForm.skuPrefix")}</span>
                 <input
                   className="form-control"
                   value={skuPrefix}
@@ -786,7 +788,7 @@ export function CreateProductPage() {
                   <div key={classification.id} className="classification-card">
                     <div className="panel-heading">
                       <div>
-                        <p className="panel-kicker">Classification</p>
+                        <p className="panel-kicker">{t("productForm.classification")}</p>
                         <h3>{classification.classificationName || "New classification"}</h3>
                       </div>
                       <div className="header-actions">
@@ -809,7 +811,7 @@ export function CreateProductPage() {
 
                     <div className="form-grid classification-topline">
                       <label className="field">
-                        <span>Classification name</span>
+                        <span>{t("productForm.classificationName")}</span>
                         <input
                           className="form-control"
                           value={classification.classificationName}
@@ -836,7 +838,7 @@ export function CreateProductPage() {
                         <div key={option.id} className="option-card">
                           <div className="form-grid option-grid">
                             <label className="field">
-                              <span>Option name</span>
+                              <span>{t("productForm.optionName")}</span>
                               <input
                                 className="form-control"
                                 value={option.optionName}
@@ -876,8 +878,8 @@ export function CreateProductPage() {
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">5. Variants</p>
-                  <h2>Variant tu sinh</h2>
+                  <p className="panel-kicker">{t("productForm.sectionVariants")}</p>
+                  <h2>{t("productDetail.generatedVariants")}</h2>
                 </div>
                 <span className="panel-badge">{generatedVariants.length} combinations</span>
               </div>
@@ -891,7 +893,7 @@ export function CreateProductPage() {
                 <div className="variant-table-wrap">
                   <div className="variant-bulk-bar">
                     <div className="variant-bulk-field">
-                      <span>Ap dung cho tat ca phan loai</span>
+                      <span>{t("productForm.applyAll")}</span>
                       <input className="form-control" type="text" placeholder="SKU / gia / kho" disabled />
                     </div>
                     <button type="button" className="primary-action" disabled>
@@ -905,10 +907,10 @@ export function CreateProductPage() {
                         {variantColumns.map((column) => (
                           <th key={column}>{column}</th>
                         ))}
-                        <th>* Gia</th>
-                        <th>* Kho hang</th>
-                        <th>SKU phan loai</th>
-                        <th>Anh variant</th>
+                        <th>{t("productForm.price")}</th>
+                        <th>{t("productForm.stock")}</th>
+                        <th>{t("productForm.variantSku")}</th>
+                        <th>{t("productForm.variantImage")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -990,15 +992,15 @@ export function CreateProductPage() {
             <section className="form-panel">
               <div className="panel-heading">
                 <div>
-                  <p className="panel-kicker">6. Shipping</p>
-                  <h2>Kich thuoc va doi tac giao hang</h2>
+                  <p className="panel-kicker">{t("productForm.sectionShipping")}</p>
+                  <h2>{t("productForm.shippingDetails")}</h2>
                 </div>
-                <span className="panel-badge">Optional</span>
+                <span className="panel-badge">{t("productForm.optional")}</span>
               </div>
 
               <div className="form-grid two-col">
                 <label className="field">
-                  <span>Dai</span>
+                  <span>{t("productForm.length")}</span>
                   <input
                     className="form-control"
                     type="number"
@@ -1010,7 +1012,7 @@ export function CreateProductPage() {
                   />
                 </label>
                 <label className="field">
-                  <span>Rong</span>
+                  <span>{t("productForm.width")}</span>
                   <input
                     className="form-control"
                     type="number"
@@ -1022,7 +1024,7 @@ export function CreateProductPage() {
                   />
                 </label>
                 <label className="field">
-                  <span>Cao</span>
+                  <span>{t("productForm.height")}</span>
                   <input
                     className="form-control"
                     type="number"
@@ -1034,7 +1036,7 @@ export function CreateProductPage() {
                   />
                 </label>
                 <label className="field">
-                  <span>Can nang</span>
+                  <span>{t("productForm.weight")}</span>
                   <input
                     className="form-control"
                     type="number"
@@ -1048,7 +1050,7 @@ export function CreateProductPage() {
               </div>
 
               <div className="field">
-                <span>Shipping provider IDs</span>
+                <span>{t("productForm.shippingProviders")}</span>
                 <input
                   className="form-control"
                   value={shippingProviderQuery}
@@ -1057,7 +1059,7 @@ export function CreateProductPage() {
                 />
                 <div className="provider-picker">
                   {loadingShippingProviders ? (
-                    <p className="field-note">Dang tai shipping provider...</p>
+                    <p className="field-note">{t("productForm.loadingProviders")}</p>
                   ) : (
                     shippingProviders
                       .filter((provider) => provider.isEnabled !== false)
@@ -1110,35 +1112,35 @@ export function CreateProductPage() {
 
         <aside className="side-column">
           <div className="sticky-card surface-card">
-            <p className="panel-kicker">Overview</p>
-            <h2>Trang thai form</h2>
+            <p className="panel-kicker">{t("productForm.overview")}</p>
+            <h2>{t("productForm.formStatus")}</h2>
 
             <div className="stat-list">
               <div>
-                <span>Images</span>
+                <span>{t("productForm.images")}</span>
                 <strong>{summary.images}</strong>
               </div>
               <div>
-                <span>Attributes</span>
+                <span>{t("productForm.attributes")}</span>
                 <strong>{summary.attributes}</strong>
               </div>
               <div>
-                <span>Classifications</span>
+                <span>{t("productForm.classifications")}</span>
                 <strong>{summary.classifications}</strong>
               </div>
               <div>
-                <span>Variants</span>
+                <span>{t("productForm.variants")}</span>
                 <strong>{summary.variants}</strong>
               </div>
               <div>
-                <span>Shipping providers</span>
+                <span>{t("productForm.shippingProviders")}</span>
                 <strong>{summary.shippingProviders}</strong>
               </div>
             </div>
 
             <div className="status-stack">
               {validation.length === 0 ? (
-                <span className="status-ok">San sang submit</span>
+                <span className="status-ok">{t("productForm.ready")}</span>
               ) : (
                 validation.map((issue) => (
                   <span key={`${issue.section}-${issue.message}`} className="status-warn">
@@ -1149,7 +1151,7 @@ export function CreateProductPage() {
             </div>
 
             <div className="preview-box">
-              <p className="panel-kicker">Submit payload</p>
+              <p className="panel-kicker">{t("productForm.submitPayload")}</p>
               <code>
                 product + {productImages.length} productImages + {generatedVariants.length} variantImages
               </code>

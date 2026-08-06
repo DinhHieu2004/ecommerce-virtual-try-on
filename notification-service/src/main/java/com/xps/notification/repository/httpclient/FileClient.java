@@ -10,7 +10,10 @@ import com.xps.notification.configuration.FeignConfiguration;
 import com.xps.notification.dto.ApiResponse;
 import com.xps.notification.dto.response.FileResponse;
 
-@FeignClient(name = "file-client", url = "http://localhost:8084/file", configuration = FeignConfiguration.class)
+@FeignClient(
+        name = "file-client",
+        url = "${app.services.file:http://localhost:8084/file}",
+        configuration = FeignConfiguration.class)
 public interface FileClient {
     @PostMapping(value = "/media/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<FileResponse> uploadMedia(@RequestPart("file") MultipartFile file);

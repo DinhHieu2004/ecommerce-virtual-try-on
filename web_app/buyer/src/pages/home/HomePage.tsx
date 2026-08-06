@@ -232,8 +232,8 @@ export const HomePage = () => {
         <section id="featured-shops" className="scroll-mt-24 py-2">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5 border-b border-[var(--border)] pb-2">
             <div>
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] font-bold">Seller curated</span>
-              <h2 className="text-xl font-serif font-semibold text-[var(--text)] tracking-tight mt-1">Cua hang noi bat</h2>
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] font-bold">{t("home.featuredShopsMeta")}</span>
+              <h2 className="text-xl font-serif font-semibold text-[var(--text)] tracking-tight mt-1">{t("home.featuredShopsTitle")}</h2>
             </div>
             <button
               type="button"
@@ -260,7 +260,7 @@ export const HomePage = () => {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[9px] uppercase tracking-widest text-[var(--accent)] font-bold">Shop</span>
+                  <span className="text-[9px] uppercase tracking-widest text-[var(--accent)] font-bold">{t("search.shop")}</span>
                   <h3 className="mt-1 text-base font-serif font-bold text-[var(--text)] truncate">{shop.name}</h3>
                   <p className="mt-1 text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
                     {shop.description || "Cua hang dang cap nhat cau chuyen va san pham noi bat."}
@@ -278,8 +278,8 @@ export const HomePage = () => {
         </section>
 
         <div className="space-y-6">
-          <ProductGrid onProductClick={(id) => navigate(`/product/${id}`)} />
           <FollowedProducts />
+          <ProductGrid onProductClick={(id) => navigate(`/product/${id}`)} />
         </div>
 
         <section id="story" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-[0.92fr_1.08fr] gap-4 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm">
@@ -287,7 +287,7 @@ export const HomePage = () => {
             <img src={resolveMediaUrl(storyContent?.imageUrl) || "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?q=80&w=900&auto=format&fit=cover"} alt="Atelier story" className="absolute inset-0 h-full w-full object-cover" />
           </div>
           <div className="flex flex-col justify-center p-2 sm:p-5">
-            <span className="text-[10px] uppercase tracking-[0.28em] text-[var(--accent)] font-bold mb-3">Cau chuyen</span>
+            <span className="text-[10px] uppercase tracking-[0.28em] text-[var(--accent)] font-bold mb-3">{t("header.story")}</span>
             <h2 className="text-2xl sm:text-3xl font-serif font-semibold leading-tight text-[var(--text)] mb-4">
               {storyContent?.title || "Mot khong gian mua sam duoc xay dung tu nhung lua chon co chu dich."}
             </h2>

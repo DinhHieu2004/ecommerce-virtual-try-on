@@ -154,17 +154,18 @@ export const CartPage: React.FC = () => {
               <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[6px] overflow-hidden">
                 <div className="hidden sm:grid grid-cols-12 gap-4 px-4 py-3 bg-[var(--surface-2)] border-b border-[var(--border)] text-[10px] uppercase font-bold tracking-wider text-[var(--text-soft)]">
                   <div className="col-span-1 flex items-center">
-                    <button
-                      className="w-5 h-5 flex items-center justify-center bg-transparent border border-solid border-[var(--border)] rounded-[3px] text-xs font-bold text-[var(--primary)] cursor-pointer"
-                      onClick={handleSelectAllClick}
-                      title={allItemsSelected ? t("common.deselectAll") : t("common.selectAll")}
-                    >
-                      {allItemsSelected ? "✓" : ""}
-                    </button>
+                    <input
+                      type="checkbox"
+                      checked={allItemsSelected}
+                      onChange={handleSelectAllClick}
+                      aria-label={allItemsSelected ? t("common.deselectAll") : t("common.selectAll")}
+                      className="h-4 w-4 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+                    />
                   </div>
-                  <div className="col-span-6">{t("cart.itemsHeader")}</div>
-                  <div className="col-span-3 text-center">{t("common.quantity")}</div>
+                  <div className="col-span-5">{t("cart.itemsHeader")}</div>
+                  <div className="col-span-2 text-center">{t("common.quantity")}</div>
                   <div className="col-span-2 text-right">{t("common.total")}</div>
+                  <div className="col-span-2 text-right">{t("common.actions")}</div>
                 </div>
 
                 <div className="divide-y divide-[var(--border)]/50">

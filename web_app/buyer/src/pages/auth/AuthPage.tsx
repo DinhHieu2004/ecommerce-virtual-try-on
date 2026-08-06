@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { RegisterForm } from "../../features/auth/components/RegisterForm";
 import { LoginForm } from "../../features/auth/components/LoginForm";
@@ -11,6 +12,7 @@ import "./AuthPage.css";
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password" | "verify-email";
 
 export const AuthPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -53,15 +55,15 @@ export const AuthPage = () => {
   const getHeaderText = () => {
     switch (mode) {
       case "register":
-        return "Đăng ký";
+        return t("auth.register");
       case "forgot-password":
-        return "Quên mật khẩu";
+        return t("auth.forgotPassword");
       case "reset-password":
-        return "Đặt lại mật khẩu";
+        return t("auth.resetPassword");
       case "verify-email":
-        return "Xác minh email";
+        return t("auth.verifyEmail");
       default:
-        return "Đăng nhập";
+        return t("auth.login");
     }
   };
 
@@ -71,7 +73,7 @@ export const AuthPage = () => {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-header">
-            <h1>ShopX</h1>
+            <h1>{t("header.logo")}</h1>
             <p>{getHeaderText()}</p>
           </div>
 

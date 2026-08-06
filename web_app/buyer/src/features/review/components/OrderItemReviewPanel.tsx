@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { reviewApi } from "../api";
 import { getOrderStatusLabel } from "../../order/status";
 import type { ReviewResponse } from "../types";
@@ -22,6 +23,7 @@ export const OrderItemReviewPanel = ({
   productImage,
   shopId,
 }: OrderItemReviewPanelProps) => {
+  const { t } = useTranslation();
   const isCompleted = orderStatus === "COMPLETED";
   const [existingReview, setExistingReview] = useState<ReviewResponse | null>(null);
   const [rating, setRating] = useState(0);
@@ -45,18 +47,18 @@ export const OrderItemReviewPanel = ({
           setComment(review.comment || "");
         }
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : "Không tải được đánh giá hiện tại.");
+        setMessage(error instanceof Error ? error.message : t("review.loadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void loadReview();
-  }, [isCompleted, orderItemId]);
+  }, [isCompleted, orderItemId, t]);
 
   const handleSubmit = async () => {
     if (!rating) {
-      setMessage("Vui lòng chọn số sao.");
+      setMessage(t("review.ratingRequired"));
       return;
     }
 
@@ -83,9 +85,9 @@ export const OrderItemReviewPanel = ({
       setExistingReview(review);
       setRating(review.rating);
       setComment(review.comment || "");
-      setMessage("Đánh giá đã được lưu.");
+      setMessage(t("review.saved"));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không thể lưu đánh giá.");
+      setMessage(error instanceof Error ? error.message : t("review.saveError"));
     } finally {
       setSaving(false);
     }
@@ -95,11 +97,11 @@ export const OrderItemReviewPanel = ({
     <section className="review-panel">
       <div className="review-panel-header">
         <div>
-          <h4>Đánh giá sản phẩm</h4>
-          <p>Chỉ đơn hàng hoàn thành mới được phép gửi đánh giá cho từng item.</p>
+          <h4>{t("review.productReview")}</h4>
+          <p>{t("review.orderCompleteOnly")}</p>
         </div>
         <span className={`review-panel-badge ${isCompleted ? "success" : "muted"}`}>
-          {existingReview ? "Đã đánh giá" : isCompleted ? "Completed" : getOrderStatusLabel(orderStatus)}
+          {existingReview ? t("review.reviewed") : isCompleted ? t("orderStatus.COMPLETED") : getOrderStatusLabel(orderStatus, t)}
         </span>
       </div>
 
@@ -107,23 +109,23 @@ export const OrderItemReviewPanel = ({
         {productImage ? <img src={productImage} alt={productName} /> : null}
         <div>
           <strong>{productName}</strong>
-          <p>Mã item: {orderItemId}</p>
+          <p>{t("review.itemId", { id: orderItemId })}</p>
         </div>
       </div>
 
       {!isCompleted ? (
         <div className="review-disabled">
-          Mục này chỉ mở đánh giá sau khi đơn hàng chuyển sang COMPLETED.
+          {t("review.disabledUntilComplete")}
         </div>
       ) : loading ? (
-        <div className="review-disabled">Đang tải đánh giá...</div>
+        <div className="review-disabled">{t("review.loading")}</div>
       ) : (
         <>
-          {existingReview ? <div className="review-message">Bạn đã đánh giá item này.</div> : null}
+          {existingReview ? <div className="review-message">{t("review.alreadyReviewed")}</div> : null}
           <ReviewStars value={rating} onChange={setRating} disabled={saving} />
           <textarea
             className="review-textarea"
-            placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm này"
+            placeholder={t("review.commentPlaceholder")}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             rows={4}
@@ -131,7 +133,7 @@ export const OrderItemReviewPanel = ({
           />
           <div className="review-actions">
             <button className="review-submit-btn" onClick={handleSubmit} disabled={saving}>
-              {existingReview ? "Cập nhật đánh giá" : "Gửi đánh giá"}
+              {existingReview ? t("review.update") : t("review.submit")}
             </button>
           </div>
           {message ? <div className="review-message">{message}</div> : null}

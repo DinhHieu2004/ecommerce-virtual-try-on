@@ -73,6 +73,6 @@ app:
     promotion:
       url: http://localhost:8099/marketing
     virtual-try-on:
-      url: https://9785-34-121-239-230.ngrok-free.app/process
+      url: https://c91e-34-126-152-99.ngrok-free.app/process
       connect-timeout-ms: 600000
       read-timeout-ms: 600000

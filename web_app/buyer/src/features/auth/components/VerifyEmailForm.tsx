@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { authApi } from "../api/authApi";
 
@@ -7,6 +8,7 @@ interface VerifyEmailFormProps {
 }
 
 export const VerifyEmailForm = ({ onSuccess }: VerifyEmailFormProps) => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
 
@@ -17,7 +19,7 @@ export const VerifyEmailForm = ({ onSuccess }: VerifyEmailFormProps) => {
   useEffect(() => {
     const verifyEmail = async () => {
       if (!token) {
-        setMessage("Token không hợp lệ hoặc đã hết hạn.");
+        setMessage(t("auth.verifyInvalidToken"));
         setIsSuccess(false);
         setLoading(false);
         return;
@@ -27,17 +29,17 @@ export const VerifyEmailForm = ({ onSuccess }: VerifyEmailFormProps) => {
         const response = await authApi.verifyEmail(token);
 
         if (response.result) {
-          setMessage("Email đã được xác minh thành công! Chuyển hướng đến trang đăng nhập...");
+          setMessage(t("auth.verifySuccess"));
           setIsSuccess(true);
           setTimeout(() => {
             onSuccess();
           }, 2000);
         } else {
-          setMessage(response.message || "Xác minh email thất bại.");
+          setMessage(response.message || t("auth.verifyFailed"));
           setIsSuccess(false);
         }
       } catch (error) {
-        setMessage("Lỗi kết nối. Vui lòng thử lại.");
+        setMessage(t("auth.verifyConnectionError"));
         setIsSuccess(false);
         console.error("Verify email error:", error);
       } finally {
@@ -45,24 +47,22 @@ export const VerifyEmailForm = ({ onSuccess }: VerifyEmailFormProps) => {
       }
     };
 
-    verifyEmail();
-  }, [token, onSuccess]);
+    void verifyEmail();
+  }, [token, onSuccess, t]);
 
   return (
     <div className="auth-status-panel">
       {loading ? (
         <div>
           <div className="auth-spinner" />
-          <p className="auth-status-message">Đang xác minh email...</p>
+          <p className="auth-status-message">{t("auth.verifyingEmail")}</p>
         </div>
       ) : (
         <div>
-          <p className={`auth-status-message ${isSuccess ? "success" : "error"}`}>
-            {message}
-          </p>
+          <p className={`auth-status-message ${isSuccess ? "success" : "error"}`}>{message}</p>
           {!isSuccess && (
             <button onClick={onSuccess} className="submit-btn auth-status-action">
-              Quay lại đăng nhập
+              {t("auth.backToLogin")}
             </button>
           )}
         </div>

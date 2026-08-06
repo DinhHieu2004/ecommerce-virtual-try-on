@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Bot, MessageCircle, Send, X } from "lucide-react";
 import { useChat } from "./ChatProvider";
 import {
@@ -13,21 +14,21 @@ import {
 import type { AiChatTurn, ChatMessage, Conversation } from "./types";
 import "./ChatDock.css";
 
-const formatTime = (value?: string) => {
+const formatTime = (value: string | undefined, language: string) => {
   if (!value) return "";
 
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
 };
 
-const getDisplayName = (conversation: Conversation) =>
+const getDisplayName = (conversation: Conversation, fallback: string) =>
   conversation.conversationName ||
   conversation.participants
     .map((participant) => [participant.firstName, participant.lastName].filter(Boolean).join(" "))
     .find(Boolean) ||
-  "Conversation";
+  fallback;
 
 type ChatMode = "direct" | "ai";
 
@@ -39,6 +40,7 @@ interface AiUiMessage {
 }
 
 export const ChatDock = () => {
+  const { t, i18n } = useTranslation();
   const { isOpen, activeTarget, closeChat, toggleChat } = useChat();
   const [mode, setMode] = useState<ChatMode>("direct");
   const [conversation, setConversation] = useState<Conversation | null>(null);
@@ -57,12 +59,12 @@ export const ChatDock = () => {
   const isAiMode = mode === "ai";
   const canCompose = isAiMode || Boolean(activeConversation || activeTarget);
   const chatTitle = isAiMode
-    ? "Tro ly AI"
+    ? t("chat.aiAssistant")
     : activeConversation
-    ? getDisplayName(activeConversation)
-    : activeTarget?.title || "Tin nhan";
+    ? getDisplayName(activeConversation, t("chat.conversationFallback"))
+    : activeTarget?.title || t("chat.defaultTitle");
   const chatSubtitle = isAiMode
-    ? "Qwen qua OpenRouter"
+    ? t("chat.aiProvider")
     : activeTarget?.threadLabel || activeTarget?.referenceId || activeTarget?.threadType || null;
 
   const unreadCount = useMemo(() => {
@@ -98,7 +100,7 @@ export const ChatDock = () => {
         const data = await loadMyConversations();
         setConversations(data);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Khong the tai danh sach chat.");
+        setError(loadError instanceof Error ? loadError.message : t("chat.loadListError"));
       }
     };
 
@@ -142,7 +144,7 @@ export const ChatDock = () => {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Khong the tai cuoc tro chuyen.");
+          setError(loadError instanceof Error ? loadError.message : t("chat.loadConversationError"));
         }
       } finally {
         if (!cancelled) {
@@ -194,7 +196,7 @@ export const ChatDock = () => {
     };
 
     socket.onerror = () => {
-      setError("Ket noi chat bi loi.");
+      setError(t("chat.connectionError"));
     };
 
     return () => {
@@ -240,7 +242,7 @@ export const ChatDock = () => {
       const updatedConversation = await markConversationRead(conversationId);
       upsertConversation(updatedConversation);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Khong the gui tin nhan.");
+      setError(sendError instanceof Error ? sendError.message : t("chat.sendError"));
     } finally {
       setSending(false);
     }
@@ -285,7 +287,7 @@ export const ChatDock = () => {
         },
       ]);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Khong the goi tro ly AI.");
+      setError(sendError instanceof Error ? sendError.message : t("chat.aiError"));
     } finally {
       setSending(false);
     }
@@ -304,7 +306,7 @@ export const ChatDock = () => {
       const updatedConversation = await markConversationRead(selected.id);
       upsertConversation(updatedConversation);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Khong the tai chat.");
+      setError(loadError instanceof Error ? loadError.message : t("chat.loadChatError"));
     } finally {
       setLoading(false);
     }
@@ -312,7 +314,7 @@ export const ChatDock = () => {
 
   return (
     <>
-      <button className="chat-launcher" onClick={toggleChat} aria-label="Open chat">
+      <button className="chat-launcher" onClick={toggleChat} aria-label={t("chat.open")}>
         <MessageCircle size={20} />
         {unreadCount > 0 ? <span className="chat-launcher-badge">{unreadCount}</span> : null}
       </button>
@@ -321,17 +323,17 @@ export const ChatDock = () => {
         <aside className="chat-dock">
           <div className="chat-dock-header">
             <div>
-              <p className="chat-kicker">Chat</p>
+              <p className="chat-kicker">{t("chat.title")}</p>
               <h2>{chatTitle}</h2>
             </div>
-            <button className="chat-close-btn" onClick={closeChat} aria-label="Close chat">
+            <button className="chat-close-btn" onClick={closeChat} aria-label={t("chat.close")}>
               <X size={18} />
             </button>
           </div>
 
           {activeTarget && !activeConversation ? (
             <div className="chat-active-chip">
-              <span>Dang nhan voi</span>
+              <span>{t("chat.messagingWith")}</span>
               <strong>{activeTarget.title}</strong>
               {chatSubtitle ? <small>{chatSubtitle}</small> : null}
             </div>
@@ -341,8 +343,8 @@ export const ChatDock = () => {
             <aside className="chat-sidebar">
               <div className="chat-sidebar-heading">
                 <div>
-                  <p className="chat-section-label">Hoi thoai</p>
-                  <h3>Tin nhan gan day</h3>
+                  <p className="chat-section-label">{t("chat.conversations")}</p>
+                  <h3>{t("chat.recentMessages")}</h3>
                 </div>
                 <span className="chat-section-count">{conversations.length}</span>
               </div>
@@ -358,8 +360,8 @@ export const ChatDock = () => {
                   <Bot size={16} />
                 </span>
                 <span>
-                  <strong>Tro ly AI</strong>
-                  <small>Hoi ve van hanh shop</small>
+                  <strong>{t("chat.aiAssistant")}</strong>
+                  <small>{t("chat.sellerAiHint")}</small>
                 </span>
               </button>
 
@@ -379,17 +381,17 @@ export const ChatDock = () => {
                         </div>
                         <div className="chat-conversation-meta">
                           <div className="chat-conversation-title-row">
-                            <strong>{getDisplayName(item)}</strong>
+                            <strong>{getDisplayName(item, t("chat.conversationFallback"))}</strong>
                             {isUnread ? <span className="chat-unread-dot" /> : null}
                           </div>
                           <span>{item.type}</span>
-                          <small>{formatTime(item.modifiedDate)}</small>
+                          <small>{formatTime(item.modifiedDate, i18n.language)}</small>
                         </div>
                       </button>
                     );
                   })
                 ) : (
-                  <div className="chat-empty-state compact">Chua co cuoc tro chuyen nao.</div>
+                  <div className="chat-empty-state compact">{t("chat.noConversations")}</div>
                 )}
               </div>
             </aside>
@@ -397,7 +399,7 @@ export const ChatDock = () => {
             <section className="chat-thread">
               <div className="chat-thread-top">
                 <div>
-                  <p className="chat-section-label">Noi dung</p>
+                  <p className="chat-section-label">{t("chat.content")}</p>
                   <h3>{chatTitle}</h3>
                 </div>
                 {activeConversation ? (
@@ -405,7 +407,7 @@ export const ChatDock = () => {
                     className="chat-mini-link"
                     onClick={() => void handleSelectConversation(activeConversation)}
                   >
-                    Tai lai
+                    {t("chat.reload")}
                   </button>
                 ) : null}
               </div>
@@ -418,14 +420,14 @@ export const ChatDock = () => {
                         <div key={message.id} className={`chat-message-row ${message.role === "user" ? "me" : ""}`}>
                           <div className="chat-message-bubble">
                             <p>{message.content}</p>
-                            <span>{formatTime(message.createdDate)}</span>
+                            <span>{formatTime(message.createdDate, i18n.language)}</span>
                           </div>
                         </div>
                       ))}
                       {sending ? (
                         <div className="chat-message-row">
                           <div className="chat-message-bubble chat-ai-loading">
-                            <span className="chat-loading-dots" aria-label="AI dang tra loi">
+                            <span className="chat-loading-dots" aria-label={t("chat.aiThinking")}>
                               <i />
                               <i />
                               <i />
@@ -435,22 +437,22 @@ export const ChatDock = () => {
                       ) : null}
                     </>
                   ) : (
-                    <div className="chat-empty-state">Nhap cau hoi de bat dau voi tro ly AI.</div>
+                    <div className="chat-empty-state">{t("chat.aiEmpty")}</div>
                   )
                 ) : loading ? (
-                  <div className="chat-empty-state">Dang tai tin nhan...</div>
+                  <div className="chat-empty-state">{t("chat.loadingMessages")}</div>
                 ) : messages.length > 0 ? (
                   messages.map((message) => (
                     <div key={message.id} className={`chat-message-row ${message.me ? "me" : ""}`}>
                       <div className="chat-message-bubble">
                         <p>{message.message}</p>
-                        <span>{formatTime(message.createdDate)}</span>
+                        <span>{formatTime(message.createdDate, i18n.language)}</span>
                       </div>
                     </div>
                   ))
                 ) : (
                   <div className="chat-empty-state">
-                    {canCompose ? "Hay bat dau cuoc tro chuyen." : "Chon mot cuoc tro chuyen de xem tin nhan."}
+                    {canCompose ? t("chat.startConversation") : t("chat.selectConversation")}
                   </div>
                 )}
               </div>
@@ -462,12 +464,12 @@ export const ChatDock = () => {
                   <textarea
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
-                    placeholder="Nhap tin nhan..."
+                    placeholder={t("chat.typeMessage")}
                     rows={3}
                   />
                   <button onClick={() => void handleSend()} disabled={sending || !draft.trim()}>
                     <Send size={16} />
-                    Gui
+                    {t("chat.send")}
                   </button>
                 </div>
               ) : null}

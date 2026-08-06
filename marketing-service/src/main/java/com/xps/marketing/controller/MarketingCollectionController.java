@@ -32,6 +32,16 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class MarketingCollectionController {
+    private static final String ADMIN_COLLECTION_VIEW =
+            "hasAnyAuthority('PROMOTION_VIEW','ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_MARKETING_ADMIN')";
+    private static final String ADMIN_COLLECTION_CREATE =
+            "hasAnyAuthority('PROMOTION_CREATE','ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_MARKETING_ADMIN')";
+    private static final String ADMIN_COLLECTION_UPDATE =
+            "hasAnyAuthority('PROMOTION_UPDATE','ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_MARKETING_ADMIN')";
+    private static final String ADMIN_COLLECTION_DELETE =
+            "hasAnyAuthority('PROMOTION_DELETE','ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_MARKETING_ADMIN')";
+    private static final String SELLER_COLLECTION_ACCESS = "isAuthenticated()";
+
     MarketingCollectionService collectionService;
     MarketingFileService fileService;
 
@@ -57,7 +67,7 @@ public class MarketingCollectionController {
     }
 
     @GetMapping("/admin/collections")
-    @PreAuthorize("hasAuthority('PROMOTION_VIEW')")
+    @PreAuthorize(ADMIN_COLLECTION_VIEW)
     ApiResponse<List<CollectionResponse>> listAdminCollections() {
         return ApiResponse.<List<CollectionResponse>>builder()
                 .result(collectionService.listAdminCollections())
@@ -65,7 +75,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping("/admin/collections")
-    @PreAuthorize("hasAuthority('PROMOTION_CREATE')")
+    @PreAuthorize(ADMIN_COLLECTION_CREATE)
     ApiResponse<CollectionResponse> createAdminCollection(@RequestBody @Valid CollectionUpsertRequest request) {
         return ApiResponse.<CollectionResponse>builder()
                 .result(collectionService.createAdminCollection(request))
@@ -73,7 +83,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping(value = "/admin/collections/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PROMOTION_CREATE') or hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_CREATE + " or " + ADMIN_COLLECTION_UPDATE)
     ApiResponse<FileUploadResponse> uploadAdminCollectionImage(@RequestParam("file") MultipartFile file) {
         return ApiResponse.<FileUploadResponse>builder()
                 .result(fileService.uploadImage(file))
@@ -81,7 +91,7 @@ public class MarketingCollectionController {
     }
 
     @PutMapping("/admin/collections/{collectionId}")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_UPDATE)
     ApiResponse<CollectionResponse> updateAdminCollection(
             @PathVariable String collectionId, @RequestBody @Valid CollectionUpsertRequest request) {
         return ApiResponse.<CollectionResponse>builder()
@@ -90,14 +100,14 @@ public class MarketingCollectionController {
     }
 
     @DeleteMapping("/admin/collections/{collectionId}")
-    @PreAuthorize("hasAuthority('PROMOTION_DELETE')")
+    @PreAuthorize(ADMIN_COLLECTION_DELETE)
     ApiResponse<Void> deleteAdminCollection(@PathVariable String collectionId) {
         collectionService.delete(collectionId);
         return ApiResponse.<Void>builder().build();
     }
 
     @PostMapping("/admin/collections/{collectionId}/activate")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_UPDATE)
     ApiResponse<CollectionResponse> activateAdminCollection(@PathVariable String collectionId) {
         return ApiResponse.<CollectionResponse>builder()
                 .result(collectionService.activate(collectionId))
@@ -105,7 +115,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping("/admin/collections/{collectionId}/deactivate")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_UPDATE)
     ApiResponse<CollectionResponse> deactivateAdminCollection(@PathVariable String collectionId) {
         return ApiResponse.<CollectionResponse>builder()
                 .result(collectionService.deactivate(collectionId))
@@ -113,7 +123,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping("/admin/collections/{collectionId}/products")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_UPDATE)
     ApiResponse<CollectionResponse> addAdminCollectionProduct(
             @PathVariable String collectionId, @RequestBody @Valid CollectionItemRequest request) {
         return ApiResponse.<CollectionResponse>builder()
@@ -122,7 +132,7 @@ public class MarketingCollectionController {
     }
 
     @DeleteMapping("/admin/collections/{collectionId}/products/{productId}")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(ADMIN_COLLECTION_UPDATE)
     ApiResponse<CollectionResponse> removeAdminCollectionProduct(
             @PathVariable String collectionId, @PathVariable String productId) {
         return ApiResponse.<CollectionResponse>builder()
@@ -131,7 +141,7 @@ public class MarketingCollectionController {
     }
 
     @GetMapping("/my-shop/collections")
-    @PreAuthorize("hasAuthority('PROMOTION_VIEW')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<List<CollectionResponse>> listMyShopCollections(@RequestParam String shopId) {
         return ApiResponse.<List<CollectionResponse>>builder()
                 .result(collectionService.listMyShopCollections(shopId))
@@ -139,7 +149,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping("/my-shop/collections")
-    @PreAuthorize("hasAuthority('PROMOTION_CREATE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<CollectionResponse> createMyShopCollection(@RequestBody @Valid CollectionUpsertRequest request) {
         return ApiResponse.<CollectionResponse>builder()
                 .result(collectionService.createShopCollection(request))
@@ -147,7 +157,7 @@ public class MarketingCollectionController {
     }
 
     @PostMapping(value = "/my-shop/collections/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PROMOTION_CREATE') or hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<FileUploadResponse> uploadMyShopCollectionImage(@RequestParam("file") MultipartFile file) {
         return ApiResponse.<FileUploadResponse>builder()
                 .result(fileService.uploadImage(file))
@@ -155,7 +165,7 @@ public class MarketingCollectionController {
     }
 
     @PutMapping("/my-shop/collections/{collectionId}")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<CollectionResponse> updateMyShopCollection(
             @PathVariable String collectionId, @RequestBody @Valid CollectionUpsertRequest request) {
         return ApiResponse.<CollectionResponse>builder()
@@ -164,14 +174,14 @@ public class MarketingCollectionController {
     }
 
     @DeleteMapping("/my-shop/collections/{collectionId}")
-    @PreAuthorize("hasAuthority('PROMOTION_DELETE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<Void> deleteMyShopCollection(@PathVariable String collectionId) {
         collectionService.delete(collectionId);
         return ApiResponse.<Void>builder().build();
     }
 
     @PostMapping("/my-shop/collections/{collectionId}/products")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<CollectionResponse> addMyShopCollectionProduct(
             @PathVariable String collectionId, @RequestBody @Valid CollectionItemRequest request) {
         return ApiResponse.<CollectionResponse>builder()
@@ -180,7 +190,7 @@ public class MarketingCollectionController {
     }
 
     @DeleteMapping("/my-shop/collections/{collectionId}/products/{productId}")
-    @PreAuthorize("hasAuthority('PROMOTION_UPDATE')")
+    @PreAuthorize(SELLER_COLLECTION_ACCESS)
     ApiResponse<CollectionResponse> removeMyShopCollectionProduct(
             @PathVariable String collectionId, @PathVariable String productId) {
         return ApiResponse.<CollectionResponse>builder()

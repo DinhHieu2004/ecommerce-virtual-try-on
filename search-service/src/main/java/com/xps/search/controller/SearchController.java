@@ -47,9 +47,11 @@ public class SearchController {
     }
 
     @GetMapping("/followed-products")
-    public ApiResponse<List<ProductSearchResponse>> getFollowedProducts() {
-        return ApiResponse.<List<ProductSearchResponse>>builder()
-                .result(searchQueryService.findFollowedProducts())
+    public ApiResponse<PageResponse<ProductSearchResponse>> getFollowedProducts(
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "8") int size) {
+        return ApiResponse.<PageResponse<ProductSearchResponse>>builder()
+                .result(searchQueryService.findFollowedProducts(page, size))
                 .build();
     }
 

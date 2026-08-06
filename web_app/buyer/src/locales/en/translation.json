@@ -4,6 +4,7 @@
     "categories": "Categories",
     "flashSale": "Flash Sale",
     "trending": "Trending",
+    "story": "Story",
     "signup": "Sign up",
     "login": "Login",
     "logout": "Logout",
@@ -50,7 +51,9 @@
     "followed": "Products from shops you follow",
     "followedMeta": "Boutiques You Follow",
     "loadingFollowed": "Loading products from shops you follow...",
-    "loadError": "Failed to load products"
+    "loadError": "Failed to load products",
+    "followedLoginTitle": "Sign in to see products from shops you follow",
+    "followedEmptyTitle": "No products from followed shops yet"
   },
   "cart": {
     "title": "Shopping Cart",
@@ -75,7 +78,7 @@
     "selectedToBuy": "Selected to buy:",
     "totalQuantity": "Total quantity:",
     "checkoutShippingNote": "Calculated at checkout",
-    "freeShippingNote": "Free shipping for every order from 500,000 ?.",
+    "freeShippingNote": "Free shipping for every order from 500,000 VND.",
     "sizeExchangeNote": "Size exchange support within 30 days."
   },
   "auth": {
@@ -92,6 +95,7 @@
     "cancel": "Cancel",
     "forgotPassword": "Forgot password?",
     "resetPassword": "Reset password",
+    "verify": "Verification",
     "haveAccount": "Already have an account?",
     "noAccount": "Don't have an account?",
     "loginSuccess": "Login successful!",
@@ -126,7 +130,22 @@
     "resetSentSafe": "If the email exists, password reset instructions will be sent.",
     "passwordUpdated": "Password has been updated successfully!",
     "loginRequiredPassword": "You need to sign in to change your password.",
-    "updatePasswordError": "Unable to update password. Please try again."
+    "updatePasswordError": "Unable to update password. Please try again.",
+    "resetInvalidTokenLong": "The token is invalid or expired. Please request another password reset.",
+    "passwordRequired": "Password is required",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "confirmPasswordRequired": "Password confirmation is required",
+    "passwordResetSuccess": "Password updated successfully!",
+    "invalidOrExpiredToken": "The token is invalid or expired",
+    "passwordMinPlaceholder": "At least 8 characters",
+    "confirmPassword": "Confirm password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "updatePassword": "Update password",
+    "verifyInvalidToken": "The token is invalid or expired.",
+    "verifySuccess": "Email verified successfully! Redirecting to login...",
+    "verifyFailed": "Email verification failed.",
+    "verifyConnectionError": "Connection error. Please try again.",
+    "verifyingEmail": "Verifying email..."
   },
   "profile": {
     "title": "My Profile",
@@ -172,6 +191,42 @@
     "cancel": "Cancel order",
     "track": "Track order"
   },
+  "ordersPage": {
+    "kicker": "Account",
+    "subtitle": "Track purchases, payments, refund requests, and product reviews.",
+    "complaints": "Complaints",
+    "filtersLabel": "Order status filters",
+    "tabs": {
+      "all": "All",
+      "completed": "Completed",
+      "failed": "Failed",
+      "refunded": "Refund / Return",
+      "cancelled": "Cancelled",
+      "shipping": "Shipping"
+    },
+    "loading": "Loading orders...",
+    "empty": "No orders found in this tab.",
+    "order": "Order",
+    "itemCount": "{{count}} item(s)",
+    "payment": "Payment: {{status}}",
+    "promotionApplied": "Final promotional price applied",
+    "refundStatus": "Refund: {{status}}",
+    "complaintStatus": "Complaint: {{status}}",
+    "review": "Review",
+    "moreItems": "+{{count}} more item(s)",
+    "orderTotal": "Order total",
+    "payNow": "Pay now",
+    "refund": "Request refund",
+    "refunded": "Refunded",
+    "missingRefundData": "Refund data unavailable",
+    "refundExpired": "Refund window expired",
+    "confirmReceived": "Confirm received",
+    "reviewNow": "Review now",
+    "complaint": "Complaint",
+    "paymentFinalizeError": "Failed to finalize VNPAY payment.",
+    "loadError": "Unable to load orders.",
+    "confirmDeliveryError": "Unable to confirm delivery."
+  },
   "common": {
     "loading": "Loading...",
     "error": "An error occurred",
@@ -211,6 +266,7 @@
   },
   "order": {
     "pageTitle": "Review Order",
+    "refreshingPrices": "Refreshing prices...",
     "workspace": "Order workspace",
     "reviewDetails": "Review the last details",
     "reviewLocked": "before the order is locked in.",
@@ -269,7 +325,18 @@
     "successMultipleVnpay": "Order created successfully. Multiple shop orders were created, so you can pay each order from the order list.",
     "successCod": "Order created successfully. {{count}} order group(s) have been confirmed and will move to shipping.",
     "successMultipleDesc": "Multiple shop orders were created. Open the order list to pay each pending order.",
-    "loadingInfo": "Loading your order information..."
+    "loadingInfo": "Loading your order information...",
+    "status": {
+      "PENDING": "Pending",
+      "CREATED": "Created",
+      "CONFIRMED": "Confirmed",
+      "PROCESSING": "Processing",
+      "SHIPPING": "Shipping",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REFUNDED": "Refunded",
+      "REJECTED": "Rejected"
+    }
   },
   "user": {
     "menuProfile": "Profile",
@@ -356,6 +423,8 @@
       "qualityTitle": "Curated quality",
       "qualityCopy": "100% products from carefully selected workshops."
     },
+    "featuredShopsMeta": "Seller curated",
+    "featuredShopsTitle": "Featured shops",
     "collectionsTitle": "Featured collections",
     "collectionsMeta": "Curated Concepts",
     "collectionCta": "View now",
@@ -379,7 +448,7 @@
       "newsletterCopy": "Subscribe to receive early collection updates, editorial lookbooks, and private sale access.",
       "emailPlaceholder": "Enter your email",
       "newsletterSuccess": "Thank you for subscribing!",
-      "copyright": "? 2026 ATELIER Shop. All rights reserved. Built for elegance.",
+      "copyright": "© 2026 ATELIER Shop. All rights reserved. Built for elegance.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service"
     }
@@ -391,7 +460,27 @@
     "noConversations": "No conversations yet.",
     "loadingMessages": "Loading messages...",
     "messagingWith": "Messaging with",
-    "typeMessage": "Type a message..."
+    "typeMessage": "Type a message...",
+    "title": "Chat",
+    "aiAssistant": "AI assistant",
+    "aiProvider": "Qwen via OpenRouter",
+    "defaultTitle": "Messages",
+    "conversationFallback": "Conversation",
+    "open": "Open chat",
+    "close": "Close chat",
+    "reload": "Reload",
+    "aiThinking": "AI is replying",
+    "aiEmpty": "Type a question to start with the AI assistant.",
+    "startConversation": "Start the conversation.",
+    "selectConversation": "Select a conversation to view messages.",
+    "send": "Send",
+    "loadListError": "Unable to load chat list.",
+    "loadConversationError": "Unable to load the conversation.",
+    "connectionError": "Chat connection failed.",
+    "sendError": "Unable to send message.",
+    "aiError": "Unable to reach the AI assistant.",
+    "loadChatError": "Unable to load chat.",
+    "sellerAiHint": "Ask about shop operations"
   },
   "review": {
     "productReview": "Product review",
@@ -414,6 +503,11 @@
     "placeholder": "Share your experience with this product",
     "update": "Update review",
     "submit": "Submit review"
+    ,"ratingRequired": "Please select a star rating.",
+    "saved": "Your review was saved.",
+    "itemId": "Item ID: {{id}}",
+    "disabledUntilComplete": "Reviews become available after the order is completed.",
+    "commentPlaceholder": "Share your experience with this product"
   },
   "tryOn": {
     "uploadTitle": "Choose a selfie or full-body photo",
@@ -477,7 +571,43 @@
     "mine": "My complaints",
     "empty": "No complaints yet.",
     "adminReply": "Admin reply:",
-    "noAdminReply": "No reply from admin yet."
+    "noAdminReply": "No reply from admin yet.",
+    "kicker": "Support",
+    "centerTitle": "Complaint Center",
+    "centerDescription": "Send order-related issues to marketplace admin and track the response status in one place.",
+    "myOrders": "My Orders",
+    "loadOrdersError": "Unable to load orders.",
+    "submitError": "Unable to submit complaint.",
+    "selectOrderError": "Please select an order.",
+    "submitted": "Complaint submitted. Admin will respond here after reviewing it.",
+    "selectOrder": "Select order",
+    "orderCount": "{{count}} order(s)",
+    "noImage": "No image",
+    "noProductInfo": "No product information",
+    "moreItems": "+{{count}} more item(s)",
+    "notSelected": "Not selected",
+    "selectItemPrompt": "Select an order item to continue.",
+    "orderItem": "Order item",
+    "refundRequest": "Refund request",
+    "refundEligibility": "Ask admin to review refund eligibility",
+    "subjectLabel": "Subject",
+    "subjectPlaceholder": "Example: Wrong item delivered",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Describe the main issue.",
+    "detailsLabel": "Additional details",
+    "detailsPlaceholder": "Add timeline, product condition, seller response, or other context.",
+    "evidenceImages": "Evidence images",
+    "cancel": "Cancel",
+    "submitting": "Submitting...",
+    "submit": "Submit complaint",
+    "caseCount": "{{count}} case(s)",
+    "orderLabel": "Order #{{id}}",
+    "adminResponse": "Admin response",
+    "waitingResponse": "Waiting for admin response.",
+    "status.OPEN": "Submitted",
+    "status.INVESTIGATING": "Investigating",
+    "status.RESOLVED": "Resolved",
+    "status.REJECTED": "Rejected"
   },
   "refund": {
     "title": "Refund / return",
@@ -496,7 +626,16 @@
     "accountNumber": "Receiving account number",
     "accountName": "Account holder name",
     "bankName": "Bank name",
-    "evidence": "Evidence images"
+    "evidence": "Evidence images",
+    "missingOrder": "Refund order information is missing.",
+    "loadError": "Unable to load the order.",
+    "ineligible": "This order is no longer eligible for a refund.",
+    "submitted": "Your refund request was submitted. The seller will review it shortly.",
+    "submitError": "Unable to submit the refund request.",
+    "windowExpired": "This order is outside the {{days}}-day refund window.",
+    "threadLabel": "Order {{orderId}} · Item {{itemId}}",
+    "messageSeller": "Message seller",
+    "submit": "Submit refund request"
   },
   "orderDetail": {
     "title": "Order Details",
@@ -512,6 +651,22 @@
     "summary": "Summary",
     "status": "Status:",
     "total": "Total:",
-    "subtotal": "Subtotal:"
+    "subtotal": "Subtotal:",
+    "missingId": "Order ID is missing.",
+    "loadError": "Unable to load order details.",
+    "orderId": "Order ID",
+    "productCount": "{{count}} product(s)",
+    "quantity": "Quantity: {{count}}"
+  },
+  "orderStatus": {
+    "PENDING": "Pending",
+    "CREATED": "Created",
+    "CONFIRMED": "Confirmed",
+    "PROCESSING": "Processing",
+    "SHIPPING": "Shipping",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+    "REFUNDED": "Refunded",
+    "REJECTED": "Rejected"
   }
 }

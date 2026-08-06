@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { shopApi, type ShopResponse, type ShopStatus } from "../../features/shops/api";
 
 const STATUS_OPTIONS: ShopStatus[] = ["PENDING", "ACTIVE", "BLOCKED"];
 
 export function ShopsPage() {
+  const { t } = useTranslation();
   const [shops, setShops] = useState<ShopResponse[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -28,7 +30,7 @@ export function ShopsPage() {
       setError(null);
       setShops(await shopApi.getShops());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load shops.");
+      setError(loadError instanceof Error ? loadError.message : t("shops.loadError"));
     } finally {
       setLoading(false);
     }
@@ -45,9 +47,9 @@ export function ShopsPage() {
       setMessage(null);
       const updated = await shopApi.updateStatus(shopId, status);
       setShops((current) => current.map((shop) => (shop.shopId === shopId ? updated : shop)));
-      setMessage("Shop status updated.");
+      setMessage(t("shops.updated"));
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Unable to update shop status.");
+      setError(updateError instanceof Error ? updateError.message : t("shops.updateError"));
     } finally {
       setSavingShopId(null);
     }
@@ -57,9 +59,9 @@ export function ShopsPage() {
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-kicker">Shop management</p>
-          <h1>Shops</h1>
-          <p>Review sellers and control shop availability.</p>
+          <p className="admin-kicker">{t("shops.kicker")}</p>
+          <h1>{t("shops.title")}</h1>
+          <p>{t("shops.subtitle")}</p>
         </div>
       </div>
 
@@ -68,7 +70,7 @@ export function ShopsPage() {
           className="admin-search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by shop, owner, location, status or ID"
+          placeholder={t("shops.searchPlaceholder")}
         />
       </div>
 
@@ -76,20 +78,20 @@ export function ShopsPage() {
       {message ? <div className="admin-notice success">{message}</div> : null}
 
       {loading ? (
-        <div className="admin-empty">Loading shops...</div>
+        <div className="admin-empty">{t("shops.loading")}</div>
       ) : filteredShops.length === 0 ? (
-        <div className="admin-empty">No shops found.</div>
+        <div className="admin-empty">{t("shops.empty")}</div>
       ) : (
         <div className="admin-table-shell">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Shop</th>
-                <th>Owner</th>
-                <th>Location</th>
-                <th>Rating</th>
-                <th>Status</th>
-                <th className="admin-table-actions">Action</th>
+                <th>{t("shops.shop")}</th>
+                <th>{t("shops.owner")}</th>
+                <th>{t("shops.location")}</th>
+                <th>{t("shops.rating")}</th>
+                <th>{t("common.status")}</th>
+                <th className="admin-table-actions">{t("common.action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,7 +101,7 @@ export function ShopsPage() {
                     <div className="admin-table-user">
                       <div className="admin-user-avatar">{shop.name?.slice(0, 1).toUpperCase() || "S"}</div>
                       <div>
-                        <strong>{shop.name || "Unnamed shop"}</strong>
+                        <strong>{shop.name || t("shops.unnamed")}</strong>
                         <span>{shop.shopId}</span>
                       </div>
                     </div>

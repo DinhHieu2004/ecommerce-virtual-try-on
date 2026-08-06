@@ -17,7 +17,7 @@ export const DashboardLayout = () => {
   const menuItems = [
     { label: t("layout.menu.overview"), path: "/dashboard" },
     { label: t("layout.menu.orders"), path: "/orders" },
-    { label: "Hoàn tiền", path: "/returns" },
+    { label: t("layout.menu.returns"), path: "/returns" },
     { label: t("layout.menu.products"), path: "/products" },
     {
       label: t("layout.menu.marketing"),
@@ -41,7 +41,7 @@ export const DashboardLayout = () => {
         <div className="header-content">
           <div className="logo-section">
             <h1 className="logo" onClick={() => navigate("/dashboard")}>
-              ShopX
+              ATELIER
             </h1>
             <span className="logo-subtitle">{t("layout.logoSubtitle")}</span>
           </div>

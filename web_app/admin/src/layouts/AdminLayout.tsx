@@ -32,9 +32,9 @@ export function AdminLayout() {
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <div className="admin-logo">S</div>
+          <div className="admin-logo">A</div>
           <div>
-            <strong>ShopX Admin</strong>
+            <strong>ATELIER Admin</strong>
             <span>{t("layout.brandSubtitle")}</span>
           </div>
         </div>

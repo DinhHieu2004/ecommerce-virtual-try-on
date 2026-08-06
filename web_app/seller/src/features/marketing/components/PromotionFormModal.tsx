@@ -13,7 +13,7 @@ type Props = {
 };
 
 export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }: Props) => {
-  useTranslation();
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>("PERCENTAGE");
@@ -60,7 +60,7 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
         setEndTime(promotion.endTime.slice(0, 16));
       } catch (loadError) {
         if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Khong the tai khuyen mai.");
+          setError(loadError instanceof Error ? loadError.message : t("promotionForm.loadError"));
         }
       }
     };
@@ -72,18 +72,18 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
     return () => {
       active = false;
     };
-  }, [editingId, open]);
+  }, [editingId, open, t]);
 
   const validate = () => {
-    if (!name.trim()) return "Vui long nhap ten chuong trinh.";
-    if (variantIds.length === 0) return "Vui long chon it nhat mot bien the san pham.";
-    if (!startTime || !endTime) return "Vui long chon thoi gian bat dau va ket thuc.";
-    if (new Date(startTime) >= new Date(endTime)) return "Thoi gian bat dau phai som hon thoi gian ket thuc.";
+    if (!name.trim()) return t("promotionForm.nameRequired");
+    if (variantIds.length === 0) return t("promotionForm.variantRequired");
+    if (!startTime || !endTime) return t("promotionForm.timeRequired");
+    if (new Date(startTime) >= new Date(endTime)) return t("promotionForm.timeOrderError");
     if (discountType === "PERCENTAGE" && (discountValue <= 0 || discountValue > 100)) {
-      return "Giam theo phan tram chi hop le trong khoang 1 den 100.";
+      return t("promotionForm.percentageError");
     }
     if (discountType === "FIXED_AMOUNT" && discountValue <= 0) {
-      return "So tien giam phai lon hon 0.";
+      return t("promotionForm.amountError");
     }
     return null;
   };
@@ -123,7 +123,7 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
       onSaved?.();
       onClose();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Luu khuyen mai that bai.");
+      setError(saveError instanceof Error ? saveError.message : t("promotionForm.saveError"));
     } finally {
       setSaving(false);
     }
@@ -138,11 +138,11 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
       <div className="marketing-modal">
         <div className="marketing-modal-header">
           <div>
-            <p className="marketing-kicker">Shop discount</p>
-            <h3>{editingId ? "Cap nhat chuong trinh" : "Tao chuong trinh moi"}</h3>
+            <p className="marketing-kicker">{t("promotionForm.kicker")}</p>
+            <h3>{editingId ? t("promotionForm.updateTitle") : t("promotionForm.createTitle")}</h3>
           </div>
           <button className="icon-button" onClick={onClose} type="button">
-            x
+            {t("common.close")}
           </button>
         </div>
 
@@ -150,12 +150,12 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
 
         <div className="marketing-form-grid">
           <label className="form-field">
-            <span>Ten chuong trinh</span>
+            <span>{t("promotionForm.name")}</span>
             <input onChange={(event) => setName(event.target.value)} value={name} />
           </label>
 
           <label className="form-field">
-            <span>Gioi han moi nguoi</span>
+            <span>{t("promotionForm.perUserLimit")}</span>
             <input
               min={1}
               onChange={(event) => setPerUserLimit(event.target.value ? Number(event.target.value) : "")}
@@ -165,23 +165,23 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
           </label>
 
           <label className="form-field form-field-full">
-            <span>Mo ta</span>
+            <span>{t("promotionForm.description")}</span>
             <textarea onChange={(event) => setDescription(event.target.value)} rows={3} value={description} />
           </label>
 
           <label className="form-field">
-            <span>Kieu giam gia</span>
+            <span>{t("promotionForm.discountType")}</span>
             <select
               onChange={(event) => setDiscountType(event.target.value as DiscountType)}
               value={discountType}
             >
-              <option value="PERCENTAGE">Giam theo %</option>
-              <option value="FIXED_AMOUNT">Giam theo so tien</option>
+              <option value="PERCENTAGE">{t("promotionForm.percentage")}</option>
+              <option value="FIXED_AMOUNT">{t("promotionForm.fixedAmount")}</option>
             </select>
           </label>
 
           <label className="form-field">
-            <span>Gia tri giam</span>
+            <span>{t("promotionForm.discountValue")}</span>
             <input
               min={0}
               onChange={(event) => setDiscountValue(Number(event.target.value) || 0)}
@@ -191,17 +191,17 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
           </label>
 
           <label className="form-field">
-            <span>Bat dau</span>
+            <span>{t("promotionForm.start")}</span>
             <input onChange={(event) => setStartTime(event.target.value)} type="datetime-local" value={startTime} />
           </label>
 
           <label className="form-field">
-            <span>Ket thuc</span>
+            <span>{t("promotionForm.end")}</span>
             <input onChange={(event) => setEndTime(event.target.value)} type="datetime-local" value={endTime} />
           </label>
 
           <div className="form-field form-field-full">
-            <span>Chon bien the san pham ap dung</span>
+            <span>{t("promotionForm.selectVariants")}</span>
             <ProductPicker
               multiple
               onChange={setVariantIds}
@@ -214,10 +214,10 @@ export const PromotionFormModal = ({ shopId, open, onClose, onSaved, editingId }
 
         <div className="marketing-modal-actions">
           <button className="btn-secondary" onClick={onClose} type="button">
-            Huy
+            {t("common.cancel")}
           </button>
           <button className="btn-primary" disabled={saving} onClick={() => void handleSubmit()} type="button">
-            {saving ? "Dang luu..." : "Luu chuong trinh"}
+            {saving ? t("common.saving") : t("promotionForm.save")}
           </button>
         </div>
       </div>

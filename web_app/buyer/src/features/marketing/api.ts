@@ -53,3 +53,13 @@ export async function getCollectionDetail(collectionId: string): Promise<Marketi
 
   return response.data.result;
 }
+
+export async function getShopCollections(shopId: string): Promise<MarketingCollection[]> {
+  const response = await httpClient.get<ApiResponse<MarketingCollection[]>>(API.MARKETING.SHOP_COLLECTIONS(shopId));
+
+  if (response.data.code !== 1000 || !response.data.result) {
+    throw new Error(response.data.message || "Khong the tai bo suu tap cua shop.");
+  }
+
+  return response.data.result;
+}

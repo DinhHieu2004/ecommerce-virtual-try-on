@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { orderApi } from "../../features/order/api/orderApi";
@@ -26,6 +27,7 @@ const RETURN_WINDOW_DAYS = 15;
 const RETURN_WINDOW_MS = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 export const OrderDetailPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
@@ -39,7 +41,7 @@ export const OrderDetailPage = () => {
   useEffect(() => {
     const loadOrder = async () => {
       if (!id) {
-        setError("Missing order id.");
+        setError(t("orderDetail.missingId"));
         setLoading(false);
         return;
       }
@@ -56,14 +58,14 @@ export const OrderDetailPage = () => {
         setReturnRequests(myReturnRequests);
         setComplaints(myComplaints);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to load order details.");
+        setError(err instanceof Error ? err.message : t("orderDetail.loadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void loadOrder();
-  }, [id]);
+  }, [id, t]);
 
   const receiverAddress = useMemo(() => {
     if (!order?.receiverInfoResponse) {
@@ -81,15 +83,15 @@ export const OrderDetailPage = () => {
     Boolean(order.completedAt) &&
     Date.now() - new Date(order.completedAt || "").getTime() <= RETURN_WINDOW_MS;
   const refundButtonLabel = !order
-    ? "Hoan tien"
+    ? t("ordersPage.refund")
     : order.refundCompleted
-      ? "Da hoan tien"
+      ? t("ordersPage.refunded")
       : !order.completedAt
-        ? "Chua du du lieu"
+        ? t("ordersPage.missingRefundData")
         : refundEligible
-          ? "Hoan tien"
-          : "Het han hoan tien";
-  const orderStatusLabel = order ? getOrderStatusLabel(order.status) : "";
+          ? t("ordersPage.refund")
+          : t("ordersPage.refundExpired");
+  const orderStatusLabel = order ? getOrderStatusLabel(order.status, t) : "";
   const returnStatusByItemId = useMemo(
     () => Object.fromEntries(returnRequests.map((item) => [item.orderItemId, item.status])),
     [returnRequests],
@@ -119,41 +121,41 @@ export const OrderDetailPage = () => {
       <div className="orders-shell">
         <div className="orders-heading">
           <div>
-            <span className="orders-kicker">Order</span>
-            <h1>Order Details</h1>
-            <p>Review delivery information, item status, refund options, and product reviews.</p>
+            <span className="orders-kicker">{t("ordersPage.order")}</span>
+            <h1>{t("orderDetail.title")}</h1>
+            <p>{t("orderDetail.subtitle")}</p>
           </div>
           <button className="order-detail-btn subtle" onClick={() => navigate("/orders")}>
-            Back to Orders
+            {t("orderDetail.back")}
           </button>
         </div>
 
         {error && <div className="orders-message error">{error}</div>}
 
         {loading ? (
-          <div className="orders-state">Loading order details...</div>
+          <div className="orders-state">{t("orderDetail.loading")}</div>
         ) : !order ? (
-          <div className="orders-state">Order not found.</div>
+          <div className="orders-state">{t("orderDetail.notFound")}</div>
         ) : (
           <div className="order-detail-layout">
             <section className="order-detail-main">
               <div className="order-detail-card order-detail-hero">
                 <div>
-                  <span className="order-card-label">Order ID</span>
+                  <span className="order-card-label">{t("orderDetail.orderId")}</span>
                   <strong>#{order.orderId}</strong>
                   <p>{formatDate(order.createdAt)}</p>
                 </div>
                 <div className="order-detail-hero-stats">
                   <span className="order-status">{orderStatusLabel}</span>
-                  {order.paymentStatus ? <span className="order-status muted">Payment: {order.paymentStatus}</span> : null}
+                  {order.paymentStatus ? <span className="order-status muted">{t("ordersPage.payment", { status: order.paymentStatus })}</span> : null}
                   <strong>{formatCurrency(order.totalPrice)}</strong>
                 </div>
               </div>
 
               <div className="order-detail-card">
                 <div className="order-section-title">
-                  <h3>Items</h3>
-                  <span>{order.items.length} product(s)</span>
+                  <h3>{t("orderDetail.items")}</h3>
+                  <span>{t("orderDetail.productCount", { count: order.items.length })}</span>
                 </div>
                 <div className="order-detail-items">
                   {order.items.map((item) => {
@@ -179,16 +181,16 @@ export const OrderDetailPage = () => {
                             <div className="order-detail-item-info">
                               <strong>{item.productName}</strong>
                               <span>{item.variantInfo || item.skuCode}</span>
-                              <span>Quantity: {item.quantity}</span>
+                              <span>{t("orderDetail.quantity", { count: item.quantity })}</span>
                               <div className="order-status-chip-row">
                                 {returnStatus ? (
                                   <span className={`order-mini-status return ${returnStatus.toLowerCase()}`}>
-                                    Refund: {returnStatus}
+                                    {t("ordersPage.refundStatus", { status: returnStatus })}
                                   </span>
                                 ) : null}
                                 {complaintStatus ? (
                                   <span className={`order-mini-status complaint ${complaintStatus.toLowerCase()}`}>
-                                    Complaint: {complaintStatus}
+                                    {t("ordersPage.complaintStatus", { status: complaintStatus })}
                                   </span>
                                 ) : null}
                               </div>
@@ -232,11 +234,11 @@ export const OrderDetailPage = () => {
                                     const updated = await orderApi.confirmDelivered(order.orderId);
                                     setOrder(updated);
                                   } catch (confirmError) {
-                                    setError(confirmError instanceof Error ? confirmError.message : "Unable to confirm delivery.");
+                                    setError(confirmError instanceof Error ? confirmError.message : t("ordersPage.confirmDeliveryError"));
                                   }
                                 }}
                               >
-                                Confirm received
+                                {t("ordersPage.confirmReceived")}
                               </button>
                             ) : null}
                             <button
@@ -251,7 +253,7 @@ export const OrderDetailPage = () => {
                                 });
                               }}
                             >
-                              Complaint
+                              {t("ordersPage.complaint")}
                             </button>
                           </div>
                         </div>
@@ -273,36 +275,36 @@ export const OrderDetailPage = () => {
 
             <aside className="order-detail-side">
               <div className="order-detail-card">
-                <h3>Delivery</h3>
+                <h3>{t("orderDetail.delivery")}</h3>
                 <div className="order-info-list">
                   <p>
-                    <strong>Recipient</strong>
+                    <strong>{t("orderDetail.recipient")}</strong>
                     <span>{order.receiverInfoResponse.receiverName}</span>
                   </p>
                   <p>
-                    <strong>Phone</strong>
+                    <strong>{t("orderDetail.phone")}</strong>
                     <span>{order.receiverInfoResponse.phone}</span>
                   </p>
                   <p>
-                    <strong>Address</strong>
+                    <strong>{t("orderDetail.address")}</strong>
                     <span>{receiverAddress}</span>
                   </p>
                 </div>
               </div>
 
               <div className="order-detail-card">
-                <h3>Summary</h3>
+                <h3>{t("orderDetail.summary")}</h3>
                 <div className="order-info-list">
                   <p>
-                    <strong>Status</strong>
+                    <strong>{t("orderDetail.status")}</strong>
                     <span>{orderStatusLabel}</span>
                   </p>
                   <p>
-                    <strong>Subtotal</strong>
+                    <strong>{t("orderDetail.subtotal")}</strong>
                     <span>{formatCurrency(order.totalAmount)}</span>
                   </p>
                   <p>
-                    <strong>Total</strong>
+                    <strong>{t("orderDetail.total")}</strong>
                     <span>{formatCurrency(order.totalPrice)}</span>
                   </p>
                 </div>

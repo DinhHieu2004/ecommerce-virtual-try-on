@@ -17,7 +17,12 @@ uploads
 /SAGA_PATTERN_ANALYSIS.md
 /web_app/fix-ui.md
 /KAFKA_RELIABILITY_GAPS.md
-/docker-compose.yml
+/FEATURE_BACKLOG.md
+/.gitignore
+/.dockerignore
+/.env
+/Nhom_7_NguyenThiPhuongTram_21130616_21130591.pdf
+/Mau_KLTN_Khoa_CNTT_.docx
 
 # Frontend dependencies and build output
 node_modules/

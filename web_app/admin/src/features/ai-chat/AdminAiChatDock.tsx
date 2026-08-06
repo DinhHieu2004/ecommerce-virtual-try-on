@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { sendAiMessage, type AiChatTurn } from "./api";
 import "./AdminAiChatDock.css";
 
@@ -9,15 +10,16 @@ interface AiUiMessage {
   createdDate?: string;
 }
 
-const formatTime = (value?: string) => {
+const formatTime = (value: string | undefined, language: string) => {
   if (!value) return "";
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
 };
 
 export function AdminAiChatDock() {
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AiUiMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -58,7 +60,7 @@ export function AdminAiChatDock() {
         },
       ]);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Khong the goi tro ly AI.");
+      setError(sendError instanceof Error ? sendError.message : t("aiChat.error"));
     } finally {
       setSending(false);
     }
@@ -66,7 +68,7 @@ export function AdminAiChatDock() {
 
   return (
     <>
-      <button className="admin-ai-launcher" onClick={() => setOpen((current) => !current)} aria-label="Open AI chat">
+      <button className="admin-ai-launcher" onClick={() => setOpen((current) => !current)} aria-label={t("aiChat.open")}>
         AI
       </button>
 
@@ -74,10 +76,10 @@ export function AdminAiChatDock() {
         <aside className="admin-ai-dock">
           <header className="admin-ai-header">
             <div>
-              <p>AI assistant</p>
-              <h2>Tro ly Admin</h2>
+              <p>{t("aiChat.title")}</p>
+              <h2>{t("aiChat.adminTitle")}</h2>
             </div>
-            <button onClick={() => setOpen(false)} aria-label="Close AI chat">
+            <button onClick={() => setOpen(false)} aria-label={t("aiChat.close")}>
               x
             </button>
           </header>
@@ -89,7 +91,7 @@ export function AdminAiChatDock() {
                   <div key={message.id} className={`admin-ai-row ${message.role === "user" ? "me" : ""}`}>
                     <div className="admin-ai-bubble">
                       <p>{message.content}</p>
-                      <span>{formatTime(message.createdDate)}</span>
+                      <span>{formatTime(message.createdDate, i18n.language)}</span>
                     </div>
                   </div>
                 ))}
@@ -104,7 +106,7 @@ export function AdminAiChatDock() {
                 ) : null}
               </>
             ) : (
-              <div className="admin-ai-empty">Nhap cau hoi ve van hanh san, don hang, shop hoac bao cao.</div>
+              <div className="admin-ai-empty">{t("aiChat.empty")}</div>
             )}
           </div>
 
@@ -120,11 +122,11 @@ export function AdminAiChatDock() {
                   void handleSend();
                 }
               }}
-              placeholder="Nhap cau hoi..."
+              placeholder={t("aiChat.placeholder")}
               rows={3}
             />
             <button onClick={() => void handleSend()} disabled={sending || !draft.trim()}>
-              Gui
+              {t("aiChat.send")}
             </button>
           </div>
         </aside>

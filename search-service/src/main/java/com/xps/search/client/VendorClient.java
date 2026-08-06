@@ -1,9 +1,12 @@
 package com.xps.search.client;
 
+import java.util.List;
+
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import com.xps.search.dto.ApiResponse;
 import com.xps.search.dto.vendor.ShopResponse;
@@ -26,6 +29,17 @@ public class VendorClient {
                         null,
                         new ParameterizedTypeReference<ApiResponse<ShopResponse>>() {},
                         shopId)
+                .getBody();
+    }
+
+    public ApiResponse<List<ShopResponse>> getShopsByOwnerIds(List<String> ownerIds) {
+        String url = UriComponentsBuilder.fromHttpUrl(vendorBaseUrl + "/shops/by-owner-ids")
+                .queryParam("ownerIds", ownerIds == null ? new Object[0] : ownerIds.toArray())
+                .toUriString();
+
+        return restTemplate
+                .exchange(
+                        url, HttpMethod.GET, null, new ParameterizedTypeReference<ApiResponse<List<ShopResponse>>>() {})
                 .getBody();
     }
 }

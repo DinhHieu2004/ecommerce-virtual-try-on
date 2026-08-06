@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PackageSearch, RotateCcw, Store, SlidersHorizontal } from "lucide-react";
 import { Header } from "../../features/header/Header";
@@ -128,6 +129,7 @@ const toSearchProductFromDetail = (product: ProductDetail) => {
 };
 
 export const SearchPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const keyword = searchParams.get("keyword")?.trim() || "";
@@ -395,12 +397,12 @@ export const SearchPage = () => {
               <div className="flex flex-wrap items-center gap-3.5">
                 <div className="flex items-center gap-1.5 text-[var(--accent)]">
                   <SlidersHorizontal size={14} />
-                  <span className="text-xs uppercase font-bold tracking-wider">Bộ lọc:</span>
+                  <span className="text-xs uppercase font-bold tracking-wider">{t("search.filters")}</span>
                 </div>
 
                 {/* Price range selector (compact horizontal) */}
                 <form className="flex items-center gap-2" onSubmit={submitPriceFilter}>
-                  <span className="text-[11px] font-bold text-[var(--text-muted)]">Khoảng giá:</span>
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">{t("search.priceRange")}</span>
                   <input 
                     value={draftMinPrice} 
                     onChange={(event) => setDraftMinPrice(event.target.value)} 
@@ -423,7 +425,7 @@ export const SearchPage = () => {
 
                 {/* Rating select */}
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-[var(--text-muted)]">Đánh giá:</span>
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">{t("search.rating")}</span>
                   <div className="flex items-center gap-1">
                     {[5, 4, 3].map((rating) => (
                       <button
@@ -443,7 +445,7 @@ export const SearchPage = () => {
                   <>
                     <div className="hidden lg:block w-[1px] h-4 bg-[var(--border)] mx-1" />
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-[var(--text-muted)]">Thương hiệu:</span>
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">{t("search.brand")}</span>
                       <div className="flex items-center gap-1 flex-wrap">
                         {brandFilters.slice(0, 4).map((value) => (
                           <button
@@ -465,7 +467,7 @@ export const SearchPage = () => {
                   <>
                     <div className="hidden lg:block w-[1px] h-4 bg-[var(--border)] mx-1" />
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-[var(--text-muted)]">Khu vực:</span>
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">{t("search.area")}</span>
                       <div className="flex items-center gap-1">
                         {locationFilters.slice(0, 3).map((value) => (
                           <button
@@ -560,7 +562,7 @@ export const SearchPage = () => {
                             {shop.avatar ? <img src={shop.avatar} alt={shop.shopName} className="w-full h-full object-cover" /> : <span>{shop.shopName.charAt(0).toUpperCase()}</span>}
                           </div>
                           <div>
-                            <span className="text-[9px] uppercase tracking-wider text-[var(--accent)] font-bold">Cửa hàng</span>
+                            <span className="text-[9px] uppercase tracking-wider text-[var(--accent)] font-bold">{t("search.shop")}</span>
                             <h3 className="text-sm font-serif font-bold text-[var(--text)] leading-tight">{shop.shopName}</h3>
                             <p className="text-[10px] text-[var(--text-soft)] mt-0.5">
                               {formatRating(shop.ratingAverage)}★ · {shop.ratingCount || 0} đánh giá

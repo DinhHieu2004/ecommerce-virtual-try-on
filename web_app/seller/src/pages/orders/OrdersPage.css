@@ -40,19 +40,24 @@
 
 .tabs-section {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .tab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: transparent;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -62,14 +67,16 @@
 }
 
 .tab:hover {
-  border-color: var(--accent);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
   color: var(--accent);
 }
 
 .tab.active {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .tab-count {
@@ -86,12 +93,18 @@
 .filter-section {
   display: flex;
   gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .search-input,
 .page-size-select {
-  padding: 13px 14px;
-  border: 1px solid var(--border-strong);
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: 0.92rem;
   background: var(--surface);
@@ -110,7 +123,7 @@
 .page-size-select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .notice {
@@ -135,14 +148,15 @@
 .table-container {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
+  border-radius: var(--radius-lg);
+  overflow: auto;
   box-shadow: var(--shadow-sm);
 }
 
 .orders-table {
   width: 100%;
   border-collapse: collapse;
+  min-width: 980px;
 }
 
 .orders-table thead {
@@ -165,7 +179,7 @@
 }
 
 .orders-table tbody tr:hover {
-  background: rgba(248, 250, 252, 0.75);
+  background: var(--surface-2);
 }
 
 .order-id {
@@ -246,8 +260,8 @@
 .status-select,
 .pagination-btn,
 .modal-close-btn {
-  min-height: 38px;
-  padding: 8px 12px;
+  min-height: 34px;
+  padding: 7px 11px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -294,7 +308,7 @@
   padding: 18px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 

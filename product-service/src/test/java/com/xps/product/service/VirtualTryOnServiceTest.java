@@ -17,17 +17,15 @@ class VirtualTryOnServiceTest {
     private final VirtualTryOnService service = new VirtualTryOnService(null, new VirtualTryOnProperties());
 
     @Test
-    void resolveBodyTypeShouldMapUpperBodyCategories() throws Exception {
-        assertEquals("upper_body", invokeResolveBodyType("Women Shirt"));
-        assertEquals("upper_body", invokeResolveBodyType("Ao thun"));
-        assertEquals("upper_body", invokeResolveBodyType("Crop top"));
+    void resolveBodyTypeShouldAcceptUpper() throws Exception {
+        assertEquals("upper", invokeResolveBodyType("upper"));
+        assertEquals("upper", invokeResolveBodyType(" Upper "));
     }
 
     @Test
-    void resolveBodyTypeShouldMapLowerBodyCategories() throws Exception {
-        assertEquals("lower_body", invokeResolveBodyType("Jeans"));
-        assertEquals("lower_body", invokeResolveBodyType("Quan tay"));
-        assertEquals("lower_body", invokeResolveBodyType("Skirt"));
+    void resolveBodyTypeShouldAcceptLower() throws Exception {
+        assertEquals("lower", invokeResolveBodyType("lower"));
+        assertEquals("lower", invokeResolveBodyType(" Lower "));
     }
 
     @Test

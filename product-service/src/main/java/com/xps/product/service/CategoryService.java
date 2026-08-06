@@ -264,7 +264,7 @@ public class CategoryService {
         }
 
         String normalized = tryOnType.trim().toLowerCase(Locale.ROOT);
-        if (!normalized.equals("upper_body") && !normalized.equals("lower_body")) {
+        if (!normalized.equals("upper") && !normalized.equals("lower")) {
             throw new AppException(ErrorCode.UNSUPPORTED_CATEGORY);
         }
 

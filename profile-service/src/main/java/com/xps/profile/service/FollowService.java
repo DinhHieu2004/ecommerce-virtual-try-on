@@ -35,16 +35,10 @@ public class FollowService {
             throw new AppException(ErrorCode.CANNOT_FOLLOW_SELF);
         }
 
-        userProfileRepository.findByUserId(followedId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-
         userProfileRepository.follow(followerId, followedId);
         log.info("User {} followed user {}", followerId, followedId);
 
-        followProducer.sendFollowEvent(FollowEvent.builder()
-                .followerId(followerId)
-                .followedId(followedId)
-                .action("FOLLOW")
-                .build());
+        sendFollowEvent(followerId, followedId, "FOLLOW");
     }
 
     public void unfollow(String followedId) {
@@ -54,11 +48,7 @@ public class FollowService {
         userProfileRepository.unfollow(followerId, followedId);
         log.info("User {} unfollowed user {}", followerId, followedId);
 
-        followProducer.sendFollowEvent(FollowEvent.builder()
-                .followerId(followerId)
-                .followedId(followedId)
-                .action("UNFOLLOW")
-                .build());
+        sendFollowEvent(followerId, followedId, "UNFOLLOW");
     }
 
     public List<UserProfileResponse> getFollowing() {
@@ -79,5 +69,17 @@ public class FollowService {
         String followerId =
                 SecurityContextHolder.getContext().getAuthentication().getName();
         return userProfileRepository.isFollowing(followerId, followedId);
+    }
+
+    private void sendFollowEvent(String followerId, String followedId, String action) {
+        try {
+            followProducer.sendFollowEvent(FollowEvent.builder()
+                    .followerId(followerId)
+                    .followedId(followedId)
+                    .action(action)
+                    .build());
+        } catch (Exception exception) {
+            log.warn("Cannot publish follow event {} -> {} ({})", followerId, followedId, action, exception);
+        }
     }
 }

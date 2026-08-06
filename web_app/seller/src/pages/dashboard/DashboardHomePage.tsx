@@ -29,7 +29,7 @@ const defaultRange = () => {
   return { from: toInputDate(start), to: toInputDate(end) };
 };
 
-function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
+function RevenueChart({ data, label }: { data: DashboardTimeSeriesPoint[]; label: string }) {
   const width = 720;
   const height = 240;
   const padding = 32;
@@ -44,7 +44,7 @@ function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
 
   return (
     <div className="seller-chart">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue trend">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
         <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} />
         <line x1={padding} y1={padding} x2={padding} y2={height - padding} />
         <polyline points={points.join(" ")} />
@@ -68,12 +68,12 @@ function RevenueChart({ data }: { data: DashboardTimeSeriesPoint[] }) {
   );
 }
 
-function StatusBars({ data }: { data: DashboardStatusBreakdown[] }) {
+function StatusBars({ data, emptyLabel }: { data: DashboardStatusBreakdown[]; emptyLabel: string }) {
   const visible = data.filter((item) => item.count > 0);
   const max = Math.max(...visible.map((item) => item.count), 1);
 
   if (visible.length === 0) {
-    return <div className="seller-empty">No order status data.</div>;
+    return <div className="seller-empty">{emptyLabel}</div>;
   }
 
   return (
@@ -91,9 +91,17 @@ function StatusBars({ data }: { data: DashboardStatusBreakdown[] }) {
   );
 }
 
-function TopProductsList({ products }: { products: TopSellingProductResponse[] }) {
+function TopProductsList({
+  products,
+  emptyLabel,
+  soldLabel,
+}: {
+  products: TopSellingProductResponse[];
+  emptyLabel: string;
+  soldLabel: (count: number) => string;
+}) {
   if (products.length === 0) {
-    return <div className="seller-empty">No top product data.</div>;
+    return <div className="seller-empty">{emptyLabel}</div>;
   }
 
   return (
@@ -102,7 +110,7 @@ function TopProductsList({ products }: { products: TopSellingProductResponse[] }
         <div className="seller-product-row" key={item.productId}>
           <div>
             <strong>{item.productName || item.productId}</strong>
-            <span>{item.soldQuantity} sold</span>
+            <span>{soldLabel(item.soldQuantity)}</span>
           </div>
           <b>{formatCurrency(item.revenue)}</b>
         </div>
@@ -131,14 +139,14 @@ export function DashboardHomePage() {
         setAnalytics(await getSellerDashboardAnalytics(range));
       } catch (error) {
         setAnalytics(null);
-        setAnalyticsError(error instanceof Error ? error.message : "Could not load analytics.");
+        setAnalyticsError(error instanceof Error ? error.message : t("dashboard.analytics.loadError"));
       } finally {
         setLoadingAnalytics(false);
       }
     };
 
     void load();
-  }, [range]);
+  }, [range, t]);
 
   return (
     <div className="seller-home">
@@ -164,11 +172,11 @@ export function DashboardHomePage() {
 
       <section className="seller-filter-panel">
         <label>
-          <span>From</span>
+          <span>{t("dashboard.analytics.from")}</span>
           <input type="date" value={range.from} onChange={(event) => setRange((prev) => ({ ...prev, from: event.target.value }))} />
         </label>
         <label>
-          <span>To</span>
+          <span>{t("dashboard.analytics.to")}</span>
           <input type="date" value={range.to} onChange={(event) => setRange((prev) => ({ ...prev, to: event.target.value }))} />
         </label>
       </section>
@@ -193,43 +201,51 @@ export function DashboardHomePage() {
 
       <section className="seller-home-grid">
         <article className="overview-card">
-          <span>Orders in range</span>
+          <span>{t("dashboard.analytics.ordersInRange")}</span>
           <strong>{loadingAnalytics ? "..." : analytics?.totalOrders ?? 0}</strong>
-          <p>Orders created during the selected period.</p>
+          <p>{t("dashboard.analytics.ordersInRangeDescription")}</p>
         </article>
         <article className="overview-card">
-          <span>Revenue</span>
+          <span>{t("dashboard.analytics.revenue")}</span>
           <strong>{loadingAnalytics ? "..." : formatCurrency(analytics?.revenue)}</strong>
-          <p>Completed order item revenue for this shop.</p>
+          <p>{t("dashboard.analytics.revenueDescription")}</p>
         </article>
         <article className="overview-card">
-          <span>Average order</span>
+          <span>{t("dashboard.analytics.averageOrder")}</span>
           <strong>{loadingAnalytics ? "..." : formatCurrency(analytics?.averageOrderValue)}</strong>
-          <p>Average value across completed orders.</p>
+          <p>{t("dashboard.analytics.averageOrderDescription")}</p>
         </article>
       </section>
 
       <section className="seller-analytics-grid">
         <article className="next-step-panel seller-analytics-wide">
           <div>
-            <p className="section-kicker">Analytics</p>
-            <h2>Revenue and orders</h2>
+            <p className="section-kicker">{t("dashboard.analytics.kicker")}</p>
+            <h2>{t("dashboard.analytics.revenueOrders")}</h2>
           </div>
-          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <RevenueChart data={analytics?.revenueSeries ?? []} />}
+          {loadingAnalytics ? <div className="seller-empty">{t("dashboard.analytics.loadingReport")}</div> : <RevenueChart data={analytics?.revenueSeries ?? []} label={t("dashboard.analytics.revenueTrend")} />}
         </article>
         <article className="next-step-panel">
           <div>
-            <p className="section-kicker">Orders</p>
-            <h2>Status breakdown</h2>
+            <p className="section-kicker">{t("dashboard.analytics.orderKicker")}</p>
+            <h2>{t("dashboard.analytics.statusBreakdown")}</h2>
           </div>
-          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <StatusBars data={analytics?.statusBreakdown ?? []} />}
+          {loadingAnalytics ? <div className="seller-empty">{t("dashboard.analytics.loadingReport")}</div> : <StatusBars data={analytics?.statusBreakdown ?? []} emptyLabel={t("dashboard.analytics.emptyStatus")} />}
         </article>
         <article className="next-step-panel">
           <div>
-            <p className="section-kicker">Products</p>
-            <h2>Top products</h2>
+            <p className="section-kicker">{t("dashboard.analytics.productKicker")}</p>
+            <h2>{t("dashboard.analytics.topProducts")}</h2>
           </div>
-          {loadingAnalytics ? <div className="seller-empty">Loading report...</div> : <TopProductsList products={analytics?.topSellingProducts ?? []} />}
+          {loadingAnalytics ? (
+            <div className="seller-empty">{t("dashboard.analytics.loadingReport")}</div>
+          ) : (
+            <TopProductsList
+              products={analytics?.topSellingProducts ?? []}
+              emptyLabel={t("dashboard.analytics.emptyProducts")}
+              soldLabel={(count) => t("dashboard.analytics.sold", { count })}
+            />
+          )}
         </article>
       </section>
     </div>

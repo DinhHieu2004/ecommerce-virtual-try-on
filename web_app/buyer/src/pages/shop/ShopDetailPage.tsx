@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { useChat } from "../../features/chat";
@@ -6,6 +7,7 @@ import { fetchShopDetail, fetchShopProducts } from "../../features/shop/api";
 import { checkIsFollowing, followUser, unfollowUser } from "../../features/shop/followApi";
 import type { ShopDetail } from "../../features/shop/types";
 import type { Product } from "../../features/flash-sale/types";
+import { getShopCollections, type MarketingCollection } from "../../features/marketing/api";
 import { 
   Store, 
   MessageSquare, 
@@ -26,12 +28,34 @@ const formatPrice = (price?: number | null) =>
 
 const formatRating = (value?: number | null) => (value && value > 0 ? value.toFixed(1) : "0.0");
 
+const hasAuthToken = () => {
+  const raw = localStorage.getItem("authData");
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { token?: string };
+    return Boolean(parsed.token);
+  } catch {
+    localStorage.removeItem("authData");
+    return false;
+  }
+};
+
+function resolveMediaUrl(url?: string | null) {
+  if (!url) return "";
+  if (/^(https?:)?\/\//i.test(url) || url.startsWith("data:") || url.startsWith("/")) {
+    return url;
+  }
+  return `${url.startsWith("media/") ? "http://localhost:8888/api/v1/file/" : ""}${url}`;
+}
+
 export const ShopDetailPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { shopId } = useParams<{ shopId: string }>();
   const { openChat } = useChat();
   const [shop, setShop] = useState<ShopDetail | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [collections, setCollections] = useState<MarketingCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -48,16 +72,23 @@ export const ShopDetailPage = () => {
       try {
         setLoading(true);
         setError(null);
-        const [shopDetail, shopProducts] = await Promise.all([
+        const [shopDetail, shopProducts, shopCollections] = await Promise.all([
           fetchShopDetail(shopId),
           fetchShopProducts(shopId),
+          getShopCollections(shopId).catch(() => []),
         ]);
         setShop(shopDetail);
         setProducts(shopProducts.data);
+        setCollections(shopCollections);
 
-        if (shopDetail.ownerId) {
-          const following = await checkIsFollowing(shopDetail.ownerId);
-          setIsFollowing(following);
+        if (shopDetail.ownerId && hasAuthToken()) {
+          try {
+            const following = await checkIsFollowing(shopDetail.ownerId);
+            setIsFollowing(following);
+          } catch (followError) {
+            console.warn("Could not load follow state", followError);
+            setIsFollowing(false);
+          }
         }
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : "Không thể tải thông tin shop.");
@@ -71,6 +102,10 @@ export const ShopDetailPage = () => {
 
   const handleFollowToggle = async () => {
     if (!shop?.ownerId || followLoading) return;
+    if (!hasAuthToken()) {
+      navigate("/auth");
+      return;
+    }
 
     try {
       setFollowLoading(true);
@@ -230,7 +265,7 @@ export const ShopDetailPage = () => {
                 }}
               >
                 <MessageSquare size={18} />
-                <span>Chat với Shop</span>
+                <span>{t("shop.chatWithShop")}</span>
               </button>
             </div>
           </div>
@@ -245,7 +280,7 @@ export const ShopDetailPage = () => {
 
         {loading ? (
           <div style={{ textAlign: "center", padding: "64px 0", color: "var(--text-muted)", fontSize: 16 }}>
-            <div style={{ marginBottom: 12, fontWeight: 500 }}>Đang tải thông tin cửa hàng...</div>
+            <div style={{ marginBottom: 12, fontWeight: 500 }}>{t("shop.loading")}</div>
           </div>
         ) : (
           <>
@@ -263,7 +298,7 @@ export const ShopDetailPage = () => {
                   <Star size={24} fill="var(--border-strong)" />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Đánh giá cửa hàng</div>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>{t("shop.rating")}</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginTop: 2 }}>
                     {formatRating(shop?.ratingAverage)} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>/ 5.0 ({shop?.ratingCount || 0} lượt)</span>
                   </div>
@@ -275,9 +310,9 @@ export const ShopDetailPage = () => {
                   <ShoppingBag size={24} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Tổng sản phẩm</div>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>{t("shop.totalProducts")}</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginTop: 2 }}>
-                    {products.length} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>mặt hàng dang bán</span>
+                    {products.length} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>{t("shop.itemsSelling")}</span>
                   </div>
                 </div>
               </div>
@@ -287,7 +322,7 @@ export const ShopDetailPage = () => {
                   <Store size={24} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>Trạng thái hoạt động</div>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>{t("shop.status")}</div>
                   <div style={{ fontSize: 16, fontWeight: 700, color: "var(--success, #166534)", marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6 }}>
                     <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "var(--success, #166534)", display: "inline-block" }}></span>
                     {shop?.status === "ACTIVE" ? "Đang hoạt động" : shop?.status || "Trực tuyến"}
@@ -297,6 +332,66 @@ export const ShopDetailPage = () => {
             </div>
 
             {/* Products Grid Section */}
+            {collections.length > 0 ? (
+              <section style={{ marginBottom: 40 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, borderBottom: "1px solid var(--border)", paddingBottom: 12 }}>
+                  <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text)", display: "flex", alignItems: "center", gap: 8 }}>
+                    <Store size={20} style={{ color: "var(--accent)" }} />
+                    <span>Bo suu tap cua shop ({collections.length})</span>
+                  </h2>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+                    gap: 16,
+                  }}
+                >
+                  {collections.map((collection) => (
+                    <button
+                      key={collection.collectionId}
+                      type="button"
+                      onClick={() => navigate(`/search?collection=${collection.collectionId}`)}
+                      style={{
+                        border: "1px solid var(--border)",
+                        borderRadius: 6,
+                        overflow: "hidden",
+                        background: "var(--surface)",
+                        cursor: "pointer",
+                        textAlign: "left",
+                        padding: 0,
+                        boxShadow: "var(--shadow-sm)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: 150,
+                          backgroundColor: "var(--surface-2)",
+                          backgroundImage: collection.imageUrl ? `url(${resolveMediaUrl(collection.imageUrl)})` : undefined,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                        }}
+                      />
+                      <div style={{ padding: 16 }}>
+                        <strong style={{ display: "block", color: "var(--text)", fontSize: 16, lineHeight: 1.35 }}>
+                          {collection.title}
+                        </strong>
+                        {collection.subtitle || collection.description ? (
+                          <span style={{ display: "block", marginTop: 6, color: "var(--text-muted)", fontSize: 13, lineHeight: 1.45 }}>
+                            {collection.subtitle || collection.description}
+                          </span>
+                        ) : null}
+                        <span style={{ display: "block", marginTop: 10, color: "var(--accent)", fontSize: 13, fontWeight: 700 }}>
+                          {collection.items?.length ?? 0} san pham
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             <section>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, borderBottom: "1px solid var(--border)", paddingBottom: 12 }}>
                 <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text)", display: "flex", alignItems: "center", gap: 8 }}>
@@ -308,7 +403,7 @@ export const ShopDetailPage = () => {
               {products.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "48px 0", color: "var(--text-soft)", backgroundColor: "var(--surface)", borderRadius: 6, border: "1px solid var(--border)" }}>
                   <ShoppingBag size={40} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
-                  <p style={{ margin: 0, fontSize: 15 }}>Hiện tại chưa có sản phẩm nào được đăng bán.</p>
+                  <p style={{ margin: 0, fontSize: 15 }}>{t("shop.emptyProducts")}</p>
                 </div>
               ) : (
                 <div

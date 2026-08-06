@@ -11,4 +11,7 @@ public interface ProductDocumentRepositoryCustom {
     List<ProductDocument> searchByKeyword(String keyword);
 
     SearchHits<ProductDocument> searchByCriteria(ProductSearchCriteria criteria);
+
+    SearchHits<ProductDocument> searchByOwnerIdsOrShopIds(
+            List<String> ownerIds, List<String> shopIds, int page, int size);
 }

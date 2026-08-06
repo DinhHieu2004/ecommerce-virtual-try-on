@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Header } from "../../features/header/Header";
 import { useChat } from "../../features/chat";
@@ -30,6 +31,7 @@ const RETURN_WINDOW_DAYS = 15;
 const RETURN_WINDOW_MS = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 export const RefundRequestPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { openChat } = useChat();
   const { orderId, orderItemId } = useParams<{ orderId: string; orderItemId: string }>();
@@ -49,7 +51,7 @@ export const RefundRequestPage = () => {
   useEffect(() => {
     const loadOrder = async () => {
       if (!orderId || !orderItemId) {
-        setError("Thiếu thông tin đơn hàng hoàn tiền.");
+        setError(t("refund.missingOrder"));
         setLoading(false);
         return;
       }
@@ -75,14 +77,14 @@ export const RefundRequestPage = () => {
           }
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Không thể tải đơn hàng.");
+        setError(loadError instanceof Error ? loadError.message : t("refund.loadError"));
       } finally {
         setLoading(false);
       }
     };
 
     void loadOrder();
-  }, [orderId, orderItemId]);
+  }, [orderId, orderItemId, t]);
 
   const selectedItem = useMemo(
     () => order?.items.find((item) => item.orderItemId === orderItemId) || null,
@@ -109,7 +111,7 @@ export const RefundRequestPage = () => {
     }
 
     if (!isEligible) {
-      setError("Đơn hàng đã hết hạn hoàn tiền hoặc không đủ điều kiện.");
+      setError(t("refund.ineligible"));
       return;
     }
 
@@ -132,11 +134,11 @@ export const RefundRequestPage = () => {
         evidenceUrls,
       });
 
-      setMessage("Đã gửi yêu cầu hoàn tiền. Seller sẽ xem xét trong thời gian sớm nhất.");
+      setMessage(t("refund.submitted"));
       setReason("");
       setEvidenceFiles([]);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Không thể gửi yêu cầu hoàn tiền.");
+      setError(submitError instanceof Error ? submitError.message : t("refund.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -148,11 +150,11 @@ export const RefundRequestPage = () => {
       <div className="refund-shell">
         <div className="refund-heading">
           <div>
-            <h1>Hoàn tiền / trả hàng</h1>
-            <p>Điền địa chỉ lấy hàng, thông tin tài khoản nhận tiền và lý do hoàn tiền.</p>
+            <h1>{t("refund.title")}</h1>
+            <p>{t("refund.subtitle")}</p>
           </div>
           <button className="refund-back-btn" onClick={() => navigate(-1)}>
-            Quay lại
+            {t("common.back")}
           </button>
         </div>
 
@@ -160,24 +162,24 @@ export const RefundRequestPage = () => {
         {message ? <div className="refund-message success">{message}</div> : null}
 
         {loading ? (
-          <div className="refund-state">Đang tải đơn hàng...</div>
+          <div className="refund-state">{t("refund.loading")}</div>
         ) : !order || !selectedItem ? (
-          <div className="refund-state">Không tìm thấy đơn hàng hoặc sản phẩm cần hoàn tiền.</div>
+          <div className="refund-state">{t("refund.notFound")}</div>
         ) : !isEligible ? (
           <div className="refund-state">
-            Đơn hàng này không còn trong thời hạn 15 ngày hoàn tiền.
+            {t("refund.windowExpired", { days: RETURN_WINDOW_DAYS })}
           </div>
         ) : (
           <div className="refund-layout">
             <section className="refund-card">
-              <h3>Thông tin hoàn tiền</h3>
+              <h3>{t("refund.info")}</h3>
               <div className="refund-order-info">
-                <p><strong>Đơn hàng:</strong> #{order.orderId}</p>
-                <p><strong>Sản phẩm:</strong> {selectedItem.productName}</p>
-                <p><strong>Trạng thái:</strong> {getOrderStatusLabel(order.status)}</p>
-                <p><strong>Hoàn tất:</strong> {formatDate(order.completedAt)}</p>
-                <p><strong>Giá trị:</strong> {formatCurrency(selectedItem.finalPrice || 0)}</p>
-                <p><strong>Shop:</strong> {shop?.name || selectedItem.shopId}</p>
+                <p><strong>{t("refund.order")}</strong> #{order.orderId}</p>
+                <p><strong>{t("refund.product")}</strong> {selectedItem.productName}</p>
+                <p><strong>{t("refund.status")}</strong> {getOrderStatusLabel(order.status, t)}</p>
+                <p><strong>{t("refund.completed")}</strong> {formatDate(order.completedAt)}</p>
+                <p><strong>{t("refund.value")}</strong> {formatCurrency(selectedItem.finalPrice || 0)}</p>
+                <p><strong>{t("refund.shop")}</strong> {shop?.name || selectedItem.shopId}</p>
               </div>
               <button
                 type="button"
@@ -187,26 +189,26 @@ export const RefundRequestPage = () => {
                   if (!shop) return;
                   openChat({
                     participantId: shop.ownerId,
-                    title: `Hoàn tiền - ${shop.name}`,
+                    title: `${t("refund.title")} - ${shop.name}`,
                     avatar: shop.avatar,
                     threadType: "RETURN",
-                    threadLabel: `Order ${order.orderId} · Item ${selectedItem.orderItemId}`,
+                    threadLabel: t("refund.threadLabel", { orderId: order.orderId, itemId: selectedItem.orderItemId }),
                     referenceId: selectedItem.orderItemId,
                   });
                 }}
               >
-                Nhắn seller
+                {t("refund.messageSeller")}
               </button>
             </section>
 
             <form className="refund-card refund-form" onSubmit={handleSubmit}>
               <label>
-                <span>Lý do hoàn tiền</span>
+                <span>{t("refund.reason")}</span>
                 <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={4} required />
               </label>
 
               <label>
-                <span>Địa chỉ lấy hàng</span>
+                <span>{t("refund.pickupAddress")}</span>
                 <textarea
                   value={pickupAddress}
                   onChange={(event) => setPickupAddress(event.target.value)}
@@ -217,7 +219,7 @@ export const RefundRequestPage = () => {
 
               <div className="refund-grid">
                 <label>
-                  <span>Số tài khoản nhận tiền</span>
+                  <span>{t("refund.accountNumber")}</span>
                   <input
                     value={bankAccountNumber}
                     onChange={(event) => setBankAccountNumber(event.target.value)}
@@ -225,7 +227,7 @@ export const RefundRequestPage = () => {
                   />
                 </label>
                 <label>
-                  <span>Tên chủ tài khoản</span>
+                  <span>{t("refund.accountName")}</span>
                   <input
                     value={bankAccountName}
                     onChange={(event) => setBankAccountName(event.target.value)}
@@ -235,12 +237,12 @@ export const RefundRequestPage = () => {
               </div>
 
               <label>
-                <span>Tên ngân hàng</span>
+                <span>{t("refund.bankName")}</span>
                 <input value={bankName} onChange={(event) => setBankName(event.target.value)} required />
               </label>
 
               <label>
-                <span>Ảnh bằng chứng</span>
+                <span>{t("refund.evidence")}</span>
                 <input type="file" multiple accept="image/*" onChange={handleFilesChange} />
               </label>
 
@@ -253,7 +255,7 @@ export const RefundRequestPage = () => {
               ) : null}
 
               <button type="submit" className="refund-submit-btn" disabled={submitting}>
-                {submitting ? "Đang gửi..." : "Gửi yêu cầu hoàn tiền"}
+                {submitting ? t("common.sending") : t("refund.submit")}
               </button>
             </form>
           </div>

@@ -240,8 +240,8 @@ export function CategoriesPage() {
               <span className="admin-detail-label">{t("categories.tryOnType")}</span>
               <select value={form.tryOnType} onChange={(event) => setForm((current) => ({ ...current, tryOnType: event.target.value }))}>
                 <option value="">{t("categories.unsupported")}</option>
-                <option value="upper_body">upper_body</option>
-                <option value="lower_body">lower_body</option>
+                <option value="upper">upper</option>
+                <option value="lower">lower</option>
               </select>
             </label>
             <div className="admin-image-preview">
