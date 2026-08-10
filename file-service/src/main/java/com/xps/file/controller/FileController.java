@@ -39,7 +39,7 @@ public class FileController {
     @PostMapping("/media/uploads")
     ApiResponse<List<FileResponse>> uploadMedias(@RequestPart("files") MultipartFile[] files) throws IOException {
         return ApiResponse.<List<FileResponse>>builder()
-                .result(fileService.UploadMultipleFiles(files))
+                .result(fileService.uploadMultipleFiles(files))
                 .build();
     }
 }

@@ -1,5 +1,7 @@
 package com.xps.product.kafka.producer;
 
+import java.util.concurrent.TimeUnit;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
@@ -20,6 +22,13 @@ public class ProductShippingTaskProducer {
     }
 
     public void publishShippingTask(ShippingTask task) {
-        kafkaTemplate.send(productShippingTopic, task);
+        try {
+            kafkaTemplate.send(productShippingTopic, task.getProductId(), task).get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Shipping task publish interrupted", exception);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Shipping task publish failed", exception);
+        }
     }
 }

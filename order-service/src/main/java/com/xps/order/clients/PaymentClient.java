@@ -22,4 +22,7 @@ public interface PaymentClient {
 
     @PostMapping("/payments/{paymentId}/cod/collect")
     ApiResponse<PaymentResponse> collectCodPayment(@PathVariable("paymentId") String paymentId);
+
+    @PostMapping("/payments/order/{orderId}/cancel")
+    ApiResponse<Object> cancelOrderPayment(@PathVariable("orderId") String orderId);
 }

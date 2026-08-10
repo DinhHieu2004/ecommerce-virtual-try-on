@@ -17,7 +17,7 @@ public enum ErrorCode {
     UNAUTHORIZED(1007, "You do not have permission", HttpStatus.FORBIDDEN),
     INVALID_DOB(1008, "Your age must be at least {min}", HttpStatus.BAD_REQUEST),
     CANNOT_FOLLOW_SELF(1009, "You cannot follow yourself", HttpStatus.BAD_REQUEST),
-    ;
+    PROFILE_CONFLICT(1010, "Profile data conflicts with the existing user profile", HttpStatus.CONFLICT);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

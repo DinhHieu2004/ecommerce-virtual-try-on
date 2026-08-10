@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.xps.search.client.ProductClient;
@@ -25,7 +26,26 @@ public class SearchReindexService {
     private final SearchIndexService searchIndexService;
 
     public ReindexResponse reindexAll() {
-        searchIndexService.clearIndexes();
+        return synchronizeAll(true);
+    }
+
+    @Scheduled(cron = "${app.search.reconcile-cron:0 0 2 * * *}")
+    public void reconcileAll() {
+        try {
+            ReindexResponse response = synchronizeAll(false);
+            log.info(
+                    "Search reconciliation completed: products={}, shops={}",
+                    response.getProductsIndexed(),
+                    response.getShopsIndexed());
+        } catch (RuntimeException exception) {
+            log.error("Search reconciliation failed and will retry on the next schedule", exception);
+        }
+    }
+
+    private ReindexResponse synchronizeAll(boolean clearFirst) {
+        if (clearFirst) {
+            searchIndexService.clearIndexes();
+        }
 
         long productsIndexed = 0;
         Set<String> shopIds = new LinkedHashSet<>();

@@ -83,10 +83,7 @@ public class SearchIndexService {
 
         ProductResponse product = fetchProduct(event.productId());
         if (product == null) {
-            log.warn(
-                    "Skip product index update because product details cannot be loaded for productId={}",
-                    event.productId());
-            return;
+            throw new IllegalStateException("Product details unavailable for productId=" + event.productId());
         }
 
         ProductDocument document = buildProductDocument(product);
@@ -179,8 +176,7 @@ public class SearchIndexService {
                             "request.categoryId",
                             "request.category.categoryName")));
         } catch (IOException ex) {
-            log.warn("Failed to parse product event payload", ex);
-            return null;
+            throw new IllegalArgumentException("Invalid product event payload", ex);
         }
     }
 
@@ -307,7 +303,7 @@ public class SearchIndexService {
                 return response.getResult();
             }
         } catch (Exception ex) {
-            log.warn("Unable to load product details for productId={}", productId, ex);
+            throw new IllegalStateException("Unable to load product details for productId=" + productId, ex);
         }
         return null;
     }

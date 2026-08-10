@@ -6,7 +6,7 @@ server:
   servlet:
     context-path: /product
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  signerKey: ${JWT_SIGNER_KEY}
 spring:
   application:
     name: product-service
@@ -15,10 +15,26 @@ spring:
     driverClassName: "org.postgresql.Driver"
     username: root
     password: root
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    properties:
+      jakarta.persistence.query.timeout: 10000
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 5000
   kafka:
     bootstrap-servers: localhost:9094
     consumer:
@@ -34,12 +50,21 @@ spring:
           variant-task:com.xps.product.event.task.VariantTask,
           shipping-task:com.xps.product.event.task.ShippingTask
     producer:
+      acks: all
+      retries: 5
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
         spring.json.add-type-headers: true
 
 app:
+  internal-api-key: ${INTERNAL_API_KEY}
+  product-creation:
+    timeout: ${PRODUCT_CREATION_TIMEOUT:PT15M}
+    timeout-check-delay-ms: ${PRODUCT_CREATION_TIMEOUT_CHECK_DELAY_MS:60000}
   kafka:
     topic:
       product-creation-start: product-creation-start-topic
@@ -74,5 +99,5 @@ app:
       url: http://localhost:8099/marketing
     virtual-try-on:
       url: https://c91e-34-126-152-99.ngrok-free.app/process
-      connect-timeout-ms: 600000
-      read-timeout-ms: 600000
+      connect-timeout-ms: ${VIRTUAL_TRY_ON_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${VIRTUAL_TRY_ON_READ_TIMEOUT_MS:30000}

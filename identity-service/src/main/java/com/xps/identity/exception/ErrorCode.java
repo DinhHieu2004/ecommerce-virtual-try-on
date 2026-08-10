@@ -19,7 +19,7 @@ public enum ErrorCode {
     INVALID_EMAIL(1009, "Invalid email address", HttpStatus.BAD_REQUEST),
     EMAIL_IS_REQUIRED(1009, "Email is required", HttpStatus.BAD_REQUEST),
     CURRENT_PASSWORD_INCORRECT(1010, "Current password is incorrect", HttpStatus.BAD_REQUEST),
-    ;
+    PROFILE_CREATION_FAILED(1011, "User profile could not be created", HttpStatus.BAD_GATEWAY);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

@@ -1,4 +1,18 @@
 {
+  "checkoutSuccess": {
+    "paymentKicker": "Thanh to\u00e1n VNPAY",
+    "codKicker": "Thanh to\u00e1n khi nh\u1eadn h\u00e0ng",
+    "paymentTitle": "Thanh to\u00e1n th\u00e0nh c\u00f4ng",
+    "codTitle": "\u0110\u1eb7t h\u00e0ng th\u00e0nh c\u00f4ng",
+    "paymentDescription": "VNPAY \u0111\u00e3 x\u00e1c nh\u1eadn giao d\u1ecbch. \u0110\u01a1n h\u00e0ng c\u1ee7a b\u1ea1n \u0111\u00e3 \u0111\u01b0\u1ee3c ghi nh\u1eadn thanh to\u00e1n.",
+    "codDescription": "\u0110\u01a1n h\u00e0ng \u0111\u00e3 \u0111\u01b0\u1ee3c x\u00e1c nh\u1eadn. B\u1ea1n s\u1ebd thanh to\u00e1n khi nh\u1eadn h\u00e0ng.",
+    "paidStatus": "\u0110\u00e3 thanh to\u00e1n",
+    "confirmedStatus": "\u0110\u00e3 x\u00e1c nh\u1eadn \u0111\u01a1n h\u00e0ng",
+    "orderId": "M\u00e3 \u0111\u01a1n h\u00e0ng",
+    "orderIds": "M\u00e3 c\u00e1c \u0111\u01a1n h\u00e0ng",
+    "viewOrders": "Xem \u0111\u01a1n h\u00e0ng",
+    "continueShopping": "Ti\u1ebfp t\u1ee5c mua s\u1eafm"
+  },
   "header": {
     "logo": "ShopX",
     "categories": "Danh mục",

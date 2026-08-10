@@ -63,7 +63,7 @@ const EMPTY_OPTION = () => ({
 const DEFAULT_PREFIX = "PL";
 
 export function CreateProductPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { shop } = useSellerPortal();
 
@@ -107,7 +107,6 @@ export function CreateProductPage() {
   const [variantState, setVariantState] = useState<Record<string, ProductVariantForm>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
 
   useEffect(() => {
@@ -139,7 +138,7 @@ export function CreateProductPage() {
           return;
         }
 
-        const message = error instanceof Error ? error.message : "Khong the tai du lieu catalog.";
+        const message = error instanceof Error ? error.message : i18n.t("productForm.catalogLoadError");
         setCategoryError(message);
         setBrandError(message);
         setShippingProviderError(message);
@@ -157,7 +156,7 @@ export function CreateProductPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [i18n]);
 
   const generatedVariants = useMemo(
     () => buildVariantCombinations(classifications, skuPrefix),
@@ -209,26 +208,26 @@ export function CreateProductPage() {
     const issues: ValidationResult[] = [];
 
     if (!shop?.shopId) {
-      issues.push({ section: "shop", message: "Khong tim thay shop hien tai." });
+      issues.push({ section: "shop", message: t("productForm.validation.shop") });
     }
 
     if (!productName.trim()) {
-      issues.push({ section: "info", message: "Vui long nhap ten san pham." });
+      issues.push({ section: "info", message: t("productForm.validation.name") });
     }
 
     if (!categoryId.trim()) {
-      issues.push({ section: "info", message: "Vui long chon danh muc." });
+      issues.push({ section: "info", message: t("productForm.validation.category") });
     }
 
     const attributeIssues = attributes.some(
       (item) => item.attributeName.trim() && !item.attributeValue.trim(),
     );
     if (attributeIssues) {
-      issues.push({ section: "attributes", message: "Moi thuoc tinh can co gia tri." });
+      issues.push({ section: "attributes", message: t("productForm.validation.attribute") });
     }
 
     if (isPreorder && !preorderDays.trim()) {
-      issues.push({ section: "info", message: "San pham preorder can so ngay preorder." });
+      issues.push({ section: "info", message: t("productForm.validation.preorderDays") });
     }
 
     const invalidClassification = classifications.some((classification) => {
@@ -237,12 +236,12 @@ export function CreateProductPage() {
       return hasName && !hasOptions;
     });
     if (invalidClassification) {
-      issues.push({ section: "classifications", message: "Moi classification can it nhat mot option." });
+      issues.push({ section: "classifications", message: t("productForm.validation.classification") });
     }
 
     const duplicateSkus = hasDuplicateSku(Object.values(variantState).map((variant) => variant.sku.trim()));
     if (duplicateSkus) {
-      issues.push({ section: "variants", message: "SKU variant khong duoc trung nhau." });
+      issues.push({ section: "variants", message: t("productForm.validation.duplicateSku") });
     }
 
     const anyMissingVariantFields = Object.values(variantState).some((variant) => {
@@ -252,14 +251,14 @@ export function CreateProductPage() {
       return false;
     });
     if (anyMissingVariantFields && generatedVariants.length > 0) {
-      issues.push({ section: "variants", message: "Moi variant can co SKU, gia va ton kho." });
+      issues.push({ section: "variants", message: t("productForm.validation.variant") });
     }
 
     const shippingValues = [packageLength, packageWidth, packageHeight, packageWeight];
     const shippingHasAny = shippingValues.some((value) => value.trim().length > 0);
     const shippingHasAll = shippingValues.every((value) => value.trim().length > 0);
     if (shippingHasAny && !shippingHasAll) {
-      issues.push({ section: "shipping", message: "Neu nhap shipping, hay dien du ca 4 truong." });
+      issues.push({ section: "shipping", message: t("productForm.validation.shipping") });
     }
 
     return issues;
@@ -276,6 +275,7 @@ export function CreateProductPage() {
     preorderDays,
     productName,
     shop?.shopId,
+    t,
     variantState,
   ]);
 
@@ -430,7 +430,6 @@ export function CreateProductPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError(null);
-    setSuccessMessage(null);
 
     if (validation.length > 0) {
       setSubmitError(validation[0].message);
@@ -438,7 +437,7 @@ export function CreateProductPage() {
     }
 
     if (!shop?.shopId) {
-      setSubmitError("Khong tim thay shop hien tai.");
+      setSubmitError(t("productForm.validation.shop"));
       return;
     }
 
@@ -483,10 +482,9 @@ export function CreateProductPage() {
       });
 
       await createProduct(formData);
-      setSuccessMessage("Da tao san pham thanh cong.");
       navigate("/products");
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Khong the tao san pham.");
+      setSubmitError(error instanceof Error ? error.message : t("productForm.createError"));
     } finally {
       setSubmitting(false);
     }
@@ -498,19 +496,16 @@ export function CreateProductPage() {
         <div>
           <p className="page-kicker">{t("productForm.catalog")}</p>
           <h1>{t("productForm.createTitle")}</h1>
-          <p className="page-description">
-            Form nay sinh variant tu dong theo classification, gui `multipart/form-data` va giu state
-            cua variant neu ban thay doi option.
-          </p>
+          <p className="page-description">{t("productForm.createDescription")}</p>
         </div>
 
         <div className="header-actions">
           <button type="button" className="secondary-action" onClick={() => navigate("/products")}>
-            Quay lai danh sach
+            {t("productForm.backToList")}
           </button>
           <div className="summary-chip">
             <span>{t("productForm.shop")}</span>
-            <strong>{shop?.name ?? "Chua co shop"}</strong>
+            <strong>{shop?.name ?? t("productForm.noShop")}</strong>
           </div>
         </div>
       </header>
@@ -524,7 +519,7 @@ export function CreateProductPage() {
                   <p className="panel-kicker">{t("productForm.sectionBasic")}</p>
                   <h2>{t("productDetail.basicInfo")}</h2>
                 </div>
-                <span className="panel-badge">{shop?.shopId ?? "No shop"}</span>
+                <span className="panel-badge">{shop?.shopId ?? t("productForm.noShop")}</span>
               </div>
 
               <div className="form-grid two-col">
@@ -534,7 +529,7 @@ export function CreateProductPage() {
                     className="form-control"
                     value={productName}
                     onChange={(event) => setProductName(event.target.value)}
-                    placeholder="Ao so mi nam cot tau"
+                    placeholder={t("productForm.namePlaceholder")}
                     required
                   />
                 </label>
@@ -548,7 +543,9 @@ export function CreateProductPage() {
                     disabled={loadingCategories}
                     required
                   >
-                    <option value="">{loadingCategories ? "Dang tai danh muc..." : "Chon danh muc"}</option>
+                    <option value="">
+                      {loadingCategories ? t("productForm.loadingCategories") : t("productForm.selectCategory")}
+                    </option>
                     {categories.map((category) => (
                       <option key={category.categoryId} value={category.categoryId}>
                         {category.categoryPath || category.categoryName}
@@ -566,7 +563,9 @@ export function CreateProductPage() {
                     onChange={(event) => setBrandId(event.target.value)}
                     disabled={loadingBrands}
                   >
-                    <option value="">{loadingBrands ? "Dang tai brand..." : "Chon brand"}</option>
+                    <option value="">
+                      {loadingBrands ? t("productForm.loadingBrands") : t("productForm.selectBrand")}
+                    </option>
                     {brands.map((brand) => (
                       <option key={brand.brandId} value={brand.brandId}>
                         {brand.brandName}
@@ -582,7 +581,7 @@ export function CreateProductPage() {
                     className="form-control"
                     value={gtin}
                     onChange={(event) => setGtin(event.target.value)}
-                    placeholder="Ma vach / GTIN"
+                    placeholder={t("productForm.gtinPlaceholder")}
                   />
                 </label>
 
@@ -592,7 +591,7 @@ export function CreateProductPage() {
                     className="form-control"
                     value={originCountry}
                     onChange={(event) => setOriginCountry(event.target.value)}
-                    placeholder="Vietnam"
+                    placeholder={t("productForm.originPlaceholder")}
                   />
                 </label>
 
@@ -602,7 +601,7 @@ export function CreateProductPage() {
                     className="form-control"
                     value={warrantyType}
                     onChange={(event) => setWarrantyType(event.target.value)}
-                    placeholder="Bao hanh chinh hang"
+                    placeholder={t("productForm.warrantyTypePlaceholder")}
                   />
                 </label>
 
@@ -612,7 +611,7 @@ export function CreateProductPage() {
                     className="form-control"
                     value={warrantyPeriod}
                     onChange={(event) => setWarrantyPeriod(event.target.value)}
-                    placeholder="12 thang"
+                    placeholder={t("productForm.warrantyPeriodPlaceholder")}
                   />
                 </label>
 
@@ -655,7 +654,7 @@ export function CreateProductPage() {
                   className="form-control"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="No description"
+                  placeholder={t("productForm.descriptionPlaceholder")}
                   rows={6}
                 />
               </label>
@@ -667,7 +666,7 @@ export function CreateProductPage() {
                   <p className="panel-kicker">{t("productForm.sectionImages")}</p>
                   <h2>{t("productForm.uploadImages")}</h2>
                 </div>
-                <span className="panel-badge">{productImages.length} files</span>
+                <span className="panel-badge">{t("productForm.fileCount", { count: productImages.length })}</span>
               </div>
 
               <div
@@ -708,7 +707,7 @@ export function CreateProductPage() {
                         type="button"
                         className="chip-remove"
                         onClick={() => removeProductImage(item.id)}
-                        aria-label="Xoa anh"
+                        aria-label={t("productForm.removeImage")}
                       >
                         X
                       </button>
@@ -728,7 +727,7 @@ export function CreateProductPage() {
                   <h2>{t("productForm.attributes")}</h2>
                 </div>
                 <button type="button" className="secondary-action" onClick={addAttribute}>
-                  + Them thuoc tinh
+                  {t("productForm.addAttribute")}
                 </button>
               </div>
 
@@ -741,7 +740,7 @@ export function CreateProductPage() {
                       onChange={(event) =>
                         updateAttribute(attribute.id, { attributeName: event.target.value })
                       }
-                      placeholder="Attribute name"
+                      placeholder={t("productForm.attributeNamePlaceholder")}
                     />
                     <input
                       className="form-control"
@@ -749,10 +748,10 @@ export function CreateProductPage() {
                       onChange={(event) =>
                         updateAttribute(attribute.id, { attributeValue: event.target.value })
                       }
-                      placeholder="Attribute value"
+                      placeholder={t("productForm.attributeValuePlaceholder")}
                     />
                     <button type="button" className="danger-action" onClick={() => removeAttribute(attribute.id)}>
-                      Xoa
+                      {t("productForm.remove")}
                     </button>
                   </div>
                 ))}
@@ -766,7 +765,7 @@ export function CreateProductPage() {
                   <h2>{t("productForm.generateVariants")}</h2>
                 </div>
                 <button type="button" className="secondary-action" onClick={addClassification}>
-                  + Them classification
+                  {t("productForm.addClassification")}
                 </button>
               </div>
 
@@ -779,7 +778,7 @@ export function CreateProductPage() {
                   placeholder="PL"
                 />
                 <span className="field-note">
-                  SKU se duoc goi y theo mau {`{PREFIX}-{OPTION1}-{OPTION2}`}.
+                  {t("productForm.skuHint", { pattern: "{PREFIX}-{OPTION1}-{OPTION2}" })}
                 </span>
               </div>
 
@@ -789,7 +788,7 @@ export function CreateProductPage() {
                     <div className="panel-heading">
                       <div>
                         <p className="panel-kicker">{t("productForm.classification")}</p>
-                        <h3>{classification.classificationName || "New classification"}</h3>
+                        <h3>{classification.classificationName || t("productForm.newClassification")}</h3>
                       </div>
                       <div className="header-actions">
                         <button
@@ -797,14 +796,14 @@ export function CreateProductPage() {
                           className="secondary-action compact"
                           onClick={() => addOption(classification.id)}
                         >
-                          + Option
+                          {t("productForm.addOption")}
                         </button>
                         <button
                           type="button"
                           className="danger-action"
                           onClick={() => removeClassification(classification.id)}
                         >
-                          Xoa
+                          {t("productForm.remove")}
                         </button>
                       </div>
                     </div>
@@ -820,7 +819,7 @@ export function CreateProductPage() {
                               classificationName: event.target.value,
                             })
                           }
-                          placeholder="Color / Size / Material"
+                          placeholder={t("productForm.classificationPlaceholder")}
                         />
                       </label>
 
@@ -829,7 +828,7 @@ export function CreateProductPage() {
                         className="danger-action"
                         onClick={() => removeClassification(classification.id)}
                       >
-                        Xoa classification
+                        {t("productForm.removeClassification")}
                       </button>
                     </div>
 
@@ -847,7 +846,7 @@ export function CreateProductPage() {
                                     optionName: event.target.value,
                                   })
                                 }
-                                placeholder="Blue / Black / M / L"
+                                placeholder={t("productForm.optionPlaceholder")}
                               />
                             </label>
 
@@ -856,7 +855,7 @@ export function CreateProductPage() {
                               className="danger-action"
                               onClick={() => removeOption(classification.id, option.id)}
                             >
-                              Xoa
+                              {t("productForm.remove")}
                             </button>
                           </div>
                         </div>
@@ -868,7 +867,7 @@ export function CreateProductPage() {
                       className="secondary-action compact"
                       onClick={() => addOption(classification.id)}
                     >
-                      + Them option
+                      {t("productForm.addOption")}
                     </button>
                   </div>
                 ))}
@@ -881,23 +880,24 @@ export function CreateProductPage() {
                   <p className="panel-kicker">{t("productForm.sectionVariants")}</p>
                   <h2>{t("productDetail.generatedVariants")}</h2>
                 </div>
-                <span className="panel-badge">{generatedVariants.length} combinations</span>
+                <span className="panel-badge">
+                  {t("productForm.combinationCount", { count: generatedVariants.length })}
+                </span>
               </div>
 
               {generatedVariants.length === 0 ? (
                 <p className="empty-hint">
-                  Hay tao classification va option de sinh variant. Khi chua co classification, san pham
-                  van co the submit nhung khong co variant.
+                  {t("productForm.emptyVariantsCreate")}
                 </p>
               ) : (
                 <div className="variant-table-wrap">
                   <div className="variant-bulk-bar">
                     <div className="variant-bulk-field">
                       <span>{t("productForm.applyAll")}</span>
-                      <input className="form-control" type="text" placeholder="SKU / gia / kho" disabled />
+                      <input className="form-control" type="text" placeholder={t("productForm.bulkPlaceholder")} disabled />
                     </div>
                     <button type="button" className="primary-action" disabled>
-                      Ap dung cho tat ca
+                      {t("productForm.applyAllButton")}
                     </button>
                   </div>
 
@@ -1083,7 +1083,7 @@ export function CreateProductPage() {
                             />
                             <span>
                               <strong>{provider.providerName}</strong>
-                              <small>{provider.serviceType ?? "Unknown service"}</small>
+                              <small>{provider.serviceType ?? t("productForm.unknownService")}</small>
                             </span>
                           </label>
                         );
@@ -1097,14 +1097,13 @@ export function CreateProductPage() {
             </section>
 
             {submitError ? <div className="alert error">{submitError}</div> : null}
-            {successMessage ? <div className="alert success">{successMessage}</div> : null}
 
             <div className="submit-bar">
               <button type="button" className="secondary-action" onClick={() => navigate("/products")}>
-                Huy
+                {t("common.cancel")}
               </button>
               <button type="submit" className="primary-action" disabled={submitting}>
-                {submitting ? "Dang tao san pham..." : "Tao san pham"}
+                {submitting ? t("productForm.creating") : t("productForm.create")}
               </button>
             </div>
           </form>
@@ -1153,7 +1152,10 @@ export function CreateProductPage() {
             <div className="preview-box">
               <p className="panel-kicker">{t("productForm.submitPayload")}</p>
               <code>
-                product + {productImages.length} productImages + {generatedVariants.length} variantImages
+                {t("productForm.submitPayloadSummary", {
+                  productImages: productImages.length,
+                  variantImages: generatedVariants.length,
+                })}
               </code>
             </div>
           </div>

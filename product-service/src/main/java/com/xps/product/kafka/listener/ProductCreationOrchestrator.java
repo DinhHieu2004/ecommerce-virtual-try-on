@@ -13,6 +13,8 @@ import com.xps.product.kafka.task.ShippingTask;
 import com.xps.product.kafka.task.VariantTask;
 import com.xps.product.service.ProductAttributeService;
 import com.xps.product.service.ProductClassificationService;
+import com.xps.product.service.ProductCreationTaskExecutionService;
+import com.xps.product.service.ProductProgressService;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +30,16 @@ public class ProductCreationOrchestrator {
     ProductVariantTaskProducer productVariantTaskProducer;
     ProductAttributeService attributeService;
     ProductClassificationService productClassificationService;
+    ProductProgressService progressService;
+    ProductCreationTaskExecutionService taskExecutionService;
 
     @KafkaListener(topics = "${app.kafka.topic.product-creation-start}", groupId = "${spring.kafka.consumer.group-id}")
     public void handleProductCreationTask(ProductCreationTask task) {
+
+        taskExecutionService.execute(task.getProductId(), "ORCHESTRATE", () -> orchestrate(task));
+    }
+
+    private void orchestrate(ProductCreationTask task) {
 
         String productId = task.getProductId();
         ProductRequest request = task.getRequest();
@@ -47,6 +56,8 @@ public class ProductCreationOrchestrator {
         // Khắc phục lỗi NullPointerException nếu request.getShipping() là null
         if (request.getShipping() != null) {
             productShippingTaskProducer.publishShippingTask(new ShippingTask(productId, request.getShipping()));
+        } else {
+            progressService.markShippingDone(productId);
         }
 
         // -----------------------------------------------------------------
@@ -63,6 +74,7 @@ public class ProductCreationOrchestrator {
         // B. Tạo Classifications & Options
         // Lỗi "Option not found" sẽ được khắc phục sau khi phương thức này chạy thành công
         productClassificationService.createClassifications(productId, request.getClassifications());
+        progressService.markAttributesDone(productId);
 
         // -----------------------------------------------------------------
         // PHASE 3: Task Phụ thuộc (Chỉ chạy sau khi Phase 2 thành công)

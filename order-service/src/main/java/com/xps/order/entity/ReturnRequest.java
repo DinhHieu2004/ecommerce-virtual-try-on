@@ -12,8 +12,11 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -23,7 +26,17 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table(name = "return_requests")
+@Table(
+        name = "return_requests",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_return_order_item_requester",
+                        columnNames = {"order_id", "order_item_id", "requester_id"}),
+        indexes = {
+            @Index(name = "idx_return_requester_created", columnList = "requester_id,created_at"),
+            @Index(name = "idx_return_shop_created", columnList = "shop_id,created_at"),
+            @Index(name = "idx_return_status_expiry", columnList = "status,expiry_at")
+        })
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -35,11 +48,20 @@ public class ReturnRequest {
     @GeneratedValue(strategy = GenerationType.UUID)
     String returnRequestId;
 
+    @Column(name = "order_id", nullable = false)
     String orderId;
+
+    @Column(name = "order_item_id", nullable = false)
     String orderItemId;
+
     String productId;
+
+    @Column(name = "shop_id", nullable = false)
     String shopId;
+
+    @Column(name = "requester_id", nullable = false)
     String requesterId;
+
     String reason;
     String pickupAddress;
     String bankAccountNumber;
@@ -59,11 +81,17 @@ public class ReturnRequest {
     boolean refundCompleted;
 
     Instant expiryAt;
+
+    @Column(name = "created_at", nullable = false)
     Instant createdAt;
+
     Instant updatedAt;
     Instant approvedAt;
     Instant rejectedAt;
     Instant returningAt;
     Instant refundedAt;
     Instant completedAt;
+
+    @Version
+    long version;
 }

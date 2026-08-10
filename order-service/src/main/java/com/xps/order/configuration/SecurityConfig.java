@@ -31,6 +31,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.authorizeHttpRequests(request -> request.requestMatchers(HttpMethod.GET, PUBLIC_ENDPOINTS)
                 .permitAll()
+                .requestMatchers("/internal/**")
+                .permitAll()
                 .anyRequest()
                 .authenticated());
 

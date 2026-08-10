@@ -74,7 +74,6 @@ export const OrdersPage = () => {
   const [complaints, setComplaints] = useState<ComplaintResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
 
   const selectedTab = useMemo(
     () => ORDER_TABS.find((tab) => tab.key === activeTab) || ORDER_TABS[0],
@@ -103,18 +102,27 @@ export const OrdersPage = () => {
 
       const params: Record<string, string> = {};
       searchParams.forEach((value, key) => {
-        params[key] = value;
+        if (key.startsWith("vnp_")) {
+          params[key] = value;
+        }
       });
 
       try {
-        await paymentApi.confirmVnpayReturn(paymentId, params);
+        const payment = await paymentApi.confirmVnpayReturn(paymentId, params);
+        if (payment.paymentStatus !== "PAID") {
+          setError(t("ordersPage.paymentFinalizeError"));
+          return;
+        }
+        const successParams = new URLSearchParams({
+          type: "payment",
+          orderId: payment.orderId,
+        });
+        navigate(`/order/success?${successParams.toString()}`, { replace: true });
       } catch (err) {
         setError(err instanceof Error ? err.message : t("ordersPage.paymentFinalizeError"));
         return;
       }
 
-      navigate("/orders", { replace: true });
-      setRefreshTick((current) => current + 1);
     };
 
     void syncPaymentReturn();
@@ -146,7 +154,7 @@ export const OrdersPage = () => {
     };
 
     void loadOrders();
-  }, [selectedTab, refreshTick, t]);
+  }, [selectedTab, t]);
 
   useEffect(() => {
     const loadReviewedItems = async () => {

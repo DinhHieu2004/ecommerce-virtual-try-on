@@ -37,7 +37,9 @@ public enum ErrorCode {
     COLLECTION_NOT_FOUND(3040, "Collection not found", HttpStatus.NOT_FOUND),
     COLLECTION_ITEM_NOT_FOUND(3041, "Collection item not found", HttpStatus.NOT_FOUND),
     SHOP_ID_REQUIRED(3042, "Shop id is required", HttpStatus.BAD_REQUEST),
-    FILE_UPLOAD_FAILED(3043, "File upload failed", HttpStatus.BAD_REQUEST);
+    FILE_UPLOAD_FAILED(3043, "File upload failed", HttpStatus.BAD_REQUEST),
+    VOUCHER_USAGE_CONFLICT(3044, "voucher usage conflicts with the existing order usage", HttpStatus.CONFLICT),
+    FLASH_SALE_IDEMPOTENCY_CONFLICT(3045, "idempotency key belongs to another purchase", HttpStatus.CONFLICT);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

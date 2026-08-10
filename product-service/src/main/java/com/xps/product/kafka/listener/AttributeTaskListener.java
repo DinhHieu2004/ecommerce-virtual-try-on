@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import com.xps.product.kafka.task.AttributeTask;
 import com.xps.product.service.ProductAttributeService;
+import com.xps.product.service.ProductCreationTaskExecutionService;
 import com.xps.product.service.ProductProgressService;
 
 import lombok.AccessLevel;
@@ -18,10 +19,13 @@ public class AttributeTaskListener {
 
     ProductAttributeService attributeService;
     ProductProgressService progressService;
+    ProductCreationTaskExecutionService taskExecutionService;
 
     @KafkaListener(topics = "product-attributes", groupId = "product-service-group")
     public void handleAttributeTask(AttributeTask attributeTask) {
-        attributeService.createAttributes(attributeTask.getProductId(), attributeTask.getAttributes());
-        progressService.markAttributesDone(attributeTask.getProductId());
+        taskExecutionService.execute(attributeTask.getProductId(), "ATTRIBUTES", () -> {
+            attributeService.createAttributes(attributeTask.getProductId(), attributeTask.getAttributes());
+            progressService.markAttributesDone(attributeTask.getProductId());
+        });
     }
 }

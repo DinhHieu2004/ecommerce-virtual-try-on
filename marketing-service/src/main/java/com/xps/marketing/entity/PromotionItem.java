@@ -12,6 +12,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import org.hibernate.annotations.Check;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -22,6 +25,9 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
 @Entity
+@Check(
+        constraints =
+                "sold_quantity >= 0 and (stock_limit is null or stock_limit > 0) and original_price >= 0 and promotional_price >= 0")
 @Table(name = "promotion_items")
 @Getter
 @Setter
@@ -49,13 +55,17 @@ public class PromotionItem {
     @Column(nullable = false, precision = 19, scale = 2)
     BigDecimal promotionalPrice;
 
+    @Column(name = "stock_limit")
     Integer stockLimit;
 
-    @Column(nullable = false)
+    @Column(name = "sold_quantity", nullable = false)
     Integer soldQuantity;
 
     @Column(nullable = false)
     Instant createdAt;
+
+    @Version
+    long version;
 
     @PrePersist
     void beforeInsert() {

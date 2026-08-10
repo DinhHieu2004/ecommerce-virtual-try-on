@@ -14,7 +14,13 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
-@Table(name = "cart_items ")
+@Table(
+        name = "cart_items",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_cart_item_key",
+                        columnNames = {"cart_id", "item_key"}))
+@org.hibernate.annotations.Check(constraints = "quantity > 0")
 public class CartItem {
 
     @Id
@@ -25,8 +31,15 @@ public class CartItem {
     @JoinColumn(name = "cart_id", nullable = false)
     Cart cart;
 
+    @Column(nullable = false, length = 64)
     String productId;
+
     String variantId;
+
+    @Column(name = "item_key", nullable = false, length = 140)
+    String itemKey;
+
+    @Column(nullable = false)
     Integer quantity;
 
     OffsetDateTime createdAt;
@@ -34,6 +47,9 @@ public class CartItem {
 
     @PrePersist
     void onCreate() {
+        if (itemKey == null) {
+            itemKey = variantId == null || variantId.isBlank() ? productId : productId + ":" + variantId;
+        }
         createdAt = OffsetDateTime.now();
         updatedAt = createdAt;
     }
@@ -42,4 +58,7 @@ public class CartItem {
     void onUpdate() {
         updatedAt = OffsetDateTime.now();
     }
+
+    @Version
+    long version;
 }

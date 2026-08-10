@@ -20,7 +20,7 @@ export const PromotionsPage = () => {
           <h1>{t("marketing.promotions.title")}</h1>
           <p>{t("marketing.promotions.description")}</p>
         </div>
-        <div className="hero-badge">Shop ID: {shop.shopId}</div>
+        <div className="hero-badge">{t("common.shopId")} {shop.shopId}</div>
       </section>
 
       <nav className="marketing-nav">

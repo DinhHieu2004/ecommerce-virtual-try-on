@@ -37,9 +37,14 @@ public class StockResultConsumer {
                 .findById(event.orderId())
                 .orElseThrow(() -> new AppException(ErrorCode.CANNOT_SEND_EMAIL));
 
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CREATED) {
+            log.info("Ignoring late stock result for order {} in status {}", order.getOrderId(), order.getStatus());
+            return;
+        }
+
         if (event.status() == OUT_OF_STOCK || event.status() == PRODUCT_NOT_FOUND || event.status() == FAILED) {
             order.setStatus(REJECTED);
-        } else if (event.status() == SUCCESS && order.getStatus() != REJECTED) {
+        } else if (event.status() == SUCCESS) {
             order.setStatus(OrderStatus.CONFIRMED);
         }
         orderRepository.save(order);

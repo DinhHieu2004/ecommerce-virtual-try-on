@@ -1,4 +1,18 @@
 {
+  "checkoutSuccess": {
+    "paymentKicker": "VNPAY payment",
+    "codKicker": "Cash on delivery",
+    "paymentTitle": "Payment successful",
+    "codTitle": "Order placed successfully",
+    "paymentDescription": "VNPAY has confirmed your transaction. Your order is now marked as paid.",
+    "codDescription": "Your order has been confirmed. You will pay when the order is delivered.",
+    "paidStatus": "Paid",
+    "confirmedStatus": "Order confirmed",
+    "orderId": "Order ID",
+    "orderIds": "Order IDs",
+    "viewOrders": "View my orders",
+    "continueShopping": "Continue shopping"
+  },
   "header": {
     "logo": "ShopX",
     "categories": "Categories",

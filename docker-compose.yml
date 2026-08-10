@@ -7,20 +7,23 @@ x-backend-build: &backend-build
 x-backend-common: &backend-common
   restart: unless-stopped
   environment: &backend-environment
-    JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+    JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Set JWT_SIGNER_KEY in .env}
+    INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
     SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
 
 x-backend-postgres-environment: &backend-postgres-environment
-  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Set JWT_SIGNER_KEY in .env}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
-  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
 x-backend-postgres-redis-environment: &backend-postgres-redis-environment
-  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:-1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Set JWT_SIGNER_KEY in .env}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
-  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   SPRING_DATA_REDIS_HOST: redis
   SPRING_DATA_REDIS_PORT: 6379
 
@@ -34,7 +37,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-root}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: postgres
     ports:
       - "5432:5432"
@@ -52,7 +55,7 @@ services:
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
     ports:
       - "27017:27017"
     volumes:
@@ -80,7 +83,7 @@ services:
     image: neo4j:5.20-community
     restart: unless-stopped
     environment:
-      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-12345678}
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
     ports:
       - "7474:7474"
       - "7687:7687"
@@ -90,7 +93,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:-12345678} 'RETURN 1' >/dev/null 2>&1",
+          "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env} 'RETURN 1' >/dev/null 2>&1",
         ]
       interval: 10s
       timeout: 5s
@@ -156,7 +159,7 @@ services:
       <<: *backend-environment
       SPRING_NEO4J_URI: bolt://neo4j:7687
       SPRING_NEO4J_AUTHENTICATION_USERNAME: neo4j
-      SPRING_NEO4J_AUTHENTICATION_PASSWORD: ${NEO4J_PASSWORD:-12345678}
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
       APP_SERVICES_FILE: http://file-service:8084
     depends_on:
       <<: *core-dependencies
@@ -169,7 +172,7 @@ services:
       args: { SERVICE: notification-service }
     environment:
       <<: *backend-environment
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/notification-service?authSource=admin
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongodb:27017/notification-service?authSource=admin
       NOTIFICATION_EMAIL_BREVO_APIKEY: ${BREVO_API_KEY:-}
       APP_SERVICES_FILE: http://file-service:8084/file
     depends_on:
@@ -183,7 +186,7 @@ services:
       args: { SERVICE: file-service }
     environment:
       <<: *backend-environment
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/file-service?authSource=admin
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongodb:27017/file-service?authSource=admin
       APP_FILE_STORAGE_DIR: /data/uploads
       APP_FILE_DOWNLOAD_PREFIX: http://localhost:8888/api/v1/file/media/download/
     volumes:
@@ -200,7 +203,7 @@ services:
       - "8085:8085"
     environment:
       <<: *backend-environment
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-root}@mongodb:27017/chat-service?authSource=admin
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}@mongodb:27017/chat-service?authSource=admin
       APP_SERVICES_PROFILE_URL: http://profile-service:8081/profile
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-qwen/qwen3.6-plus}
@@ -299,6 +302,7 @@ services:
     environment:
       <<: *backend-postgres-environment
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ecommerce_payments
+      VNPAY_ENABLED: ${VNPAY_ENABLED:-false}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
     depends_on:

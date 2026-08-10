@@ -1,0 +1,31 @@
+package com.xps.vendor.service;
+
+import java.time.Duration;
+import java.time.Instant;
+
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.xps.vendor.repository.ProcessedReviewEventRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DataRetentionService {
+
+    private final ProcessedReviewEventRepository processedEventRepository;
+
+    @Scheduled(cron = "${app.retention.cleanup-cron:0 40 3 * * *}")
+    @Transactional
+    public void deleteOldProcessedReviewEvents() {
+        Instant cutoff = Instant.now().minus(Duration.ofDays(90));
+        long deleted = processedEventRepository.deleteByProcessedAtBefore(cutoff);
+        if (deleted > 0) {
+            log.info("Deleted {} expired processed review events", deleted);
+        }
+    }
+}

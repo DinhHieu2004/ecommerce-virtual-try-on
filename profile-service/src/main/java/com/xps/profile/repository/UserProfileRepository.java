@@ -18,7 +18,7 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
     @Query("MATCH (u:user_profile {userId: $userId})-[:HAS_ADDRESS]->(a:address) " + "SET a.isDefault = false")
     void resetAllDefaultAddresses(String userId);
 
-    @Query("MERGE (u1:user_profile {userId: $followerId}) " + "MERGE (u2:user_profile {userId: $followedId}) "
+    @Query("MATCH (u1:user_profile {userId: $followerId}) " + "MATCH (u2:user_profile {userId: $followedId}) "
             + "MERGE (u1)-[:FOLLOWS]->(u2)")
     void follow(String followerId, String followedId);
 

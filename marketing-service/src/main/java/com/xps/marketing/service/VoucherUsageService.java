@@ -47,15 +47,19 @@ public class VoucherUsageService {
     public VoucherUsage recordUsage(VoucherUsageRequest request) {
         validateRequest(request);
 
-        Voucher voucher = findVoucherByCode(request.getVoucherCode());
+        Voucher voucher = voucherRepository
+                .findByCodeForUpdate(request.getVoucherCode().trim().toUpperCase())
+                .orElseThrow(() -> new AppException(ErrorCode.VOUCHER_NOT_FOUND));
         if (voucher.getStatus() != VoucherStatus.ACTIVE) {
             throw new AppException(ErrorCode.VOUCHER_NOT_FOUND);
         }
 
-        Optional<VoucherUsage> existing = voucherUsageRepository.findByOrderId(request.getOrderId());
+        Optional<VoucherUsage> existing = voucherUsageRepository.findByOrderIdForUpdate(
+                request.getOrderId().trim());
         if (existing.isPresent()) {
             VoucherUsage usage = existing.get();
             if (usage.getStatus() == VoucherUsageStatus.ACTIVE) {
+                assertSameUsage(usage, voucher, request);
                 return usage;
             }
         }
@@ -98,7 +102,16 @@ public class VoucherUsageService {
             return;
         }
 
-        voucherUsageRepository.findByOrderId(orderId.trim()).ifPresent(usage -> {
+        voucherUsageRepository.findByOrderId(orderId.trim()).ifPresent(snapshot -> {
+            Voucher voucher = voucherRepository
+                    .findByVoucherIdForUpdate(snapshot.getVoucherId())
+                    .orElse(null);
+            VoucherUsage usage = voucherUsageRepository
+                    .findByOrderIdForUpdate(orderId.trim())
+                    .orElse(null);
+            if (usage == null) {
+                return;
+            }
             if (usage.getStatus() == VoucherUsageStatus.REVOKED) {
                 return;
             }
@@ -106,10 +119,10 @@ public class VoucherUsageService {
             usage.setStatus(VoucherUsageStatus.REVOKED);
             voucherUsageRepository.save(usage);
 
-            voucherRepository.findByVoucherId(usage.getVoucherId()).ifPresent(voucher -> {
+            if (voucher != null) {
                 voucher.setUsedCount(Math.max(defaultInt(voucher.getUsedCount()) - 1, 0));
                 voucherRepository.save(voucher);
-            });
+            }
         });
     }
 
@@ -130,6 +143,9 @@ public class VoucherUsageService {
 
     private void assertUsageCapacity(Voucher voucher, String userId) {
         long activeUsageCount = countActiveByVoucherId(voucher.getVoucherId());
+        if (defaultInt(voucher.getUsedCount()) != activeUsageCount) {
+            voucher.setUsedCount(Math.toIntExact(activeUsageCount));
+        }
         if (voucher.getUsageLimit() != null && activeUsageCount >= voucher.getUsageLimit()) {
             throw new AppException(ErrorCode.VOUCHER_USAGE_LIMIT_EXCEEDED);
         }
@@ -138,6 +154,22 @@ public class VoucherUsageService {
         if (voucher.getPerUserLimit() != null && activeUserUsageCount >= voucher.getPerUserLimit()) {
             throw new AppException(ErrorCode.VOUCHER_PER_USER_LIMIT_EXCEEDED);
         }
+    }
+
+    private void assertSameUsage(VoucherUsage usage, Voucher voucher, VoucherUsageRequest request) {
+        if (!usage.getVoucherId().equals(voucher.getVoucherId())
+                || !usage.getUserId().equals(request.getUserId().trim())
+                || compare(usage.getOrderAmount(), request.getOrderAmount()) != 0
+                || compare(usage.getDiscountAmount(), request.getDiscountAmount()) != 0) {
+            throw new AppException(ErrorCode.VOUCHER_USAGE_CONFLICT);
+        }
+    }
+
+    private int compare(BigDecimal left, BigDecimal right) {
+        if (left == null || right == null) {
+            return left == right ? 0 : 1;
+        }
+        return left.compareTo(right);
     }
 
     private BigDecimal scale(BigDecimal value) {

@@ -1,5 +1,7 @@
 package com.xps.cart.controllers;
 
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.*;
 
 import com.xps.cart.dto.ApiResponse;
@@ -27,13 +29,8 @@ public class CartController {
                 .build();
     }
 
-    @GetMapping("/get")
-    ApiResponse<CartResponse> getCartForCurrentUse1r() {
-        return ApiResponse.<CartResponse>builder().result(null).message("test").build();
-    }
-
     @PostMapping("/items")
-    ApiResponse<Void> addItemToCart(@RequestBody CartItemAddRequest request) {
+    ApiResponse<Void> addItemToCart(@Valid @RequestBody CartItemAddRequest request) {
         cartService.addItemToCart(request);
         return ApiResponse.<Void>builder()
                 .message("Item added to cart successfully")
@@ -41,7 +38,7 @@ public class CartController {
     }
 
     @PutMapping("/items")
-    ApiResponse<Void> updateItemInCart(@RequestBody CartItemUpdateRequest request) {
+    ApiResponse<Void> updateItemInCart(@Valid @RequestBody CartItemUpdateRequest request) {
         cartService.updateQuantity(request);
         return ApiResponse.<Void>builder()
                 .message("Item updated in cart successfully")
@@ -49,7 +46,7 @@ public class CartController {
     }
 
     @DeleteMapping("/items")
-    ApiResponse<Void> removeItemFromCart(@RequestBody CartItemRemoveRequest request) {
+    ApiResponse<Void> removeItemFromCart(@Valid @RequestBody CartItemRemoveRequest request) {
         cartService.removeItem(request);
         return ApiResponse.<Void>builder()
                 .message("Item removed from cart successfully")

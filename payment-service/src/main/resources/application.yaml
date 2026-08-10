@@ -4,7 +4,7 @@ server:
     context-path: /payment
 
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  signerKey: ${JWT_SIGNER_KEY}
 
 spring:
   application:
@@ -15,21 +15,36 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: root
     password: root
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
 
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    properties:
+      jakarta.persistence.query.timeout: 10000
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
 
   kafka:
     bootstrap-servers: localhost:9094
     producer:
+      acks: all
+      retries: 5
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
 
 payment:
   vnpay:
-    enabled: false
+    enabled: ${VNPAY_ENABLED:true}
     tmn-code: ${VNPAY_TMN_CODE:}
     hash-secret: ${VNPAY_HASH_SECRET:}
     pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
@@ -39,10 +54,13 @@ payment:
     locale: vn
     order-type: other
     timeout-minutes: 15
+    mock-secret: ${VNPAY_MOCK_SECRET}
 
 app:
+  internal-api-key: ${INTERNAL_API_KEY}
   kafka:
     topic:
       payment-completed: payment-completed-topic
       payment-failed: payment-failed-topic
       payment-refund-completed: payment-refund-completed-topic
+      order-issue: order-issue-topic

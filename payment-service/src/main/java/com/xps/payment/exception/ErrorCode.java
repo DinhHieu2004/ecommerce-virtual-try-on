@@ -20,7 +20,9 @@ public enum ErrorCode {
     PAYMENT_AMOUNT_INVALID(3007, "payment amount must be greater than zero", HttpStatus.BAD_REQUEST),
     PAYMENT_ORDER_REQUIRED(3008, "order id is required", HttpStatus.BAD_REQUEST),
     PAYMENT_URL_NOT_AVAILABLE(3009, "payment url is not available", HttpStatus.BAD_REQUEST),
-    PAYMENT_REFUND_NOT_ALLOWED(3010, "payment cannot be refunded in the current status", HttpStatus.BAD_REQUEST);
+    PAYMENT_REFUND_NOT_ALLOWED(3010, "payment cannot be refunded in the current status", HttpStatus.BAD_REQUEST),
+    PAYMENT_ORDER_CONFLICT(3011, "payment request conflicts with the existing order payment", HttpStatus.CONFLICT),
+    PAYMENT_ACCESS_DENIED(3012, "payment does not belong to the current user", HttpStatus.FORBIDDEN);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

@@ -19,7 +19,7 @@ export function TranslationSample({ name }: Props) {
       }}
     >
       <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: "#a98c7c" }}>
-        i18n Sample
+        {t("sampleLabel")}
       </p>
       <h3 style={{ margin: 0, color: "#291913" }}>{t("welcome", { name })}</h3>
       <p style={{ margin: 0, color: "#6e5b50" }}>{t("sampleDescription")}</p>

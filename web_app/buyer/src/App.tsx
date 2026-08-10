@@ -7,6 +7,7 @@ import { CartPage } from "./features/cart/components/CartPage";
 import { OrderPage } from "./pages/order/OrderPage";
 import { OrdersPage } from "./pages/order/OrdersPage";
 import { OrderDetailPage } from "./pages/order/OrderDetailPage";
+import { OrderSuccessPage } from "./pages/order/OrderSuccessPage";
 import { RefundRequestPage } from "./pages/order/RefundRequestPage";
 import { ComplaintPage } from "./pages/complaint/ComplaintPage";
 import { ShopDetailPage } from "./pages/shop/ShopDetailPage";
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/order" element={<OrderPage />} />
+          <Route path="/order/success" element={<OrderSuccessPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/orders/:id" element={<OrderDetailPage />} />
           <Route path="/orders/:orderId/refund/:orderItemId" element={<RefundRequestPage />} />

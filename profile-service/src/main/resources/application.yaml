@@ -3,10 +3,17 @@ server:
   servlet:
     context-path: /profile
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  signerKey: ${JWT_SIGNER_KEY}
 spring:
   application:
     name: profile-service
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 5000
   neo4j:
     uri: bolt://localhost:7687
     authentication:
@@ -19,8 +26,15 @@ spring:
   kafka:
     bootstrap-servers: localhost:9094
     producer:
+      acks: all
+      retries: 5
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
 app:
+  internal-api-key: ${INTERNAL_API_KEY}
   services:
     file: http://localhost:8084

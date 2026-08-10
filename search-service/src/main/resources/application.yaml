@@ -15,8 +15,17 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     listener:
       missing-topics-fatal: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 5000
 
 app:
+  search:
+    reconcile-cron: ${SEARCH_RECONCILE_CRON:0 0 2 * * *}
   kafka:
     topic:
       product-created: product-created-topic

@@ -21,4 +21,5 @@ public class OrderRequest {
     String cancelUrl;
     String ipAddress;
     String voucherCode;
+    String idempotencyKey;
 }

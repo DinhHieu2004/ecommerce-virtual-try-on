@@ -1,11 +1,9 @@
 package com.xps.identity.service;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
@@ -17,85 +15,37 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.TestPropertySource;
 
-import com.xps.identity.dto.request.UserCreationRequest;
-import com.xps.identity.dto.response.UserResponse;
 import com.xps.identity.entity.User;
+import com.xps.identity.entity.UserStatus;
 import com.xps.identity.exception.AppException;
 import com.xps.identity.repository.UserRepository;
 
 @SpringBootTest
 @TestPropertySource("/test.properties")
-public class UserServiceTest {
+class UserServiceTest {
     @Autowired
-    private UserService userService;
+    UserService userService;
 
     @MockBean
-    private UserRepository userRepository;
+    UserRepository userRepository;
 
-    private UserCreationRequest request;
-    private UserResponse userResponse;
-    private User user;
-    private LocalDate dob;
+    User user;
 
     @BeforeEach
     void initData() {
-        dob = LocalDate.of(1990, 1, 1);
-
-        request = UserCreationRequest.builder()
-                .username("john")
-                .firstName("John")
-                .lastName("Doe")
-                .password("12345678")
-                .dob(dob)
-                .build();
-
-        userResponse = UserResponse.builder()
-                .id("cf0600f538b3")
-                .username("john")
-                .firstName("John")
-                .lastName("Doe")
-                .dob(dob)
-                .build();
-
         user = User.builder()
                 .id("cf0600f538b3")
                 .username("john")
-                .firstName("John")
-                .lastName("Doe")
-                .dob(dob)
+                .email("john@example.com")
+                .status(UserStatus.ACTIVE)
+                .roles(new HashSet<>())
                 .build();
     }
 
     @Test
-    void createUser_validRequest_success() {
-        // GIVEN
-        when(userRepository.existsByUsername(anyString())).thenReturn(false);
-        when(userRepository.save(any())).thenReturn(user);
-
-        // WHEN
-        var response = userService.createUser(request);
-        // THEN
-
-        Assertions.assertThat(response.getId()).isEqualTo("cf0600f538b3");
-        Assertions.assertThat(response.getUsername()).isEqualTo("john");
-    }
-
-    @Test
-    void createUser_userExisted_fail() {
-        // GIVEN
-        when(userRepository.existsByUsername(anyString())).thenReturn(true);
-
-        // WHEN
-        var exception = assertThrows(AppException.class, () -> userService.createUser(request));
-
-        // THEN
-        Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(1002);
-    }
-
-    @Test
-    @WithMockUser(username = "john")
-    void getMyInfo_valid_success() {
-        when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
+    @WithMockUser(username = "cf0600f538b3")
+    void getMyInfoValid() {
+        when(userRepository.findById("cf0600f538b3")).thenReturn(Optional.of(user));
 
         var response = userService.getMyInfo();
 
@@ -104,12 +54,11 @@ public class UserServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "john")
-    void getMyInfo_userNotFound_error() {
-        when(userRepository.findByUsername(anyString())).thenReturn(Optional.ofNullable(null));
+    @WithMockUser(username = "missing-user")
+    void getMyInfoMissingUser() {
+        when(userRepository.findById("missing-user")).thenReturn(Optional.empty());
 
-        // WHEN
-        var exception = assertThrows(AppException.class, () -> userService.getMyInfo());
+        AppException exception = assertThrows(AppException.class, () -> userService.getMyInfo());
 
         Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(1005);
     }

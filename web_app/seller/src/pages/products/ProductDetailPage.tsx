@@ -88,7 +88,7 @@ export function ProductDetailPage() {
                 <p className="panel-kicker">{t("productDetail.basicInfo")}</p>
                 <h2>{t("productDetail.overview")}</h2>
               </div>
-              <span className="panel-badge">{product.status || "unknown"}</span>
+              <span className="panel-badge">{product.status || t("common.unknown")}</span>
             </div>
 
             <div className="detail-meta-grid">
@@ -102,7 +102,7 @@ export function ProductDetailPage() {
 
             <div className="detail-description">
               <span>{t("productForm.description")}</span>
-              <p>{product.description || "Khong co mo ta."}</p>
+              <p>{product.description || t("productForm.noDescription")}</p>
             </div>
           </div>
 
@@ -112,7 +112,9 @@ export function ProductDetailPage() {
                 <p className="panel-kicker">{t("productForm.images")}</p>
                 <h2>{t("productDetail.gallery")}</h2>
               </div>
-              <span className="panel-badge">{product.images?.length || 0} images</span>
+              <span className="panel-badge">
+                {t("productForm.imageCount", { count: product.images?.length || 0 })}
+              </span>
             </div>
 
             <div className="gallery-grid">
@@ -194,7 +196,7 @@ export function ProductDetailPage() {
                 product.variants.map((variant, index) => (
                   <article key={`${variant.sku}-${index}`} className="variant-detail-card">
                     <div className="variant-detail-head">
-                      <strong>{variant.sku || variant.variantId || "Unknown SKU"}</strong>
+                      <strong>{variant.sku || variant.variantId || t("productForm.unknownSku")}</strong>
                       <span>{formatMoney(variant.price)}</span>
                     </div>
                     <div className="detail-meta-grid compact">
@@ -222,7 +224,9 @@ export function ProductDetailPage() {
                 <p className="panel-kicker">{t("productForm.shipping")}</p>
                 <h2>{t("productDetail.packageProviders")}</h2>
               </div>
-              <span className="panel-badge">{product.shippingProviders?.length || 0} providers</span>
+              <span className="panel-badge">
+                {t("productForm.providerCount", { count: product.shippingProviders?.length || 0 })}
+              </span>
             </div>
 
             <div className="detail-meta-grid">

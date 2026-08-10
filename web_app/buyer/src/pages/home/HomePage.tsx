@@ -289,17 +289,17 @@ export const HomePage = () => {
           <div className="flex flex-col justify-center p-2 sm:p-5">
             <span className="text-[10px] uppercase tracking-[0.28em] text-[var(--accent)] font-bold mb-3">{t("header.story")}</span>
             <h2 className="text-2xl sm:text-3xl font-serif font-semibold leading-tight text-[var(--text)] mb-4">
-              {storyContent?.title || "Mot khong gian mua sam duoc xay dung tu nhung lua chon co chu dich."}
+              {storyContent?.title || "Môt không gian mua sắm được xây dựng từ những lựa chọn có chủ đích."}
             </h2>
             <p className="text-sm text-[var(--text-muted)] leading-relaxed mb-4">
               {storyContent?.body ||
-                "ATELIER ket noi nguoi mua voi cac seller co phong cach rieng: tu chat lieu tu nhien, tui da thu cong, phu kien toi gian den nhung mon do hang ngay co do ben va tinh tham my cao."}
+                "ATELIER kết nối người mua với các seller có phong cách riêng: từ chất liệu tự nhiên, túi da thủ công, phụ kiện tối giản đến những món đồ hàng ngày có độ bền và tính thẩm mỹ cao."}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                ["01", "Seller co danh tinh ro rang"],
-                ["02", "San pham co hinh anh va mo ta de kiem tra"],
-                ["03", "Don hang, hoan tien va khieu nai duoc theo doi tap trung"],
+                ["01", "Seller có danh tính rõ ràng"],
+                ["02", "Sản phẩm có hình ảnh và mô tả để kiểm tra"],
+                ["03", "Đơn hàng, hoàn tiền và khiếu nại được theo dõi tập trung"],
               ].map(([index, copy]) => (
                 <div key={index} className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-3">
                   <strong className="block text-[var(--accent)] text-sm">{index}</strong>

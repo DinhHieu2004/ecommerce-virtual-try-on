@@ -8,7 +8,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table(name = "shops")
+@Table(name = "shops", uniqueConstraints = @UniqueConstraint(name = "uk_shop_owner", columnNames = "owner_id"))
+@org.hibernate.annotations.Check(constraints = "rating_count >= 0 and rating_total >= 0")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -49,6 +50,9 @@ public class Shop {
 
     @Column(name = "updated_at")
     LocalDateTime updatedAt;
+
+    @Version
+    long version;
 
     @PrePersist
     void onCreate() {

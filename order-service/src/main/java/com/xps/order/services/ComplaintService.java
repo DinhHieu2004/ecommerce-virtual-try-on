@@ -19,7 +19,6 @@ import com.xps.order.entity.Complaint;
 import com.xps.order.entity.ComplaintStatus;
 import com.xps.order.entity.Order;
 import com.xps.order.entity.OrderItem;
-import com.xps.order.entity.OrderStatus;
 import com.xps.order.entity.OutboxEvent;
 import com.xps.order.exception.AppException;
 import com.xps.order.exception.ErrorCode;
@@ -123,13 +122,12 @@ public class ComplaintService {
         if (nextStatus == ComplaintStatus.RESOLVED) {
             complaint.setStatus(nextStatus);
             complaint.setResolvedAt(Instant.now());
-            complaint.setRefundCompleted(request.isRefundCompleted());
+            complaint.setRefundCompleted(false);
             complaint = complaintRepository.save(complaint);
             publishEvent("ComplaintResolved", complaint, request.getNote());
 
             if (request.isRefundCompleted()) {
-                markOrderRefunded(complaint.getOrderId());
-                publishRefundCompletedEvent(complaint);
+                publishEvent("RefundRequested", complaint, request.getNote());
             }
             return complaintMapper.toResponse(complaint);
         }
@@ -243,49 +241,5 @@ public class ComplaintService {
             log.error("Failed to enqueue complaint event", exception);
             throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
         }
-    }
-
-    private void publishRefundCompletedEvent(Complaint complaint) {
-        try {
-            OrderIssueEvent event = new OrderIssueEvent(
-                    "RefundCompleted",
-                    complaint.getComplaintId(),
-                    "COMPLAINT",
-                    complaint.getOrderId(),
-                    complaint.getOrderItemId(),
-                    complaint.getRequesterId(),
-                    complaint.getShopId(),
-                    complaint.getStatus() != null ? complaint.getStatus().name() : null,
-                    complaint.getReason(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    complaint.getResolutionNote(),
-                    normalizeEvidenceUrls(complaint.getEvidenceUrls()),
-                    true,
-                    Instant.now());
-
-            outboxEventRepository.save(OutboxEvent.builder()
-                    .aggregateType("COMPLAINT")
-                    .aggregateId(complaint.getComplaintId())
-                    .type("REFUND_COMPLETED")
-                    .payload(objectMapper.writeValueAsString(event))
-                    .sent(false)
-                    .createdAt(Instant.now())
-                    .build());
-        } catch (Exception exception) {
-            log.error("Failed to enqueue complaint refund event", exception);
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
-        }
-    }
-
-    private void markOrderRefunded(String orderId) {
-        Order order =
-                orderRepository.findById(orderId).orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
-        order.setStatus(OrderStatus.REFUNDED);
-        order.setRefundCompleted(true);
-        order.setRefundedAt(Instant.now());
-        orderRepository.save(order);
     }
 }

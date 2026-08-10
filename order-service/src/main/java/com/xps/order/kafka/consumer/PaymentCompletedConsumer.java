@@ -19,6 +19,7 @@ public class PaymentCompletedConsumer {
         orderService.markPaymentCompleted(
                 event.orderId(),
                 event.paymentId(),
+                event.userId(),
                 event.paymentMethod(),
                 event.amount(),
                 event.transactionId(),

@@ -20,7 +20,7 @@ export const FlashSalesPage = () => {
           <h1>{t("marketing.flashSales.title")}</h1>
           <p>{t("marketing.flashSales.description")}</p>
         </div>
-        <div className="hero-badge">Shop ID: {shop.shopId}</div>
+        <div className="hero-badge">{t("common.shopId")} {shop.shopId}</div>
       </section>
 
       <nav className="marketing-nav">

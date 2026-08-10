@@ -103,7 +103,7 @@ export const ProductsPage = () => {
   }
 
   async function handleDelete(productId: string) {
-    if (!window.confirm("Ban co chac muon xoa san pham nay?")) {
+    if (!window.confirm(t("products.deleteConfirm"))) {
       return;
     }
 
@@ -227,8 +227,8 @@ export const ProductsPage = () => {
                         <div className="table-actions">
                           <button
                             className="action-btn"
-                            aria-label="View"
-                            title="View"
+                      aria-label={t("common.view")}
+                      title={t("common.view")}
                             onClick={() => navigate(`/products/${product.productId}`)}
                           >
                             👁

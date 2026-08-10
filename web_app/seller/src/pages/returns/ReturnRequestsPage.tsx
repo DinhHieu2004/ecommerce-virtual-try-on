@@ -126,8 +126,8 @@ export const ReturnRequestsPage = () => {
                 <div className="return-card-top">
                   <div>
                     <strong>#{request.returnRequestId}</strong>
-                    <p>Order: {request.orderId}</p>
-                    <p>Item: {request.orderItemId}</p>
+                    <p>{t("common.order")} {request.orderId}</p>
+                    <p>{t("common.item")} {request.orderItemId}</p>
                   </div>
                   <span className={`return-status status-${request.status.toLowerCase()}`}>{request.status}</span>
                 </div>

@@ -23,6 +23,7 @@ import com.xps.order.dto.payment.PaymentCheckoutResponse;
 import com.xps.order.dto.payment.PaymentResponse;
 import com.xps.order.dto.request.PromotionPricingRequest;
 import com.xps.order.dto.request.VoucherUsageRequest;
+import com.xps.order.dto.requests.CheckoutVariantDetailsRequest;
 import com.xps.order.dto.requests.OrderAdminStatusUpdateRequest;
 import com.xps.order.dto.requests.OrderItemRequest;
 import com.xps.order.dto.requests.OrderRequest;
@@ -31,6 +32,7 @@ import com.xps.order.dto.requests.StockReservationRequest;
 import com.xps.order.dto.response.PromotionPricingResponse;
 import com.xps.order.dto.responses.AdminDashboardResponse;
 import com.xps.order.dto.responses.AdminOrderSummaryResponse;
+import com.xps.order.dto.responses.CheckoutVariantDetailsResponse;
 import com.xps.order.dto.responses.DashboardAnalyticsResponse;
 import com.xps.order.dto.responses.DashboardStatusBreakdownResponse;
 import com.xps.order.dto.responses.DashboardTimeSeriesPointResponse;
@@ -91,6 +93,7 @@ public class OrderService {
     VendorClient vendorClient;
     IdentityClient identityClient;
     PromotionClient promotionClient;
+    CheckoutCompensationService checkoutCompensationService;
 
     public OrderResponse getMyOrder() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -282,14 +285,32 @@ public class OrderService {
         return responses;
     }
 
-    @Transactional
     public List<OrderResponse> checkoutOrder(OrderRequest request) throws Exception {
         if (request == null) {
             throw new AppException(ErrorCode.INVALID_KEY);
         }
+        if (request.getIdempotencyKey() == null || request.getIdempotencyKey().isBlank()) {
+            throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_KEY_REQUIRED);
+        }
+        String checkoutKey = request.getIdempotencyKey().trim();
+        if (checkoutKey.length() > 100) {
+            throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_KEY_REQUIRED);
+        }
 
         List<OrderItemRequest> items = validateAndExtractItems(request);
         Map<String, List<OrderItemRequest>> grouped = groupItemsByShop(items);
+        String userId = getMyUserId();
+        List<Order> previous = orderRepository.findAllByUserIdAndCheckoutKeyWithItems(userId, checkoutKey);
+        if (!previous.isEmpty()) {
+            boolean completeBatch = previous.size() == grouped.size()
+                    && previous.stream()
+                            .allMatch(order -> order.getStatus() != OrderStatus.REJECTED
+                                    && order.getStatus() != OrderStatus.CANCELLED);
+            if (!completeBatch) {
+                throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_CONFLICT);
+            }
+            return previous.stream().map(orderMapper::toResponse).toList();
+        }
         ReceiverInfoRequest receiverRequest = request.getReceiverInfo();
 
         if (receiverRequest == null) {
@@ -300,18 +321,21 @@ public class OrderService {
                 request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.COD;
         ReceiverInfo receiverInfo = receiverInfoMapper.toReceiverInfo(receiverRequest);
         List<OrderResponse> responses = new ArrayList<>();
+        List<String> checkoutOrderIds = new ArrayList<>();
 
         for (Map.Entry<String, List<OrderItemRequest>> entry : grouped.entrySet()) {
             String shopId = entry.getKey();
             List<OrderItemRequest> shopItems = entry.getValue();
-            Order order = orderRepository.save(Order.builder()
+            Order order = Order.builder()
                     .status(OrderStatus.PENDING)
                     .paymentStatus(paymentMethod == PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING)
                     .paymentMethod(paymentMethod)
                     .createdAt(Instant.now())
                     .receiverInfo(receiverInfo)
-                    .userId(getMyUserId())
-                    .build());
+                    .userId(userId)
+                    .checkoutKey(checkoutKey)
+                    .shopId(shopId)
+                    .build();
 
             Map<String, PromotionPricingResponse.ItemPricing> quotedPricingByVariantAndQuantity =
                     quotePromotionPricing(shopItems);
@@ -346,23 +370,22 @@ public class OrderService {
                     })
                     .collect(Collectors.toList());
 
-            List<OrderItem> savedItems = orderItemRepository.saveAll(itemsEntity);
-            order.setItems(savedItems);
-            order.setTotalAmount(savedItems.stream()
+            order.setItems(itemsEntity);
+            order.setTotalAmount(itemsEntity.stream()
                     .map(item -> item.getSubtotal() == null ? BigDecimal.ZERO : item.getSubtotal())
                     .reduce(BigDecimal.ZERO, BigDecimal::add));
-            BigDecimal totalAfterItemDiscount = savedItems.stream()
+            BigDecimal totalAfterItemDiscount = itemsEntity.stream()
                     .map(item -> item.getFinalPrice() == null ? item.getSubtotal() : item.getFinalPrice())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             OrderPricingResult orderPricing = priceOrderLevel(totalAfterItemDiscount, request.getVoucherCode());
             order.setTotalPrice(orderPricing.getFinalPrice());
             order = orderRepository.save(order);
+            List<OrderItem> savedItems = order.getItems();
+            checkoutOrderIds.add(order.getOrderId());
             try {
                 recordVoucherUsageIfNeeded(order, request.getVoucherCode(), orderPricing);
             } catch (Exception exception) {
-                order.setStatus(OrderStatus.REJECTED);
-                order.setPaymentStatus(PaymentStatus.FAILED);
-                orderRepository.save(order);
+                checkoutCompensationService.enqueueForCheckout(checkoutOrderIds);
                 if (exception instanceof AppException appException) {
                     throw appException;
                 }
@@ -370,12 +393,9 @@ public class OrderService {
             }
 
             try {
-                reserveStockOrThrow(savedItems);
+                reserveStockOrThrow(order.getOrderId(), savedItems);
             } catch (Exception exception) {
-                revokeVoucherUsageQuietly(order.getOrderId());
-                order.setStatus(OrderStatus.REJECTED);
-                order.setPaymentStatus(PaymentStatus.FAILED);
-                orderRepository.save(order);
+                checkoutCompensationService.enqueueForCheckout(checkoutOrderIds);
                 if (exception instanceof AppException appException) {
                     throw appException;
                 }
@@ -421,31 +441,34 @@ public class OrderService {
                 if (paymentMethod == PaymentMethod.COD) {
                     order.setStatus(OrderStatus.CONFIRMED);
                 }
-            } catch (Exception exception) {
-                releaseStockQuietly(savedItems);
-                revokeVoucherUsageQuietly(order.getOrderId());
-                order.setStatus(OrderStatus.REJECTED);
-                order.setPaymentStatus(PaymentStatus.FAILED);
                 orderRepository.save(order);
+            } catch (Exception exception) {
+                checkoutCompensationService.enqueueForCheckout(checkoutOrderIds);
                 if (exception instanceof AppException appException) {
                     throw appException;
                 }
                 throw new AppException(ErrorCode.CHECKOUT_PAYMENT_FAILED);
             }
 
-            orderRepository.save(order);
             responses.add(orderMapper.toResponse(order));
         }
 
         return responses;
     }
 
+    @Transactional
     public Optional<OrderResponse> updateOrder(String id, OrderRequest request) {
-        Optional<Order> existing = orderRepository.findById(id);
+        Optional<Order> existing = orderRepository.findByOrderIdAndUserIdWithItems(id, getMyUserId());
         if (existing.isEmpty()) return Optional.empty();
 
         Order order = existing.get();
-        orderMapper.updateEntityFromRequest(order, request);
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CREATED) {
+            throw new AppException(ErrorCode.ORDER_UPDATE_NOT_ALLOWED);
+        }
+        if (request == null || request.getReceiverInfo() == null) {
+            throw new AppException(ErrorCode.ADDRESS_IS_NULL);
+        }
+        order.setReceiverInfo(receiverInfoMapper.toReceiverInfo(request.getReceiverInfo()));
         order = orderRepository.save(order);
         return Optional.of(orderMapper.toResponse(order));
     }
@@ -551,6 +574,7 @@ public class OrderService {
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
 
         OrderStatus nextStatus = parseStatus(request.getStatus());
+        validateAdminStatusTransition(order.getStatus(), nextStatus);
         order.setStatus(nextStatus);
 
         if (nextStatus == OrderStatus.COMPLETED && order.getCompletedAt() == null) {
@@ -565,11 +589,12 @@ public class OrderService {
             order.setPaymentStatus(PaymentStatus.REFUNDED);
         } else if (request.getRefundCompleted() != null) {
             order.setRefundCompleted(request.getRefundCompleted());
-        } else if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
-            revokeVoucherUsageQuietly(orderId);
         }
 
         order = orderRepository.save(order);
+        if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
+            checkoutCompensationService.enqueueForCheckout(List.of(orderId));
+        }
         return toOrderResponse(order);
     }
 
@@ -588,11 +613,12 @@ public class OrderService {
             order.setRefundedAt(Instant.now());
             order.setRefundCompleted(true);
             order.setPaymentStatus(PaymentStatus.REFUNDED);
-        } else if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
-            revokeVoucherUsageQuietly(orderId);
         }
         order.setStatus(nextStatus);
         order = orderRepository.save(order);
+        if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
+            checkoutCompensationService.enqueueForCheckout(List.of(orderId));
+        }
         return toOrderResponse(order);
     }
 
@@ -600,6 +626,12 @@ public class OrderService {
     public void markOrderDelivered(String orderId, Instant deliveredAt) {
         Order order =
                 orderRepository.findById(orderId).orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            return;
+        }
+        if (order.getStatus() != OrderStatus.SHIPPING) {
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+        }
         completeOrder(order, deliveredAt);
     }
 
@@ -651,6 +683,7 @@ public class OrderService {
     public void markPaymentCompleted(
             String orderId,
             String paymentId,
+            String userId,
             String paymentMethod,
             BigDecimal amount,
             String transactionId,
@@ -668,30 +701,43 @@ public class OrderService {
             return;
         }
 
+        if (!Objects.equals(order.getUserId(), userId)
+                || !Objects.equals(order.getPaymentId(), paymentId)
+                || amount == null
+                || order.getTotalPrice() == null
+                || order.getTotalPrice().compareTo(amount) != 0) {
+            throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
+        }
+
         if (paymentMethod != null) {
             try {
-                order.setPaymentMethod(PaymentMethod.valueOf(paymentMethod.toUpperCase(Locale.ROOT)));
-            } catch (IllegalArgumentException ignored) {
-                order.setPaymentMethod(null);
+                PaymentMethod eventMethod = PaymentMethod.valueOf(paymentMethod.toUpperCase(Locale.ROOT));
+                if (order.getPaymentMethod() != eventMethod) {
+                    throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
+                }
+            } catch (IllegalArgumentException exception) {
+                throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
             }
         }
 
-        order.setPaymentId(paymentId);
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setPaymentCompletedAt(completedAt != null ? completedAt : Instant.now());
         order.setPaymentTransactionId(transactionId);
         if (order.getStatus() == OrderStatus.PENDING || order.getStatus() == OrderStatus.CREATED) {
             order.setStatus(OrderStatus.CONFIRMED);
         }
-        if (amount != null && order.getTotalPrice() == null) {
-            order.setTotalPrice(amount);
-        }
         orderRepository.save(order);
     }
 
     @Transactional
     public void markPaymentFailed(
-            String orderId, String paymentId, String paymentMethod, String reason, Instant failedAt) {
+            String orderId,
+            String paymentId,
+            String userId,
+            String paymentMethod,
+            BigDecimal amount,
+            String reason,
+            Instant failedAt) {
         Order order = orderRepository
                 .findByOrderIdWithItems(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
@@ -707,21 +753,29 @@ public class OrderService {
             return;
         }
 
+        if (!Objects.equals(order.getUserId(), userId)
+                || !Objects.equals(order.getPaymentId(), paymentId)
+                || amount == null
+                || order.getTotalPrice() == null
+                || order.getTotalPrice().compareTo(amount) != 0) {
+            throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
+        }
+
         if (paymentMethod != null) {
             try {
-                order.setPaymentMethod(PaymentMethod.valueOf(paymentMethod.toUpperCase(Locale.ROOT)));
-            } catch (IllegalArgumentException ignored) {
-                order.setPaymentMethod(null);
+                if (order.getPaymentMethod() != PaymentMethod.valueOf(paymentMethod.toUpperCase(Locale.ROOT))) {
+                    throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
+                }
+            } catch (IllegalArgumentException exception) {
+                throw new AppException(ErrorCode.PAYMENT_EVENT_MISMATCH);
             }
         }
 
-        order.setPaymentId(paymentId);
         order.setPaymentStatus(PaymentStatus.FAILED);
         order.setPaymentTransactionId(null);
         order.setStatus(OrderStatus.REJECTED);
-        revokeVoucherUsageQuietly(orderId);
-        releaseReservedStockQuietly(order);
         orderRepository.save(order);
+        checkoutCompensationService.enqueueForCheckout(List.of(orderId));
     }
 
     @Transactional
@@ -729,8 +783,14 @@ public class OrderService {
         Order order = orderRepository
                 .findByOrderIdAndShopIdWithItems(orderId, getMyShopId())
                 .orElseThrow(() -> new AppException(ErrorCode.SELLER_ORDER_ACCESS_DENIED));
-        revokeVoucherUsageQuietly(orderId);
-        orderRepository.delete(order);
+        if (order.getStatus() != OrderStatus.COMPLETED
+                && order.getStatus() != OrderStatus.CANCELLED
+                && order.getStatus() != OrderStatus.REJECTED
+                && order.getStatus() != OrderStatus.REFUNDED) {
+            throw new AppException(ErrorCode.ORDER_ARCHIVE_NOT_ALLOWED);
+        }
+        order.setSellerArchived(true);
+        orderRepository.save(order);
     }
 
     private String getMyUserId() {
@@ -985,11 +1045,84 @@ public class OrderService {
     }
 
     private List<OrderItemRequest> validateAndExtractItems(OrderRequest request) {
+        if (request == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
         List<OrderItemRequest> items = request.getItems() != null ? request.getItems() : Collections.emptyList();
         if (items.isEmpty()) {
             throw new AppException(ErrorCode.ORDER_ITEMS_EMPTY);
         }
-        return items;
+        Map<String, OrderItemRequest> requestedByVariant = new LinkedHashMap<>();
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        for (OrderItemRequest item : items) {
+            if (item == null
+                    || item.getVariantId() == null
+                    || item.getVariantId().isBlank()
+                    || item.getQuantity() == null
+                    || item.getQuantity() <= 0) {
+                throw new AppException(ErrorCode.ORDER_ITEM_INVALID);
+            }
+            requestedByVariant.putIfAbsent(item.getVariantId(), item);
+            try {
+                quantities.merge(item.getVariantId(), item.getQuantity(), Math::addExact);
+            } catch (ArithmeticException exception) {
+                throw new AppException(ErrorCode.ORDER_ITEM_INVALID);
+            }
+        }
+
+        var response = productClient.getCheckoutDetails(CheckoutVariantDetailsRequest.builder()
+                .variantIds(new ArrayList<>(requestedByVariant.keySet()))
+                .build());
+        if (response == null || response.getCode() != 1000 || response.getResult() == null) {
+            throw new AppException(ErrorCode.PRODUCT_DATA_UNAVAILABLE);
+        }
+        Map<String, CheckoutVariantDetailsResponse> canonicalByVariant = response.getResult().stream()
+                .collect(Collectors.toMap(CheckoutVariantDetailsResponse::getVariantId, detail -> detail));
+        if (canonicalByVariant.size() != requestedByVariant.size()) {
+            throw new AppException(ErrorCode.PRODUCT_DATA_UNAVAILABLE);
+        }
+
+        List<OrderItemRequest> canonicalItems = new ArrayList<>();
+        for (Map.Entry<String, OrderItemRequest> entry : requestedByVariant.entrySet()) {
+            CheckoutVariantDetailsResponse detail = canonicalByVariant.get(entry.getKey());
+            if (detail == null
+                    || !Boolean.TRUE.equals(detail.getActive())
+                    || detail.getProductId() == null
+                    || detail.getShopId() == null
+                    || detail.getPrice() == null
+                    || detail.getPrice().signum() < 0) {
+                throw new AppException(ErrorCode.PRODUCT_DATA_UNAVAILABLE);
+            }
+            synchronizeAuthoritativePrice(detail);
+            OrderItemRequest supplied = entry.getValue();
+            if (supplied.getProductId() != null && !supplied.getProductId().equals(detail.getProductId())) {
+                throw new AppException(ErrorCode.ORDER_ITEM_INVALID);
+            }
+            canonicalItems.add(OrderItemRequest.builder()
+                    .variantId(detail.getVariantId())
+                    .productId(detail.getProductId())
+                    .shopId(detail.getShopId())
+                    .shopName(supplied.getShopName())
+                    .productName(detail.getProductName())
+                    .productImage(detail.getProductImage())
+                    .skuCode(detail.getSkuCode())
+                    .quantity(quantities.get(entry.getKey()))
+                    .build());
+        }
+        return canonicalItems;
+    }
+
+    private void synchronizeAuthoritativePrice(CheckoutVariantDetailsResponse detail) {
+        ProductPriceMirror mirror = productPriceMirrorRepository
+                .findById(detail.getVariantId())
+                .orElseGet(() -> ProductPriceMirror.builder()
+                        .variantId(detail.getVariantId())
+                        .build());
+        if (mirror.getPrice() == null || mirror.getPrice().compareTo(detail.getPrice()) != 0) {
+            mirror.setPrice(detail.getPrice());
+            mirror.setUpdatedAt(Instant.now());
+            productPriceMirrorRepository.save(mirror);
+        }
     }
 
     private Map<String, List<OrderItemRequest>> groupItemsByShop(List<OrderItemRequest> items) {
@@ -1142,14 +1275,36 @@ public class OrderService {
         }
     }
 
+    private void validateAdminStatusTransition(OrderStatus currentStatus, OrderStatus nextStatus) {
+        if (currentStatus == null || nextStatus == null) {
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+        }
+        if (currentStatus == nextStatus) {
+            return;
+        }
+        Set<OrderStatus> allowed =
+                switch (currentStatus) {
+                    case PENDING, CREATED -> EnumSet.of(
+                            OrderStatus.CONFIRMED, OrderStatus.CANCELLED, OrderStatus.REJECTED);
+                    case CONFIRMED -> EnumSet.of(OrderStatus.PROCESSING, OrderStatus.CANCELLED, OrderStatus.REJECTED);
+                    case PROCESSING -> EnumSet.of(OrderStatus.SHIPPING, OrderStatus.CANCELLED);
+                    case SHIPPING -> EnumSet.of(OrderStatus.COMPLETED, OrderStatus.REFUNDED);
+                    case COMPLETED -> EnumSet.of(OrderStatus.REFUNDED);
+                    case CANCELLED, REFUNDED, REJECTED -> EnumSet.noneOf(OrderStatus.class);
+                };
+        if (!allowed.contains(nextStatus)) {
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+        }
+    }
+
     private void completeOrder(Order order, Instant completedAt) {
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletedAt(completedAt != null ? completedAt : Instant.now());
         orderRepository.save(order);
     }
 
-    private void reserveStockOrThrow(List<OrderItem> savedItems) {
-        StockReservationRequest request = stockReservationMapper.toRequest(savedItems);
+    private void reserveStockOrThrow(String orderId, List<OrderItem> savedItems) {
+        StockReservationRequest request = stockReservationMapper.toRequest(orderId, savedItems);
 
         log.info(
                 "Reserving stock for {} order item(s): {}",
@@ -1184,27 +1339,6 @@ public class OrderService {
         }
     }
 
-    private void releaseStockQuietly(List<OrderItem> savedItems) {
-        try {
-            releaseReservedStock(savedItems);
-        } catch (Exception exception) {
-            log.warn("Failed to release stock during checkout compensation", exception);
-        }
-    }
-
-    private void releaseReservedStockQuietly(Order order) {
-        try {
-            releaseReservedStock(Optional.ofNullable(order.getItems()).orElse(Collections.emptyList()));
-        } catch (Exception exception) {
-            log.warn("Failed to release reserved stock for order {}", order.getOrderId(), exception);
-        }
-    }
-
-    private void releaseReservedStock(List<OrderItem> items) {
-        StockReservationRequest request = stockReservationMapper.toRequest(items);
-        productClient.releaseStock(request);
-    }
-
     private void recordVoucherUsageIfNeeded(Order order, String voucherCode, OrderPricingResult orderPricing) {
         if (order == null || voucherCode == null || voucherCode.isBlank()) {
             return;
@@ -1220,18 +1354,6 @@ public class OrderService {
 
         if (response == null || response.getCode() != 1000) {
             throw new AppException(ErrorCode.DISCOUNT_SERVICE_FAILED);
-        }
-    }
-
-    private void revokeVoucherUsageQuietly(String orderId) {
-        if (orderId == null || orderId.isBlank()) {
-            return;
-        }
-
-        try {
-            promotionClient.revokeVoucherUsage(orderId);
-        } catch (Exception exception) {
-            log.warn("Failed to revoke voucher usage for order {}", orderId, exception);
         }
     }
 

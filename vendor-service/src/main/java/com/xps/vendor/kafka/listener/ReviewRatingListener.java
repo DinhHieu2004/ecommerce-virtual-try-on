@@ -25,7 +25,8 @@ public class ReviewRatingListener {
     public void handleReviewCreated(String payload) {
         try {
             ReviewCreatedEvent event = objectMapper.readValue(payload, ReviewCreatedEvent.class);
-            shopRatingService.applyCreatedReview(event.shopId(), event.rating());
+            shopRatingService.applyCreatedReview(
+                    "CREATED:" + event.reviewId() + ":" + event.createdAt(), event.shopId(), event.rating());
         } catch (Exception ex) {
             throw new IllegalStateException("Unable to process review-created event", ex);
         }
@@ -35,7 +36,11 @@ public class ReviewRatingListener {
     public void handleReviewUpdated(String payload) {
         try {
             ReviewUpdatedEvent event = objectMapper.readValue(payload, ReviewUpdatedEvent.class);
-            shopRatingService.applyUpdatedReview(event.shopId(), event.oldRating(), event.newRating());
+            shopRatingService.applyUpdatedReview(
+                    "UPDATED:" + event.reviewId() + ":" + event.updatedAt(),
+                    event.shopId(),
+                    event.oldRating(),
+                    event.newRating());
         } catch (Exception ex) {
             throw new IllegalStateException("Unable to process review-updated event", ex);
         }
@@ -45,7 +50,8 @@ public class ReviewRatingListener {
     public void handleReviewDeleted(String payload) {
         try {
             ReviewDeletedEvent event = objectMapper.readValue(payload, ReviewDeletedEvent.class);
-            shopRatingService.applyDeletedReview(event.shopId(), event.rating());
+            shopRatingService.applyDeletedReview(
+                    "DELETED:" + event.reviewId() + ":" + event.deletedAt(), event.shopId(), event.rating());
         } catch (Exception ex) {
             throw new IllegalStateException("Unable to process review-deleted event", ex);
         }

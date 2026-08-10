@@ -16,7 +16,10 @@ public interface StockReservationMapper {
 
     List<StockReservationRequest.Item> toItems(List<OrderItem> items);
 
-    default StockReservationRequest toRequest(List<OrderItem> items) {
-        return StockReservationRequest.builder().items(toItems(items)).build();
+    default StockReservationRequest toRequest(String reservationId, List<OrderItem> items) {
+        return StockReservationRequest.builder()
+                .reservationId(reservationId)
+                .items(toItems(items))
+                .build();
     }
 }

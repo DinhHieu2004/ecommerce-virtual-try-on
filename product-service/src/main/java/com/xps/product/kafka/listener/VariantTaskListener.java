@@ -4,6 +4,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.xps.product.kafka.task.VariantTask;
+import com.xps.product.service.ProductCreationTaskExecutionService;
 import com.xps.product.service.ProductProgressService;
 import com.xps.product.service.ProductVariantService;
 
@@ -18,11 +19,14 @@ public class VariantTaskListener {
 
     ProductVariantService variantService;
     ProductProgressService progressService;
+    ProductCreationTaskExecutionService taskExecutionService;
 
     @KafkaListener(topics = "product-variants", groupId = "product-service-group")
     public void handleAttributeTask(VariantTask variantTask) {
-        variantService.createVariants(
-                variantTask.getProductId(), variantTask.getVariants(), variantTask.getVariantImages());
-        progressService.markVariantsDone(variantTask.getProductId());
+        taskExecutionService.execute(variantTask.getProductId(), "VARIANTS", () -> {
+            variantService.createVariants(
+                    variantTask.getProductId(), variantTask.getVariants(), variantTask.getVariantImages());
+            progressService.markVariantsDone(variantTask.getProductId());
+        });
     }
 }

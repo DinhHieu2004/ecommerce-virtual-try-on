@@ -32,6 +32,14 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/payments/vnpay/return/**", "/payments/vnpay/ipn/**")
                 .permitAll()
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/payments",
+                        "/payments/*/cod/collect",
+                        "/payments/*/refund/request",
+                        "/payments/*/refund/complete",
+                        "/payments/order/*/cancel")
+                .permitAll()
                 .anyRequest()
                 .authenticated());
 

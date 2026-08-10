@@ -1,5 +1,7 @@
 package com.xps.product.kafka.producer;
 
+import java.util.concurrent.TimeUnit;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
@@ -20,6 +22,13 @@ public class StockResultProducer {
     }
 
     public void publishStockResult(StockResultEvent event) {
-        kafkaTemplate.send(stockResultTopic, event.orderId(), event);
+        try {
+            kafkaTemplate.send(stockResultTopic, event.orderId(), event).get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Stock result publish interrupted", exception);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Stock result publish failed", exception);
+        }
     }
 }

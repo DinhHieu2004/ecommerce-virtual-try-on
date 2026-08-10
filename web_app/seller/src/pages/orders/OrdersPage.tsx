@@ -453,7 +453,7 @@ export const OrdersPage = () => {
                         })
                       }
                     >
-                      Nhan tin voi khach
+                      {t("orders.messageCustomer")}
                     </button>
                   </div>
                 ) : null}

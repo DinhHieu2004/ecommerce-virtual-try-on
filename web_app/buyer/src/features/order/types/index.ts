@@ -53,6 +53,7 @@ export interface CreateOrderRequest {
   cancelUrl?: string;
   ipAddress?: string;
   voucherCode?: string;
+  idempotencyKey?: string;
 }
 
 export interface OrderItemResponse {

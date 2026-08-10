@@ -2,12 +2,13 @@ package com.xps.cart.services;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
-
-import jakarta.transaction.Transactional;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.xps.cart.dto.request.CartItemAddRequest;
 import com.xps.cart.dto.request.CartItemRemoveRequest;
@@ -21,130 +22,108 @@ import com.xps.cart.exception.ErrorCode;
 import com.xps.cart.mapper.CartMapper;
 import com.xps.cart.redis.cache.CartRedisCacheService;
 import com.xps.cart.repositories.CartRepository;
-import com.xps.cart.services.syncs.CartSyncWorker;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 @RequiredArgsConstructor
+@Slf4j
 public class CartService {
     CartRepository cartRepository;
-    CartSyncWorker cartSyncWorker;
     CartMapper cartMapper;
     CartRedisCacheService cartRedisCacheService;
 
     @Transactional
     public CartResponse getCartForCurrentUser() {
-        String userId = getCurrentUserId();
-
-        Map<Object, Object> cachedItems = cartRedisCacheService.getCartItems(userId);
-
-        if (!cachedItems.isEmpty()) {
-            cartRedisCacheService.refreshTtl(userId);
-
-            // try to load cart from DB so we can preserve cartId, status and cartItem metadata
-            var opt = cartRepository.findByUserIdAndStatus(userId, CartStatus.ACTIVE);
-            if (opt.isEmpty()) {
-                // fallback: pick most recent cart for the user if exists
-                opt = cartRepository.findTopByUserIdOrderByCreatedAtDesc(userId);
-            }
-
-            if (opt.isPresent()) {
-                Cart cart = opt.get();
-                // ensure items are initialized
-                if (cart.getItems() != null) cart.getItems().size();
-
-                // map existing items by key (productId[:variantId])
-                Map<String, CartItem> existing = new HashMap<>();
-                cart.getItems().forEach(i -> existing.put(getItemKey(i.getProductId(), i.getVariantId()), i));
-
-                // merge cached quantities: override existing quantities or add new items
-                for (Map.Entry<Object, Object> entry : cachedItems.entrySet()) {
-                    String key = entry.getKey().toString();
-                    int qty = Integer.parseInt(entry.getValue().toString());
-                    if (existing.containsKey(key)) {
-                        existing.get(key).setQuantity(qty);
-                    } else {
-                        String[] parts = key.split(":");
-                        CartItem newItem = CartItem.builder()
-                                .productId(parts[0])
-                                .variantId(parts.length > 1 ? parts[1] : null)
-                                .quantity(qty)
-                                .cart(cart)
-                                .build();
-                        cart.getItems().add(newItem);
-                    }
-                }
-
-                // persist merged cart so DB generates cartItemId, createdAt, updatedAt for new/updated items
-                cart = cartRepository.save(cart);
-
-                // ensure persisted items are loaded
-                if (cart.getItems() != null) cart.getItems().size();
-
-                return cartMapper.toCartResponse(cart);
-            }
-
-            // if no DB cart exists, build a temp cart from cache and set a default status
-            return buildResponseFromCache(userId, cachedItems);
-        }
-        Cart cart = getOrCreateCartFromDb(userId);
-        syncDbToCache(cart);
+        Cart cart = getOrCreateCartFromDb(getCurrentUserId());
+        cart.getItems().size();
+        refreshCacheAfterCommit(cart);
         return cartMapper.toCartResponse(cart);
     }
 
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void addItemToCart(CartItemAddRequest request) {
-        if (request.getQuantity() <= 0) throw new AppException(ErrorCode.QUANTITY_INVALID);
-
-        String userId = getCurrentUserId();
-        String itemKey = getItemKey(request.getProductId(), request.getVariantId());
-
-        cartRedisCacheService.incrementItemQuantity(userId, itemKey, request.getQuantity());
-
-        cartSyncWorker.syncItemToDb(
-                userId, request.getProductId(), request.getVariantId(), request.getQuantity(), "ADD");
-    }
-
-    public void updateQuantity(CartItemUpdateRequest request) {
-        if (request.getNewQuantity() <= 0) {
-            removeItem(new CartItemRemoveRequest(request.getProductId(), request.getVariantId()));
-            return;
+        if (request == null || request.getQuantity() == null || request.getQuantity() <= 0) {
+            throw new AppException(ErrorCode.QUANTITY_INVALID);
         }
 
-        String userId = getCurrentUserId();
+        Cart cart = getOrCreateCartFromDb(getCurrentUserId());
         String itemKey = getItemKey(request.getProductId(), request.getVariantId());
-
-        cartRedisCacheService.putItemQuantity(userId, itemKey, request.getNewQuantity());
-
-        cartSyncWorker.syncItemToDb(
-                userId, request.getProductId(), request.getVariantId(), request.getNewQuantity(), "SET");
+        CartItem item = findItem(cart, itemKey);
+        if (item == null) {
+            cart.getItems()
+                    .add(CartItem.builder()
+                            .cart(cart)
+                            .productId(request.getProductId())
+                            .variantId(request.getVariantId())
+                            .itemKey(itemKey)
+                            .quantity(request.getQuantity())
+                            .build());
+        } else {
+            try {
+                item.setQuantity(Math.addExact(item.getQuantity(), request.getQuantity()));
+            } catch (ArithmeticException exception) {
+                throw new AppException(ErrorCode.QUANTITY_INVALID);
+            }
+        }
+        cartRepository.save(cart);
+        refreshCacheAfterCommit(cart);
     }
 
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public void updateQuantity(CartItemUpdateRequest request) {
+        if (request == null || request.getNewQuantity() == null) {
+            throw new AppException(ErrorCode.QUANTITY_INVALID);
+        }
+        Cart cart = getOrCreateCartFromDb(getCurrentUserId());
+        String itemKey = getItemKey(request.getProductId(), request.getVariantId());
+        CartItem item = findItem(cart, itemKey);
+
+        if (request.getNewQuantity() <= 0) {
+            if (item != null) cart.getItems().remove(item);
+        } else if (item == null) {
+            cart.getItems()
+                    .add(CartItem.builder()
+                            .cart(cart)
+                            .productId(request.getProductId())
+                            .variantId(request.getVariantId())
+                            .itemKey(itemKey)
+                            .quantity(request.getNewQuantity())
+                            .build());
+        } else {
+            item.setQuantity(request.getNewQuantity());
+        }
+        cartRepository.save(cart);
+        refreshCacheAfterCommit(cart);
+    }
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void removeItem(CartItemRemoveRequest request) {
-        String userId = getCurrentUserId();
-        String itemKey = getItemKey(request.getProductId(), request.getVariantId());
-
-        cartRedisCacheService.removeItem(userId, itemKey);
-
-        cartSyncWorker.syncItemToDb(userId, request.getProductId(), request.getVariantId(), 0, "REMOVE");
+        Cart cart = getOrCreateCartFromDb(getCurrentUserId());
+        CartItem item = findItem(cart, getItemKey(request.getProductId(), request.getVariantId()));
+        if (item != null) {
+            cart.getItems().remove(item);
+            cartRepository.save(cart);
+        }
+        refreshCacheAfterCommit(cart);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void clearCart() {
         String userId = getCurrentUserId();
-        cartRedisCacheService.deleteCart(userId);
-
         Cart cart = getOrCreateCartFromDb(userId);
         cart.getItems().clear();
         cartRepository.save(cart);
+        afterCommit(() -> safeDeleteCache(userId));
     }
 
     private Cart getOrCreateCartFromDb(String userId) {
         return cartRepository
-                .findByUserIdAndStatus(userId, CartStatus.ACTIVE)
+                .findByUserIdAndStatusForUpdate(userId, CartStatus.ACTIVE)
                 .orElseGet(() -> cartRepository.save(Cart.builder()
                         .userId(userId)
                         .status(CartStatus.ACTIVE)
@@ -152,43 +131,53 @@ public class CartService {
                         .build()));
     }
 
-    private void syncDbToCache(Cart cart) {
-        Map<String, String> data = new HashMap<>();
+    private CartItem findItem(Cart cart, String itemKey) {
+        return cart.getItems().stream()
+                .filter(item -> itemKey.equals(
+                        item.getItemKey() != null
+                                ? item.getItemKey()
+                                : getItemKey(item.getProductId(), item.getVariantId())))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void refreshCacheAfterCommit(Cart cart) {
+        var data = new HashMap<String, String>();
         cart.getItems()
-                .forEach(
-                        i -> data.put(getItemKey(i.getProductId(), i.getVariantId()), String.valueOf(i.getQuantity())));
-        cartRedisCacheService.replaceCart(cart.getUserId(), data);
-    }
-
-    private String getItemKey(String pId, String vId) {
-        return (vId == null || vId.isEmpty()) ? pId : pId + ":" + vId;
-    }
-
-    private CartResponse buildResponseFromCache(String userId, Map<Object, Object> cachedItems) {
-        Cart tempCart = Cart.builder()
-                .userId(userId)
-                .items(new ArrayList<>())
-                .status(CartStatus.ACTIVE)
-                .build();
-        cachedItems.forEach((k, v) -> {
-            String[] parts = k.toString().split(":");
-            CartItem item = CartItem.builder()
-                    .productId(parts[0])
-                    .variantId(parts.length > 1 ? parts[1] : null)
-                    .quantity(Integer.parseInt(v.toString()))
-                    .cart(tempCart)
-                    .build();
-            tempCart.getItems().add(item);
+                .forEach(item -> data.put(
+                        getItemKey(item.getProductId(), item.getVariantId()), String.valueOf(item.getQuantity())));
+        afterCommit(() -> {
+            try {
+                cartRedisCacheService.replaceCart(cart.getUserId(), data);
+            } catch (RuntimeException exception) {
+                log.warn("Cart cache refresh failed for user {}", cart.getUserId(), exception);
+            }
         });
+    }
 
-        // persist temp cart so DB generates ids and timestamps
-        Cart saved = cartRepository.save(tempCart);
-        if (saved.getItems() != null) saved.getItems().size();
+    private void safeDeleteCache(String userId) {
+        try {
+            cartRedisCacheService.deleteCart(userId);
+        } catch (RuntimeException exception) {
+            log.warn("Cart cache eviction failed for user {}", userId, exception);
+        }
+    }
 
-        // sync persisted items to cache (ensure cache has up-to-date quantities)
-        syncDbToCache(saved);
+    private void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
 
-        return cartMapper.toCartResponse(saved);
+    private String getItemKey(String productId, String variantId) {
+        return variantId == null || variantId.isBlank() ? productId : productId + ":" + variantId;
     }
 
     private String getCurrentUserId() {

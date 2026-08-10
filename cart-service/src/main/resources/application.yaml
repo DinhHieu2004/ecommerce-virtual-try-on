@@ -4,7 +4,7 @@ server:
     context-path: /cart
 
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  signerKey: ${JWT_SIGNER_KEY}
 
 spring:
   application:
@@ -15,11 +15,20 @@ spring:
     driver-class-name: "org.postgresql.Driver"
     username: root
     password: root
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
 
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    properties:
+      jakarta.persistence.query.timeout: 10000
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
 
 
   kafka:

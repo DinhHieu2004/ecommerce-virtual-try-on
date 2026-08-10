@@ -1,6 +1,7 @@
 package com.xps.product.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.xps.product.entity.Product;
 import com.xps.product.entity.ProductProgress;
@@ -23,65 +24,66 @@ public class ProductProgressService {
 
     public void initProgress(String productId) {
         if (!progressRepository.existsByProductId(productId)) {
-            ProductProgress progress = new ProductProgress(productId);
-            progressRepository.save(progress);
+            progressRepository.save(new ProductProgress(productId));
         }
     }
 
-    // 2) Mark attributes done
+    @Transactional
     public void markAttributesDone(String productId) {
-        ProductProgress progress = getProgress(productId);
+        ProductProgress progress = getProgressForUpdate(productId);
         progress.setAttributesDone(true);
-        progressRepository.save(progress);
-        checkAndFinalize(productId);
+        checkAndFinalize(progress);
     }
 
-    // 3) Mark images done
+    @Transactional
     public void markImagesDone(String productId) {
-        ProductProgress progress = getProgress(productId);
+        ProductProgress progress = getProgressForUpdate(productId);
         progress.setImagesDone(true);
-        progressRepository.save(progress);
-        checkAndFinalize(productId);
+        checkAndFinalize(progress);
     }
 
-    // 4) Mark variants done
+    @Transactional
     public void markVariantsDone(String productId) {
-        ProductProgress progress = getProgress(productId);
+        ProductProgress progress = getProgressForUpdate(productId);
         progress.setVariantsDone(true);
-        progressRepository.save(progress);
-        checkAndFinalize(productId);
+        checkAndFinalize(progress);
     }
 
-    //   5) Mark shipping done
+    @Transactional
     public void markShippingDone(String productId) {
-        ProductProgress progress = getProgress(productId);
+        ProductProgress progress = getProgressForUpdate(productId);
         progress.setShippingDone(true);
-        progressRepository.save(progress);
-        checkAndFinalize(productId);
+        checkAndFinalize(progress);
     }
 
-    // 6) Get progress
-    private ProductProgress getProgress(String productId) {
+    @Transactional
+    public boolean finalizeIfComplete(String productId) {
+        ProductProgress progress =
+                progressRepository.findByProductIdForUpdate(productId).orElse(null);
+        return progress != null && checkAndFinalize(progress);
+    }
+
+    private ProductProgress getProgressForUpdate(String productId) {
         return progressRepository
-                .findByProductId(productId)
+                .findByProductIdForUpdate(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PROGRESS_NOT_FOUND));
     }
 
-    private void checkAndFinalize(String productId) {
-        ProductProgress progress = getProgress(productId);
-
-        if (progress.isAttributesDone()
-                //   && progress.isImagesDone()
+    private boolean checkAndFinalize(ProductProgress progress) {
+        boolean complete = progress.isAttributesDone()
+                && progress.isImagesDone()
                 && progress.isVariantsDone()
-        //  && progress.isShippingDone()
-        ) {
-
-            // 7.1 Active sản phẩm
-            Product product = productRepository.getReferenceById(productId);
-            product.setStatus(ProductStatus.unused);
-            productRepository.save(product);
-
-            System.out.println("Product " + productId + " đã hoàn thành toàn bộ và ACTIVE!");
+                && progress.isShippingDone();
+        if (!complete) {
+            return false;
         }
+
+        Product product = productRepository
+                .findById(progress.getProductId())
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+        if (product.getStatus() == ProductStatus.creating) {
+            product.setStatus(ProductStatus.unused);
+        }
+        return true;
     }
 }

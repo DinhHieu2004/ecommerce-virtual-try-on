@@ -16,6 +16,10 @@ import com.xps.payment.entity.PaymentStatus;
 public interface PaymentRepository extends JpaRepository<Payment, String> {
     Optional<Payment> findByOrderId(String orderId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.orderId = :orderId")
+    Optional<Payment> findByOrderIdForUpdate(@Param("orderId") String orderId);
+
     List<Payment> findAllByOrderIdOrderByCreatedAtDesc(String orderId);
 
     List<Payment> findAllByUserIdOrderByCreatedAtDesc(String userId);

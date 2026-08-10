@@ -265,7 +265,7 @@ export const CollectionsPage = () => {
           <h1>{t("marketing.collections.title")}</h1>
           <p>{t("marketing.collections.descriptionText")}</p>
         </div>
-        <div className="hero-badge">Shop ID: {shop.shopId}</div>
+        <div className="hero-badge">{t("common.shopId")} {shop.shopId}</div>
       </section>
 
       <nav className="marketing-nav">

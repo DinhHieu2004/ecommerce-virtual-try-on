@@ -4,7 +4,7 @@ server:
     context-path: /order
 
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:1TjXchw5FloESb63Kc+DFhTARvpWL4jUGCwfGWxuG5SIf/1y/LgJxHnMqaF6A/ij}
+  signerKey: ${JWT_SIGNER_KEY}
 
 spring:
   application:
@@ -15,23 +15,46 @@ spring:
     driver-class-name: "org.postgresql.Driver"
     username: root
     password: root
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
+    properties:
+      jakarta.persistence.query.timeout: 10000
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
 
 
   kafka:
     bootstrap-servers: localhost:9094
     producer:
+      acks: all
+      retries: 5
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
 
   redis:
     host: localhost
     port: 6379
     timeout: 2000ms
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 5000
 
 services:
   profile:
@@ -50,6 +73,9 @@ services:
     url: http://localhost:8086
 
 app:
+  internal-api-key: ${INTERNAL_API_KEY}
+  checkout:
+    compensation-delay-ms: 5000
   kafka:
     topic:
       order-stock: order-stock-topic

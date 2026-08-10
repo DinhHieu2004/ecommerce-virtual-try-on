@@ -1,0 +1,111 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-08-09T07:28:00.789+07:00  INFO 18852 --- [profile-service] [           main] c.xps.profile.ProfileServiceApplication  : Starting ProfileServiceApplication using Java 21.0.2 with PID 18852 (N:\Ecommerce-thesis\profile-service\target\classes started by XPS in N:\Ecommerce-thesis\profile-service)
+2026-08-09T07:28:00.796+07:00  INFO 18852 --- [profile-service] [           main] c.xps.profile.ProfileServiceApplication  : No active profile set, falling back to 1 default profile: "default"
+2026-08-09T07:28:02.376+07:00  INFO 18852 --- [profile-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Neo4j repositories in DEFAULT mode.
+2026-08-09T07:28:02.652+07:00  INFO 18852 --- [profile-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 265 ms. Found 2 Neo4j repository interfaces.
+2026-08-09T07:28:03.025+07:00  INFO 18852 --- [profile-service] [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=09e426ce-2818-3a6a-8823-94104fcb9627
+2026-08-09T07:28:03.721+07:00  INFO 18852 --- [profile-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8081 (http)
+2026-08-09T07:28:03.738+07:00  INFO 18852 --- [profile-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-08-09T07:28:03.739+07:00  INFO 18852 --- [profile-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-08-09T07:28:03.841+07:00  INFO 18852 --- [profile-service] [           main] o.a.c.c.C.[.[localhost].[/profile]       : Initializing Spring embedded WebApplicationContext
+2026-08-09T07:28:03.843+07:00  INFO 18852 --- [profile-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2957 ms
+2026-08-09T07:28:04.268+07:00  INFO 18852 --- [profile-service] [           main] o.neo4j.driver.internal.DriverFactory    : Direct driver instance 72893188 created for server address localhost:7687
+2026-08-09T07:28:05.579+07:00  INFO 18852 --- [profile-service] [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@492c9892, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@533e2f4, org.springframework.security.web.context.SecurityContextHolderFilter@2acb1264, org.springframework.security.web.header.HeaderWriterFilter@56299b0e, org.springframework.web.filter.CorsFilter@436a563f, org.springframework.security.web.authentication.logout.LogoutFilter@16029e2f, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter@4ac19bc6, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@1f68e4e8, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@47b4ac83, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@538e74fc, org.springframework.security.web.access.ExceptionTranslationFilter@734cf881, org.springframework.security.web.access.intercept.AuthorizationFilter@73be4cdd]
+2026-08-09T07:28:06.203+07:00  INFO 18852 --- [profile-service] [           main] o.a.k.clients.admin.AdminClientConfig    : AdminClientConfig values: 
+	auto.include.jmx.reporter = true
+	bootstrap.servers = [localhost:9094]
+	client.dns.lookup = use_all_dns_ips
+	client.id = 
+	connections.max.idle.ms = 300000
+	default.api.timeout.ms = 60000
+	metadata.max.age.ms = 300000
+	metric.reporters = []
+	metrics.num.samples = 2
+	metrics.recording.level = INFO
+	metrics.sample.window.ms = 30000
+	receive.buffer.bytes = 65536
+	reconnect.backoff.max.ms = 1000
+	reconnect.backoff.ms = 50
+	request.timeout.ms = 30000
+	retries = 2147483647
+	retry.backoff.ms = 100
+	sasl.client.callback.handler.class = null
+	sasl.jaas.config = null
+	sasl.kerberos.kinit.cmd = /usr/bin/kinit
+	sasl.kerberos.min.time.before.relogin = 60000
+	sasl.kerberos.service.name = null
+	sasl.kerberos.ticket.renew.jitter = 0.05
+	sasl.kerberos.ticket.renew.window.factor = 0.8
+	sasl.login.callback.handler.class = null
+	sasl.login.class = null
+	sasl.login.connect.timeout.ms = null
+	sasl.login.read.timeout.ms = null
+	sasl.login.refresh.buffer.seconds = 300
+	sasl.login.refresh.min.period.seconds = 60
+	sasl.login.refresh.window.factor = 0.8
+	sasl.login.refresh.window.jitter = 0.05
+	sasl.login.retry.backoff.max.ms = 10000
+	sasl.login.retry.backoff.ms = 100
+	sasl.mechanism = GSSAPI
+	sasl.oauthbearer.clock.skew.seconds = 30
+	sasl.oauthbearer.expected.audience = null
+	sasl.oauthbearer.expected.issuer = null
+	sasl.oauthbearer.jwks.endpoint.refresh.ms = 3600000
+	sasl.oauthbearer.jwks.endpoint.retry.backoff.max.ms = 10000
+	sasl.oauthbearer.jwks.endpoint.retry.backoff.ms = 100
+	sasl.oauthbearer.jwks.endpoint.url = null
+	sasl.oauthbearer.scope.claim.name = scope
+	sasl.oauthbearer.sub.claim.name = sub
+	sasl.oauthbearer.token.endpoint.url = null
+	security.protocol = PLAINTEXT
+	security.providers = null
+	send.buffer.bytes = 131072
+	socket.connection.setup.timeout.max.ms = 30000
+	socket.connection.setup.timeout.ms = 10000
+	ssl.cipher.suites = null
+	ssl.enabled.protocols = [TLSv1.2, TLSv1.3]
+	ssl.endpoint.identification.algorithm = https
+	ssl.engine.factory.class = null
+	ssl.key.password = null
+	ssl.keymanager.algorithm = SunX509
+	ssl.keystore.certificate.chain = null
+	ssl.keystore.key = null
+	ssl.keystore.location = null
+	ssl.keystore.password = null
+	ssl.keystore.type = JKS
+	ssl.protocol = TLSv1.3
+	ssl.provider = null
+	ssl.secure.random.implementation = null
+	ssl.trustmanager.algorithm = PKIX
+	ssl.truststore.certificates = null
+	ssl.truststore.location = null
+	ssl.truststore.password = null
+	ssl.truststore.type = JKS
+
+2026-08-09T07:28:06.364+07:00  INFO 18852 --- [profile-service] [           main] o.a.kafka.common.utils.AppInfoParser     : Kafka version: 3.6.2
+2026-08-09T07:28:06.366+07:00  INFO 18852 --- [profile-service] [           main] o.a.kafka.common.utils.AppInfoParser     : Kafka commitId: c4deed513057c94e
+2026-08-09T07:28:06.366+07:00  INFO 18852 --- [profile-service] [           main] o.a.kafka.common.utils.AppInfoParser     : Kafka startTimeMs: 1786235286363
+2026-08-09T07:28:06.742+07:00  INFO 18852 --- [profile-service] [| adminclient-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.admin.client for adminclient-1 unregistered
+2026-08-09T07:28:06.748+07:00  INFO 18852 --- [profile-service] [| adminclient-1] o.apache.kafka.common.metrics.Metrics    : Metrics scheduler closed
+2026-08-09T07:28:06.749+07:00  INFO 18852 --- [profile-service] [| adminclient-1] o.apache.kafka.common.metrics.Metrics    : Closing reporter org.apache.kafka.common.metrics.JmxReporter
+2026-08-09T07:28:06.750+07:00  INFO 18852 --- [profile-service] [| adminclient-1] o.apache.kafka.common.metrics.Metrics    : Metrics reporters closed
+2026-08-09T07:28:06.764+07:00  INFO 18852 --- [profile-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8081 (http) with context path '/profile'
+2026-08-09T07:28:06.783+07:00  INFO 18852 --- [profile-service] [           main] c.xps.profile.ProfileServiceApplication  : Started ProfileServiceApplication in 7.22 seconds (process running for 8.306)
+2026-08-09T07:29:11.939+07:00  INFO 18852 --- [profile-service] [nio-8081-exec-2] o.a.c.c.C.[.[localhost].[/profile]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-08-09T07:29:11.940+07:00  INFO 18852 --- [profile-service] [nio-8081-exec-2] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-08-09T07:29:11.942+07:00  INFO 18852 --- [profile-service] [nio-8081-exec-2] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+[ERROR] Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:3.2.5:run (default-cli) on project profile-service: Process terminated with exit code: -1 -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException

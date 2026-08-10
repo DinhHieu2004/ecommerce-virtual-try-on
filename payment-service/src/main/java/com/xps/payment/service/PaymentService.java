@@ -7,8 +7,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -24,7 +26,6 @@ import com.xps.payment.exception.ErrorCode;
 import com.xps.payment.kafka.dto.PaymentCompletedEvent;
 import com.xps.payment.kafka.dto.PaymentFailedEvent;
 import com.xps.payment.kafka.dto.PaymentRefundCompletedEvent;
-import com.xps.payment.kafka.producer.PaymentEventProducer;
 import com.xps.payment.repository.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -35,24 +36,29 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final VnpayService vnpayService;
-    private final PaymentEventProducer paymentEventProducer;
+    private final PaymentOutboxService paymentOutboxService;
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public PaymentCheckoutResponse createPayment(CreatePaymentRequest request) {
         validateRequest(request);
 
-        String userId = resolveUserId(request.getUserId());
-        List<Payment> existingPayments = paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(request.getOrderId());
-        if (!existingPayments.isEmpty()) {
-            Payment latest = existingPayments.getFirst();
-            if (latest.getPaymentStatus() == PaymentStatus.PENDING
-                    || latest.getPaymentStatus() == PaymentStatus.UNPAID
-                    || latest.getPaymentStatus() == PaymentStatus.REFUND_PENDING) {
-                return PaymentCheckoutResponse.builder()
-                        .payment(toResponse(latest))
-                        .redirectUrl(latest.getPaymentUrl())
-                        .build();
+        String userId = request.getUserId();
+        Payment existing =
+                paymentRepository.findByOrderIdForUpdate(request.getOrderId()).orElse(null);
+        if (existing != null) {
+            assertSamePaymentRequest(existing, request);
+            if (existing.getPaymentStatus() == PaymentStatus.FAILED
+                    || existing.getPaymentStatus() == PaymentStatus.CANCELED) {
+                existing.setPaymentStatus(
+                        request.getPaymentMethod() == PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING);
+                existing.setPaymentCode(generatePaymentCode());
+                existing.setGatewayTransactionId(null);
+                existing.setPaymentUrl(null);
+                existing.setUpdatedAt(Instant.now());
+                existing = paymentRepository.save(existing);
+                return finishCheckout(existing, request);
             }
+            return checkoutResponse(existing);
         }
 
         Payment payment = Payment.builder()
@@ -71,28 +77,19 @@ public class PaymentService {
                 .build();
 
         payment = paymentRepository.save(payment);
-
-        if (request.getPaymentMethod() == PaymentMethod.VNPAY) {
-            String paymentUrl = vnpayService.buildPaymentUrl(
-                    payment, request.getIpAddress(), request.getReturnUrl(), request.getCancelUrl());
-            payment.setPaymentUrl(paymentUrl);
-            payment = paymentRepository.save(payment);
-        }
-
-        return PaymentCheckoutResponse.builder()
-                .payment(toResponse(payment))
-                .redirectUrl(payment.getPaymentUrl())
-                .build();
+        return finishCheckout(payment, request);
     }
 
     public PaymentResponse getPayment(String paymentId) {
-        return toResponse(findPayment(paymentId));
+        Payment payment = findPayment(paymentId);
+        requirePaymentAccess(payment);
+        return toResponse(payment);
     }
 
     public List<PaymentResponse> getPaymentsByOrderId(String orderId) {
-        return paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId).stream()
-                .map(this::toResponse)
-                .toList();
+        List<Payment> payments = paymentRepository.findAllByOrderIdOrderByCreatedAtDesc(orderId);
+        payments.forEach(this::requirePaymentAccess);
+        return payments.stream().map(this::toResponse).toList();
     }
 
     public PaymentResponse getLatestByOrderId(String orderId) {
@@ -114,7 +111,7 @@ public class PaymentService {
             return toResponse(payment);
         }
 
-        if (!vnpayService.verifySignature(params)) {
+        if (!vnpayService.verifySignature(params) || !vnpayService.matchesPayment(payment, params)) {
             throw new AppException(ErrorCode.PAYMENT_CALLBACK_INVALID);
         }
 
@@ -122,21 +119,26 @@ public class PaymentService {
         String transactionStatus = params.getOrDefault("vnp_TransactionStatus", "");
         String transactionNo = params.getOrDefault("vnp_TransactionNo", "");
 
-        if (isSuccessCode(responseCode, transactionStatus)) {
+        if (isSuccessCode(responseCode, transactionStatus) && StringUtils.hasText(transactionNo)) {
             return markPaid(payment, transactionNo);
         }
 
         payment.setPaymentStatus(PaymentStatus.FAILED);
         payment.setUpdatedAt(Instant.now());
         paymentRepository.save(payment);
-        paymentEventProducer.publishPaymentFailed(new PaymentFailedEvent(
-                payment.getPaymentId(),
+        paymentOutboxService.enqueue(
+                PaymentOutboxService.PAYMENT_FAILED,
                 payment.getOrderId(),
-                payment.getUserId(),
-                payment.getPaymentMethod() != null ? payment.getPaymentMethod().name() : null,
-                payment.getAmount(),
-                "VNPAY callback reported unsuccessful payment",
-                payment.getUpdatedAt()));
+                new PaymentFailedEvent(
+                        payment.getPaymentId(),
+                        payment.getOrderId(),
+                        payment.getUserId(),
+                        payment.getPaymentMethod() != null
+                                ? payment.getPaymentMethod().name()
+                                : null,
+                        payment.getAmount(),
+                        "VNPAY callback reported unsuccessful payment",
+                        payment.getUpdatedAt()));
         return toResponse(payment);
     }
 
@@ -152,6 +154,10 @@ public class PaymentService {
             return toResponse(payment);
         }
 
+        if (payment.getPaymentStatus() != PaymentStatus.UNPAID) {
+            throw new AppException(ErrorCode.PAYMENT_INVALID_STATUS);
+        }
+
         return markPaid(payment, null);
     }
 
@@ -160,7 +166,7 @@ public class PaymentService {
         Payment payment = findPaymentForUpdate(paymentId);
 
         if (payment.getPaymentStatus() == PaymentStatus.REFUNDED) {
-            throw new AppException(ErrorCode.PAYMENT_ALREADY_REFUNDED);
+            return toResponse(payment);
         }
 
         if (payment.getPaymentStatus() != PaymentStatus.PAID
@@ -174,8 +180,11 @@ public class PaymentService {
         payment.setUpdatedAt(Instant.now());
         paymentRepository.save(payment);
 
-        paymentEventProducer.publishPaymentRefundCompleted(new PaymentRefundCompletedEvent(
-                request.getIssueType(), request.getIssueId(), payment.getOrderId(), payment.getRefundedAt()));
+        paymentOutboxService.enqueue(
+                PaymentOutboxService.PAYMENT_REFUND_COMPLETED,
+                payment.getOrderId(),
+                new PaymentRefundCompletedEvent(
+                        request.getIssueType(), request.getIssueId(), payment.getOrderId(), payment.getRefundedAt()));
 
         return toResponse(payment);
     }
@@ -188,11 +197,60 @@ public class PaymentService {
             throw new AppException(ErrorCode.PAYMENT_ALREADY_REFUNDED);
         }
 
+        if (payment.getPaymentStatus() == PaymentStatus.REFUND_PENDING) {
+            return toResponse(payment);
+        }
+
+        if (payment.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new AppException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED);
+        }
+
         payment.setPaymentStatus(PaymentStatus.REFUND_PENDING);
         payment.setRefundReason(reason);
         payment.setUpdatedAt(Instant.now());
         paymentRepository.save(payment);
         return toResponse(payment);
+    }
+
+    @Transactional
+    public void requestRefundByOrder(String orderId, String requesterId, String reason) {
+        Payment payment = paymentRepository
+                .findByOrderIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        if (!payment.getUserId().equals(requesterId)) {
+            throw new AppException(ErrorCode.PAYMENT_ORDER_CONFLICT);
+        }
+        if (payment.getPaymentStatus() == PaymentStatus.REFUND_PENDING
+                || payment.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            return;
+        }
+        if (payment.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new AppException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED);
+        }
+        payment.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+        payment.setRefundReason(reason);
+        payment.setUpdatedAt(Instant.now());
+        paymentRepository.save(payment);
+    }
+
+    @Transactional
+    public PaymentResponse cancelByOrderId(String orderId) {
+        Payment payment = paymentRepository
+                .findByOrderIdForUpdate(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        if (payment.getPaymentStatus() == PaymentStatus.CANCELED
+                || payment.getPaymentStatus() == PaymentStatus.REFUNDED
+                || payment.getPaymentStatus() == PaymentStatus.REFUND_PENDING) {
+            return toResponse(payment);
+        }
+        if (payment.getPaymentStatus() == PaymentStatus.PAID) {
+            payment.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+            payment.setRefundReason("Checkout compensation after payment creation");
+        } else {
+            payment.setPaymentStatus(PaymentStatus.CANCELED);
+        }
+        payment.setUpdatedAt(Instant.now());
+        return toResponse(paymentRepository.save(payment));
     }
 
     private PaymentResponse markPaid(Payment payment, String transactionId) {
@@ -202,14 +260,17 @@ public class PaymentService {
         payment.setUpdatedAt(Instant.now());
         paymentRepository.save(payment);
 
-        paymentEventProducer.publishPaymentCompleted(new PaymentCompletedEvent(
-                payment.getPaymentId(),
+        paymentOutboxService.enqueue(
+                PaymentOutboxService.PAYMENT_COMPLETED,
                 payment.getOrderId(),
-                payment.getUserId(),
-                payment.getPaymentMethod().name(),
-                payment.getAmount(),
-                transactionId,
-                payment.getPaidAt()));
+                new PaymentCompletedEvent(
+                        payment.getPaymentId(),
+                        payment.getOrderId(),
+                        payment.getUserId(),
+                        payment.getPaymentMethod().name(),
+                        payment.getAmount(),
+                        transactionId,
+                        payment.getPaidAt()));
 
         return toResponse(payment);
     }
@@ -231,6 +292,9 @@ public class PaymentService {
         if (request.getPaymentMethod() == null) {
             throw new AppException(ErrorCode.PAYMENT_INVALID_METHOD);
         }
+        if (!StringUtils.hasText(request.getUserId())) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
     }
 
     private Payment findPayment(String paymentId) {
@@ -243,17 +307,38 @@ public class PaymentService {
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
     }
 
-    private String resolveUserId(String requestedUserId) {
-        if (StringUtils.hasText(requestedUserId)) {
-            return requestedUserId;
+    private void assertSamePaymentRequest(Payment existing, CreatePaymentRequest request) {
+        if (!existing.getUserId().equals(request.getUserId())
+                || existing.getAmount().compareTo(request.getAmount()) != 0
+                || existing.getPaymentMethod() != request.getPaymentMethod()) {
+            throw new AppException(ErrorCode.PAYMENT_ORDER_CONFLICT);
         }
+    }
 
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && StringUtils.hasText(authentication.getName())) {
-            return authentication.getName();
+    private PaymentCheckoutResponse finishCheckout(Payment payment, CreatePaymentRequest request) {
+        if (request.getPaymentMethod() == PaymentMethod.VNPAY) {
+            payment.setPaymentUrl(vnpayService.buildPaymentUrl(
+                    payment, request.getIpAddress(), request.getReturnUrl(), request.getCancelUrl()));
+            payment = paymentRepository.save(payment);
         }
+        return checkoutResponse(payment);
+    }
 
-        return null;
+    private PaymentCheckoutResponse checkoutResponse(Payment payment) {
+        return PaymentCheckoutResponse.builder()
+                .payment(toResponse(payment))
+                .redirectUrl(payment.getPaymentUrl())
+                .build();
+    }
+
+    private void requirePaymentAccess(Payment payment) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean administrator = authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> "ADMIN".equals(authority.getAuthority()));
+        if (authentication == null || (!administrator && !payment.getUserId().equals(authentication.getName()))) {
+            throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
+        }
     }
 
     private String generatePaymentCode() {

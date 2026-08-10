@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +20,7 @@ import com.xps.payment.dto.request.CreatePaymentRequest;
 import com.xps.payment.dto.request.RefundPaymentRequest;
 import com.xps.payment.dto.response.PaymentCheckoutResponse;
 import com.xps.payment.dto.response.PaymentResponse;
+import com.xps.payment.service.InternalApiKeyService;
 import com.xps.payment.service.PaymentService;
 
 import lombok.RequiredArgsConstructor;
@@ -29,9 +31,13 @@ import lombok.RequiredArgsConstructor;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final InternalApiKeyService internalApiKeyService;
 
     @PostMapping
-    public ApiResponse<PaymentCheckoutResponse> createPayment(@Valid @RequestBody CreatePaymentRequest request) {
+    public ApiResponse<PaymentCheckoutResponse> createPayment(
+            @RequestHeader(name = "X-Internal-Api-Key", required = false) String internalApiKey,
+            @Valid @RequestBody CreatePaymentRequest request) {
+        internalApiKeyService.requireValid(internalApiKey);
         return ApiResponse.<PaymentCheckoutResponse>builder()
                 .result(paymentService.createPayment(request))
                 .build();
@@ -72,7 +78,10 @@ public class PaymentController {
     }
 
     @PostMapping("/{paymentId}/cod/collect")
-    public ApiResponse<PaymentResponse> collectCodPayment(@PathVariable String paymentId) {
+    public ApiResponse<PaymentResponse> collectCodPayment(
+            @RequestHeader(name = "X-Internal-Api-Key", required = false) String internalApiKey,
+            @PathVariable String paymentId) {
+        internalApiKeyService.requireValid(internalApiKey);
         return ApiResponse.<PaymentResponse>builder()
                 .result(paymentService.collectCodPayment(paymentId))
                 .build();
@@ -80,7 +89,10 @@ public class PaymentController {
 
     @PostMapping("/{paymentId}/refund/request")
     public ApiResponse<PaymentResponse> requestRefund(
-            @PathVariable String paymentId, @RequestBody Map<String, String> body) {
+            @RequestHeader(name = "X-Internal-Api-Key", required = false) String internalApiKey,
+            @PathVariable String paymentId,
+            @RequestBody Map<String, String> body) {
+        internalApiKeyService.requireValid(internalApiKey);
         return ApiResponse.<PaymentResponse>builder()
                 .result(paymentService.requestRefund(paymentId, body.get("reason")))
                 .build();
@@ -88,9 +100,22 @@ public class PaymentController {
 
     @PostMapping("/{paymentId}/refund/complete")
     public ApiResponse<PaymentResponse> completeRefund(
-            @PathVariable String paymentId, @Valid @RequestBody RefundPaymentRequest request) {
+            @RequestHeader(name = "X-Internal-Api-Key", required = false) String internalApiKey,
+            @PathVariable String paymentId,
+            @Valid @RequestBody RefundPaymentRequest request) {
+        internalApiKeyService.requireValid(internalApiKey);
         return ApiResponse.<PaymentResponse>builder()
                 .result(paymentService.completeRefund(paymentId, request))
+                .build();
+    }
+
+    @PostMapping("/order/{orderId}/cancel")
+    public ApiResponse<PaymentResponse> cancelOrderPayment(
+            @RequestHeader(name = "X-Internal-Api-Key", required = false) String internalApiKey,
+            @PathVariable String orderId) {
+        internalApiKeyService.requireValid(internalApiKey);
+        return ApiResponse.<PaymentResponse>builder()
+                .result(paymentService.cancelByOrderId(orderId))
                 .build();
     }
 

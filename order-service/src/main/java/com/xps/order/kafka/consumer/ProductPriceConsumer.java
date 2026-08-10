@@ -22,21 +22,12 @@ public class ProductPriceConsumer {
     @KafkaListener(topics = "${app.kafka.topic.product-price}", groupId = "${app.kafka.consumer.price-sync-group}")
     public void listenPriceChange(ProductPriceEvent event) {
         log.info("Received price sync event for variant: {}", event.getVariantId());
-
-        try {
-            // Sử dụng cơ chế "Upsert": Có thì update, chưa có thì insert
-            ProductPriceMirror mirror =
-                    priceMirrorRepository.findById(event.getVariantId()).orElse(new ProductPriceMirror());
-
-            mirror.setVariantId(event.getVariantId());
-            mirror.setPrice(event.getPrice());
-            mirror.setUpdatedAt(Instant.now());
-
-            priceMirrorRepository.save(mirror);
-
-            log.info("Successfully mirrored price for variant: {}", event.getVariantId());
-        } catch (Exception e) {
-            log.error("Error processing price sync event", e);
-        }
+        ProductPriceMirror mirror =
+                priceMirrorRepository.findById(event.getVariantId()).orElse(new ProductPriceMirror());
+        mirror.setVariantId(event.getVariantId());
+        mirror.setPrice(event.getPrice());
+        mirror.setUpdatedAt(Instant.now());
+        priceMirrorRepository.save(mirror);
+        log.info("Successfully mirrored price for variant: {}", event.getVariantId());
     }
 }

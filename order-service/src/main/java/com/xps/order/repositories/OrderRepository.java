@@ -36,11 +36,17 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     Optional<Order> findByOrderIdAndUserIdWithItems(@Param("orderId") String orderId, @Param("userId") String userId);
 
     @Query(
+            "select distinct o from Order o left join fetch o.items where o.userId = :userId and o.checkoutKey = :checkoutKey order by o.createdAt")
+    List<Order> findAllByUserIdAndCheckoutKeyWithItems(
+            @Param("userId") String userId, @Param("checkoutKey") String checkoutKey);
+
+    @Query(
             """
 	select o.orderId
 	from Order o
 	join o.items i
 	where i.shopId = :shopId
+	and o.sellerArchived = false
 	group by o.orderId, o.createdAt
 	""")
     Page<String> findOrderIdsByShopId(@Param("shopId") String shopId, Pageable pageable);
@@ -52,6 +58,7 @@ public interface OrderRepository extends JpaRepository<Order, String> {
 	join o.items i
 	where i.shopId = :shopId
 	and o.status = :status
+	and o.sellerArchived = false
 	group by o.orderId, o.createdAt
 	""")
     Page<String> findOrderIdsByShopIdAndStatus(
@@ -64,13 +71,15 @@ public interface OrderRepository extends JpaRepository<Order, String> {
 	join o.items i
 	where i.shopId = :shopId
 	and o.createdAt >= :from and o.createdAt < :to
+	and o.sellerArchived = false
 	group by o.orderId, o.createdAt
 	order by o.createdAt asc
 	""")
     List<String> findOrderIdsByShopIdAndCreatedAtBetween(
             @Param("shopId") String shopId, @Param("from") Instant from, @Param("to") Instant to);
 
-    @Query("select distinct o from Order o join fetch o.items i where o.orderId = :orderId and i.shopId = :shopId")
+    @Query(
+            "select distinct o from Order o join fetch o.items i where o.orderId = :orderId and i.shopId = :shopId and o.sellerArchived = false")
     Optional<Order> findByOrderIdAndShopIdWithItems(@Param("orderId") String orderId, @Param("shopId") String shopId);
 
     @Query(

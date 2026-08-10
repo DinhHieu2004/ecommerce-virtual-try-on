@@ -42,7 +42,11 @@ public enum ErrorCode {
     SHOP_ID_MISMATCH(2028, "Shop id does not match the existing review", HttpStatus.BAD_REQUEST),
     PRODUCT_ID_MISMATCH(2029, "Product id does not match the purchased order item", HttpStatus.BAD_REQUEST),
     ORDER_ITEM_NOT_PURCHASED(2030, "User has not purchased this order item", HttpStatus.BAD_REQUEST),
-    PRODUCT_ID_REQUIRED(2031, "Product id is required", HttpStatus.BAD_REQUEST);
+    PRODUCT_ID_REQUIRED(2031, "Product id is required", HttpStatus.BAD_REQUEST),
+    STOCK_RESERVATION_ID_REQUIRED(2032, "Stock reservation id is required", HttpStatus.BAD_REQUEST),
+    STOCK_ITEMS_REQUIRED(2033, "At least one stock item is required", HttpStatus.BAD_REQUEST),
+    STOCK_QUANTITY_INVALID(2034, "Stock quantity must be greater than zero", HttpStatus.BAD_REQUEST),
+    STOCK_RESERVATION_CONFLICT(2035, "Stock reservation conflicts with an existing request", HttpStatus.CONFLICT);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

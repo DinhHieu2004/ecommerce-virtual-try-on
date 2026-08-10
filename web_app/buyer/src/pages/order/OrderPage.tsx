@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Header } from "../../features/header/Header";
@@ -72,7 +73,8 @@ const buildCreateOrderRequest = (
   draft: OrderDraft,
   selectedAddress: AddressResponse,
   paymentMethod: "COD" | "VNPAY",
-  voucherCode: string
+  voucherCode: string,
+  idempotencyKey: string
 ): CreateOrderRequest => ({
   items: draft.items.map((item) => ({
     productId: item.productId,
@@ -95,6 +97,7 @@ const buildCreateOrderRequest = (
   returnUrl: `${window.location.origin}/orders`,
   cancelUrl: `${window.location.origin}/orders`,
   voucherCode: voucherCode.trim() || undefined,
+  idempotencyKey,
 });
 
 const buildPreviewRequest = (draft: OrderDraft, voucherCode: string): CreateOrderRequest => ({
@@ -122,6 +125,7 @@ export const OrderPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const checkoutIdempotencyKey = useRef(crypto.randomUUID());
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [addresses, setAddresses] = useState<AddressResponse[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
@@ -291,7 +295,13 @@ export const OrderPage = () => {
 
     try {
       const response = await orderApi.createOrder(
-        buildCreateOrderRequest(draft, selectedAddress, paymentMethod, voucherCode)
+        buildCreateOrderRequest(
+          draft,
+          selectedAddress,
+          paymentMethod,
+          voucherCode,
+          checkoutIdempotencyKey.current
+        )
       );
 
       if (draft.source === "cart") {
@@ -325,9 +335,20 @@ export const OrderPage = () => {
             message: t("order.successMultipleDesc"),
           },
         });
+      } else {
+        const successParams = new URLSearchParams({
+          type: "cod",
+          orderIds: response.map((item) => item.orderId).join(","),
+        });
+        navigate(`/order/success?${successParams.toString()}`, { replace: true });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("order.errorCreate"));
+      if (axios.isAxiosError<ApiResponse<unknown>>(err) && err.response) {
+        checkoutIdempotencyKey.current = crypto.randomUUID();
+        setError(err.response.data?.message || err.message || t("order.errorCreate"));
+      } else {
+        setError(err instanceof Error ? err.message : t("order.errorCreate"));
+      }
     } finally {
       setSubmitting(false);
     }

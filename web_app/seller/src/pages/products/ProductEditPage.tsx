@@ -99,7 +99,7 @@ const EMPTY_OPTION = () => ({
 const DEFAULT_SKU_PREFIX = "PL";
 
 export function ProductEditPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { productId } = useParams();
 
@@ -128,7 +128,7 @@ export function ProductEditPage() {
   useEffect(() => {
     if (!productId) {
       setLoading(false);
-      setError("Khong tim thay productId.");
+      setError(i18n.t("productDetail.missingId"));
       return;
     }
 
@@ -164,7 +164,7 @@ export function ProductEditPage() {
       })
       .catch((loadError) => {
         if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Khong the tai du lieu san pham.");
+          setError(loadError instanceof Error ? loadError.message : i18n.t("productDetail.loadError"));
         }
       })
       .finally(() => {
@@ -177,7 +177,7 @@ export function ProductEditPage() {
     return () => {
       active = false;
     };
-  }, [productId]);
+  }, [i18n, productId]);
 
   const generatedVariants = useMemo(
     () => buildVariantCombinations(classifications, skuPrefix),
@@ -226,22 +226,22 @@ export function ProductEditPage() {
     const issues: ValidationIssue[] = [];
 
     if (!form.productName.trim()) {
-      issues.push({ section: "info", message: "Vui long nhap ten san pham." });
+      issues.push({ section: "info", message: t("productForm.validation.name") });
     }
 
     if (!form.categoryId.trim()) {
-      issues.push({ section: "info", message: "Vui long chon danh muc." });
+      issues.push({ section: "info", message: t("productForm.validation.category") });
     }
 
     const attributeIssues = attributes.some(
       (item) => item.attributeName.trim() && !item.attributeValue.trim(),
     );
     if (attributeIssues) {
-      issues.push({ section: "attributes", message: "Moi thuoc tinh can co gia tri." });
+      issues.push({ section: "attributes", message: t("productForm.validation.attribute") });
     }
 
     if (form.isPreorder && !form.preorderDays.trim()) {
-      issues.push({ section: "info", message: "San pham preorder can so ngay preorder." });
+      issues.push({ section: "info", message: t("productForm.validation.preorderDays") });
     }
 
     const invalidClassification = classifications.some((classification) => {
@@ -250,7 +250,7 @@ export function ProductEditPage() {
       return hasName && !hasOptions;
     });
     if (invalidClassification) {
-      issues.push({ section: "classifications", message: "Moi classification can it nhat mot option." });
+      issues.push({ section: "classifications", message: t("productForm.validation.classification") });
     }
 
     const missingVariantFields = generatedVariants.length > 0
@@ -263,7 +263,7 @@ export function ProductEditPage() {
         return !variant.sku.trim() || !variant.price.trim() || !variant.stockQuantity.trim();
       });
     if (missingVariantFields) {
-      issues.push({ section: "variants", message: "Moi variant can co SKU, gia va ton kho." });
+      issues.push({ section: "variants", message: t("productForm.validation.variant") });
     }
 
     const shippingValues = [
@@ -275,7 +275,7 @@ export function ProductEditPage() {
     const shippingHasAny = shippingValues.some((value) => value.trim().length > 0);
     const shippingHasAll = shippingValues.every((value) => value.trim().length > 0);
     if (shippingHasAny && !shippingHasAll) {
-      issues.push({ section: "shipping", message: "Neu nhap shipping, hay dien du ca 4 truong." });
+      issues.push({ section: "shipping", message: t("productForm.validation.shipping") });
     }
 
     return issues;
@@ -291,6 +291,7 @@ export function ProductEditPage() {
     form.preorderDays,
     form.productName,
     generatedVariants,
+    t,
     variantState,
   ]);
 
@@ -497,7 +498,7 @@ export function ProductEditPage() {
       );
       navigate(`/products/${productId}`);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Khong the cap nhat san pham.");
+      setError(saveError instanceof Error ? saveError.message : t("productForm.updateError"));
     } finally {
       setSaving(false);
     }
@@ -508,7 +509,7 @@ export function ProductEditPage() {
   }
 
   if (error || !product) {
-    return <div className="edit-state error surface-card">{error || "Khong co du lieu san pham."}</div>;
+    return <div className="edit-state error surface-card">{error || t("productDetail.empty")}</div>;
   }
 
   return (
@@ -517,17 +518,14 @@ export function ProductEditPage() {
         <div>
           <p className="page-kicker">{t("productForm.editKicker")}</p>
           <h1>{t("productForm.editTitle")}</h1>
-          <p className="page-description">
-            Cap nhat thong tin co ban va chinh sua attribute, classification, variant truc tiep ngay
-            tren form nay.
-          </p>
+          <p className="page-description">{t("productForm.editDescription")}</p>
         </div>
         <div className="header-actions">
           <button type="button" className="secondary-action" onClick={() => navigate(`/products/${product.productId}`)}>
-            Xem chi tiet
+            {t("productForm.viewDetail")}
           </button>
           <button type="button" className="secondary-action" onClick={() => navigate("/products")}>
-            Quay lai
+            {t("productForm.back")}
           </button>
         </div>
       </header>
@@ -673,7 +671,9 @@ export function ProductEditPage() {
                 <p className="panel-kicker">{t("productForm.sectionImages")}</p>
                 <h2>{t("productForm.galleryVariants")}</h2>
               </div>
-              <span className="panel-badge">{detailPreview.images.length + productImages.length} images</span>
+              <span className="panel-badge">
+                {t("productForm.imageCount", { count: detailPreview.images.length + productImages.length })}
+              </span>
             </div>
 
             <div className="field">
@@ -685,7 +685,7 @@ export function ProductEditPage() {
                 onChange={(event) => handleProductImageInput(event.target.files)}
               />
               <span className="field-note">
-                Upload moi se thay the gallery hien tai. Neu khong chon file moi, gallery cu duoc giu nguyen.
+                {t("productForm.replaceGalleryHint")}
               </span>
             </div>
 
@@ -711,7 +711,7 @@ export function ProductEditPage() {
                   <div className="image-grid">
                     {productImages.map((item) => (
                       <figure key={item.id} className="image-card">
-                        <img src={item.previewUrl} alt="New product upload" />
+                        <img src={item.previewUrl} alt={t("productForm.newUploadAlt")} />
                         <button
                           type="button"
                           className="chip-remove"
@@ -734,7 +734,7 @@ export function ProductEditPage() {
                 <h2>{t("productForm.attributes")}</h2>
               </div>
               <button type="button" className="secondary-action" onClick={addAttribute}>
-                + Them attribute
+                {t("productForm.addAttribute")}
               </button>
             </div>
 
@@ -768,7 +768,7 @@ export function ProductEditPage() {
                     className="danger-action"
                     onClick={() => removeAttribute(attribute.id)}
                   >
-                    Xoa
+                    {t("productForm.remove")}
                   </button>
                 </div>
               ))}
@@ -782,7 +782,7 @@ export function ProductEditPage() {
                 <h2>{t("productForm.classificationOptions")}</h2>
               </div>
               <button type="button" className="secondary-action" onClick={addClassification}>
-                + Them classification
+                {t("productForm.addClassification")}
               </button>
             </div>
 
@@ -795,7 +795,7 @@ export function ProductEditPage() {
                 placeholder={DEFAULT_SKU_PREFIX}
               />
               <span className="field-note">
-                Prefix nay duoc dung de goi y SKU cho variant moi.
+                {t("productForm.editSkuHint")}
               </span>
             </div>
 
@@ -805,7 +805,7 @@ export function ProductEditPage() {
                   <div className="panel-heading">
                     <div>
                       <p className="panel-kicker">{t("productForm.classification")}</p>
-                      <h3>{classification.classificationName || "New classification"}</h3>
+                      <h3>{classification.classificationName || t("productForm.newClassification")}</h3>
                     </div>
                     <div className="header-actions">
                       <button
@@ -813,14 +813,14 @@ export function ProductEditPage() {
                         className="secondary-action compact"
                         onClick={() => addOption(classification.id)}
                       >
-                        + Option
+                        {t("productForm.addOption")}
                       </button>
                       <button
                         type="button"
                         className="danger-action"
                         onClick={() => removeClassification(classification.id)}
                       >
-                        Xoa
+                        {t("productForm.remove")}
                       </button>
                     </div>
                   </div>
@@ -836,7 +836,7 @@ export function ProductEditPage() {
                             classificationName: event.target.value,
                           })
                         }
-                        placeholder="Color / Size / Material"
+                        placeholder={t("productForm.classificationPlaceholder")}
                       />
                     </label>
 
@@ -845,7 +845,7 @@ export function ProductEditPage() {
                       className="danger-action"
                       onClick={() => removeClassification(classification.id)}
                     >
-                      Xoa classification
+                      {t("productForm.removeClassification")}
                     </button>
                   </div>
 
@@ -871,7 +871,7 @@ export function ProductEditPage() {
                             className="danger-action"
                             onClick={() => removeOption(classification.id, option.id)}
                           >
-                            Xoa
+                            {t("productForm.remove")}
                           </button>
                         </div>
                       </div>
@@ -883,7 +883,7 @@ export function ProductEditPage() {
                     className="secondary-action compact"
                     onClick={() => addOption(classification.id)}
                   >
-                    + Them option
+                    {t("productForm.addOption")}
                   </button>
                 </div>
               ))}
@@ -896,23 +896,24 @@ export function ProductEditPage() {
                 <p className="panel-kicker">{t("productForm.sectionVariants")}</p>
                 <h2>{t("productForm.variantDetails")}</h2>
               </div>
-              <span className="panel-badge">{generatedVariants.length} variants</span>
+              <span className="panel-badge">
+                {t("productForm.variantCount", { count: generatedVariants.length })}
+              </span>
             </div>
 
             {generatedVariants.length === 0 ? (
               <p className="empty-hint">
-                Hay tao classification va option de sinh variant. Khi chua co classification, san pham
-                van co the cap nhat nhung khong co variant moi duoc tao.
+                {t("productForm.emptyVariantsEdit")}
               </p>
             ) : (
               <div className="variant-table-wrap">
                 <div className="variant-bulk-bar">
                   <div className="variant-bulk-field">
                     <span>{t("productForm.applyAll")}</span>
-                    <input className="form-control" type="text" placeholder="SKU / giá / kho" disabled />
+                    <input className="form-control" type="text" placeholder={t("productForm.bulkPlaceholder")} disabled />
                   </div>
                   <button type="button" className="primary-action" disabled>
-                    Áp dụng cho tất cả
+                    {t("productForm.applyAllButton")}
                   </button>
                 </div>
 
@@ -1012,7 +1013,9 @@ export function ProductEditPage() {
                 <p className="panel-kicker">{t("productForm.sectionShipping")}</p>
                 <h2>{t("productForm.shippingDetails")}</h2>
               </div>
-              <span className="panel-badge">{detailPreview.shippingProviders.length} providers</span>
+              <span className="panel-badge">
+                {t("productForm.providerCount", { count: detailPreview.shippingProviders.length })}
+              </span>
             </div>
 
             <div className="field">
@@ -1039,7 +1042,7 @@ export function ProductEditPage() {
                         />
                         <span>
                           <strong>{provider.providerName}</strong>
-                          <small>{provider.serviceType ?? "Unknown service"}</small>
+                          <small>{provider.serviceType ?? t("productForm.unknownService")}</small>
                         </span>
                       </label>
                     );
@@ -1103,10 +1106,10 @@ export function ProductEditPage() {
 
           <div className="submit-bar">
             <button type="button" className="secondary-action" onClick={() => navigate(`/products/${product.productId}`)}>
-              Huy
+              {t("common.cancel")}
             </button>
             <button type="submit" className="primary-action" disabled={saving}>
-              {saving ? "Dang luu..." : "Luu thay doi"}
+              {saving ? t("common.saving") : t("productForm.saveChanges")}
             </button>
           </div>
         </form>
@@ -1174,7 +1177,7 @@ export function ProductEditPage() {
                     detailPreview.variants.slice(0, 4).map((variant, index) => (
                       <div key={`${variant.sku}-${index}`} className="variant-mini">
                         <strong>{variant.sku || variant.variantId}</strong>
-                        <span>{variant.stockQuantity ?? 0} stock</span>
+                        <span>{t("productForm.stockCount", { count: variant.stockQuantity ?? 0 })}</span>
                       </div>
                     ))
                   ) : (

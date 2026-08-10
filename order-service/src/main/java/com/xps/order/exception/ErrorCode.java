@@ -42,7 +42,15 @@ public enum ErrorCode {
     CHECKOUT_STOCK_NOT_ENOUGH(4030, "not enough stock for checkout", HttpStatus.BAD_REQUEST),
     CHECKOUT_PAYMENT_FAILED(4031, "payment service failed during checkout", HttpStatus.BAD_GATEWAY),
     VOUCHER_NOT_APPLICABLE(4032, "voucher is not applicable for this order", HttpStatus.BAD_REQUEST),
-    DISCOUNT_SERVICE_FAILED(4033, "discount service failed", HttpStatus.BAD_GATEWAY);
+    DISCOUNT_SERVICE_FAILED(4033, "discount service failed", HttpStatus.BAD_GATEWAY),
+    PAYMENT_EVENT_MISMATCH(4034, "payment event does not match the order", HttpStatus.CONFLICT),
+    ORDER_UPDATE_NOT_ALLOWED(4035, "order can no longer be edited", HttpStatus.CONFLICT),
+    ORDER_ARCHIVE_NOT_ALLOWED(4036, "only terminal orders can be archived", HttpStatus.CONFLICT),
+    ORDER_ITEM_INVALID(4037, "order item is invalid", HttpStatus.BAD_REQUEST),
+    PRODUCT_DATA_UNAVAILABLE(4038, "authoritative product data is unavailable", HttpStatus.BAD_GATEWAY),
+    CHECKOUT_IDEMPOTENCY_KEY_REQUIRED(4039, "checkout idempotency key is required", HttpStatus.BAD_REQUEST),
+    CHECKOUT_IDEMPOTENCY_CONFLICT(
+            4040, "checkout key belongs to an incomplete or failed checkout", HttpStatus.CONFLICT);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

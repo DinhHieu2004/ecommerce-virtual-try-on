@@ -53,27 +53,42 @@ public class UserService {
     NotificationProducer notificationProducer;
 
     public UserResponse createUser(UserCreationRequest request) {
-        User user = userMapper.toUser(request);
-        if (!StringUtils.hasText(user.getUsername())) {
-            user.setUsername(request.getEmail());
-        }
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        HashSet<Role> roles = new HashSet<>();
-        roleRepository.findById(PredefinedRole.USER_ROLE).ifPresent(roles::add);
+        User user = findPendingRegistration(request);
+        if (user == null) {
+            user = userMapper.toUser(request);
+            if (!StringUtils.hasText(user.getUsername())) {
+                user.setUsername(request.getEmail());
+            }
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+            HashSet<Role> roles = new HashSet<>();
+            roleRepository.findById(PredefinedRole.USER_ROLE).ifPresent(roles::add);
 
-        user.setRoles(roles);
-        user.setEmailVerified(false);
-        user.setStatus(UserStatus.ACTIVE);
-        try {
-            user = userRepository.save(user);
-        } catch (DataIntegrityViolationException exception) {
-            throw new AppException(ErrorCode.USER_EXISTED);
+            user.setRoles(roles);
+            user.setEmailVerified(false);
+            user.setStatus(UserStatus.INACTIVE);
+            try {
+                user = userRepository.save(user);
+            } catch (DataIntegrityViolationException exception) {
+                user = findPendingRegistration(request);
+                if (user == null) {
+                    throw new AppException(ErrorCode.USER_EXISTED);
+                }
+            }
         }
 
         var profileRequest = profileMapper.toProfileCreationRequest(request);
         profileRequest.setUserId(user.getId());
 
         var profile = profileClient.createProfile(profileRequest);
+        if (profile == null
+                || profile.getCode() != 1000
+                || profile.getResult() == null
+                || !user.getId().equals(profile.getResult().getUserId())) {
+            throw new AppException(ErrorCode.PROFILE_CREATION_FAILED);
+        }
+
+        user.setStatus(UserStatus.ACTIVE);
+        user = userRepository.save(user);
 
         NotificationEvent notificationEvent = NotificationEvent.builder()
                 .channel("EMAIL")
@@ -83,9 +98,21 @@ public class UserService {
                 .build();
         // send event to notify for user
         notificationProducer.send(notificationEvent);
-        var userCreationResponse = normalizeAndMap(user);
-        userCreationResponse.setId(profile.getResult().getId());
-        return userCreationResponse;
+        return normalizeAndMap(user);
+    }
+
+    private User findPendingRegistration(UserCreationRequest request) {
+        User existing = userRepository
+                .findByUsernameOrEmail(request.getUsername(), request.getEmail())
+                .orElse(null);
+        if (existing == null) {
+            return null;
+        }
+        if (normalizeStatus(existing.getStatus()) != UserStatus.INACTIVE
+                || !existing.getEmail().equalsIgnoreCase(request.getEmail())) {
+            throw new AppException(ErrorCode.USER_EXISTED);
+        }
+        return existing;
     }
 
     public UserResponse getMyInfo() {

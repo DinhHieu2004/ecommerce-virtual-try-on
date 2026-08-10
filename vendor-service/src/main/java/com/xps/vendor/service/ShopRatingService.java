@@ -2,13 +2,16 @@ package com.xps.vendor.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.xps.vendor.entity.ProcessedReviewEvent;
 import com.xps.vendor.entity.Shop;
 import com.xps.vendor.exception.AppException;
 import com.xps.vendor.exception.ErrorCode;
+import com.xps.vendor.repository.ProcessedReviewEventRepository;
 import com.xps.vendor.repository.ShopRepository;
 
 import lombok.AccessLevel;
@@ -23,39 +26,39 @@ import lombok.extern.slf4j.Slf4j;
 public class ShopRatingService {
 
     ShopRepository shopRepository;
+    ProcessedReviewEventRepository processedEventRepository;
 
     @Transactional
-    public void applyCreatedReview(String shopId, Integer rating) {
+    public void applyCreatedReview(String eventId, String shopId, Integer rating) {
+        if (processedEventRepository.existsById(eventId)) return;
         if (!isValid(shopId, rating)) {
-            log.warn("Skip invalid shop review-created payload: shopId={}, rating={}", shopId, rating);
-            return;
+            throw new IllegalArgumentException("Invalid review-created rating event");
         }
 
         updateAggregate(getShop(shopId), 1, rating);
+        markProcessed(eventId);
     }
 
     @Transactional
-    public void applyUpdatedReview(String shopId, Integer oldRating, Integer newRating) {
+    public void applyUpdatedReview(String eventId, String shopId, Integer oldRating, Integer newRating) {
+        if (processedEventRepository.existsById(eventId)) return;
         if (!isValid(shopId, oldRating) || newRating == null) {
-            log.warn(
-                    "Skip invalid shop review-updated payload: shopId={}, oldRating={}, newRating={}",
-                    shopId,
-                    oldRating,
-                    newRating);
-            return;
+            throw new IllegalArgumentException("Invalid review-updated rating event");
         }
 
         updateAggregate(getShop(shopId), 0, newRating - oldRating);
+        markProcessed(eventId);
     }
 
     @Transactional
-    public void applyDeletedReview(String shopId, Integer rating) {
+    public void applyDeletedReview(String eventId, String shopId, Integer rating) {
+        if (processedEventRepository.existsById(eventId)) return;
         if (!isValid(shopId, rating)) {
-            log.warn("Skip invalid shop review-deleted payload: shopId={}, rating={}", shopId, rating);
-            return;
+            throw new IllegalArgumentException("Invalid review-deleted rating event");
         }
 
         updateAggregate(getShop(shopId), -1, -rating);
+        markProcessed(eventId);
     }
 
     private boolean isValid(String shopId, Integer rating) {
@@ -63,7 +66,7 @@ public class ShopRatingService {
     }
 
     private Shop getShop(String shopId) {
-        return shopRepository.findById(shopId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
+        return shopRepository.findByIdForUpdate(shopId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
     }
 
     private void updateAggregate(Shop shop, int countDelta, int totalDelta) {
@@ -90,5 +93,12 @@ public class ShopRatingService {
         }
 
         return BigDecimal.valueOf(ratingTotal).divide(BigDecimal.valueOf(ratingCount), 2, RoundingMode.HALF_UP);
+    }
+
+    private void markProcessed(String eventId) {
+        processedEventRepository.save(ProcessedReviewEvent.builder()
+                .eventId(eventId)
+                .processedAt(Instant.now())
+                .build());
     }
 }

@@ -3,6 +3,7 @@ package com.xps.payment.service;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -34,16 +35,25 @@ public class VnpayService {
     public String buildPaymentUrl(Payment payment, String ipAddress, String returnUrl, String cancelUrl) {
         if (!isReady()) {
             String fallbackReturnUrl = firstNonBlank(returnUrl, payment.getReturnUrl(), defaultReturnUrl(payment));
+            Map<String, String> mockParams = new LinkedHashMap<>();
+            mockParams.put("paymentId", payment.getPaymentId());
+            mockParams.put("vnp_ResponseCode", "00");
+            mockParams.put("vnp_TransactionStatus", "00");
+            mockParams.put("vnp_TransactionNo", "MOCK-" + payment.getPaymentCode());
+            mockParams.put("vnp_Amount", toGatewayAmount(payment.getAmount()));
+            mockParams.put("vnp_CurrCode", properties.getCurrencyCode());
+            mockParams.put("vnp_TxnRef", gatewayTxnRef(payment));
+            mockParams.put("vnp_Mock", "true");
+            mockParams.put(
+                    "vnp_SecureHash",
+                    hmacSHA512(properties.getMockSecret(), buildQueryString(signableVnpParams(mockParams))));
             return UriComponentsBuilder.fromUriString(fallbackReturnUrl)
-                    .queryParam("paymentId", payment.getPaymentId())
-                    .queryParam("vnp_ResponseCode", "00")
-                    .queryParam("vnp_TransactionStatus", "00")
-                    .queryParam("vnp_TransactionNo", "MOCK-" + payment.getPaymentCode())
-                    .queryParam(
-                            "vnp_Amount",
-                            payment.getAmount()
-                                    .multiply(BigDecimal.valueOf(100))
-                                    .toPlainString())
+                    .queryParams(new org.springframework.util.LinkedMultiValueMap<>(mockParams.entrySet().stream()
+                            .collect(java.util.stream.Collectors.toMap(
+                                    Map.Entry::getKey,
+                                    entry -> List.of(entry.getValue()),
+                                    (left, right) -> left,
+                                    LinkedHashMap::new))))
                     .build()
                     .toUriString();
         }
@@ -52,11 +62,9 @@ public class VnpayService {
         params.put("vnp_Version", properties.getVersion());
         params.put("vnp_Command", properties.getCommand());
         params.put("vnp_TmnCode", properties.getTmnCode());
-        params.put(
-                "vnp_Amount",
-                payment.getAmount().multiply(BigDecimal.valueOf(100)).toPlainString());
+        params.put("vnp_Amount", toGatewayAmount(payment.getAmount()));
         params.put("vnp_CurrCode", properties.getCurrencyCode());
-        params.put("vnp_TxnRef", payment.getPaymentCode());
+        params.put("vnp_TxnRef", gatewayTxnRef(payment));
         params.put("vnp_OrderInfo", buildOrderInfo(payment));
         params.put("vnp_OrderType", properties.getOrderType());
         params.put("vnp_Locale", properties.getLocale());
@@ -68,10 +76,6 @@ public class VnpayService {
         params.put(
                 "vnp_ExpireDate",
                 VNPAY_DATE_TIME_FORMATTER.format(Instant.now().plusSeconds(properties.getTimeoutMinutes() * 60L)));
-        params.put(
-                "vnp_CancelUrl",
-                appendPaymentId(firstNonBlank(cancelUrl, payment.getCancelUrl(), defaultReturnUrl(payment)), payment));
-
         String query = buildQueryString(params);
         String secureHash = hmacSHA512(properties.getHashSecret(), query);
 
@@ -84,7 +88,29 @@ public class VnpayService {
 
     public boolean verifySignature(Map<String, String> params) {
         if (!isReady()) {
-            return true;
+            return "true".equals(params.get("vnp_Mock")) && verifyHash(params, properties.getMockSecret());
+        }
+
+        return verifyHash(params, properties.getHashSecret());
+    }
+
+    public boolean matchesPayment(Payment payment, Map<String, String> params) {
+        if (payment == null || params == null) {
+            return false;
+        }
+        String callbackCurrency = params.get("vnp_CurrCode");
+        String callbackTmnCode = params.get("vnp_TmnCode");
+        return gatewayTxnRef(payment).equals(params.get("vnp_TxnRef"))
+                && toGatewayAmount(payment.getAmount()).equals(params.get("vnp_Amount"))
+                && (!org.springframework.util.StringUtils.hasText(callbackCurrency)
+                        || properties.getCurrencyCode().equalsIgnoreCase(callbackCurrency))
+                && (!org.springframework.util.StringUtils.hasText(properties.getTmnCode())
+                        || properties.getTmnCode().equals(callbackTmnCode));
+    }
+
+    private boolean verifyHash(Map<String, String> params, String secret) {
+        if (params == null || !org.springframework.util.StringUtils.hasText(secret)) {
+            return false;
         }
 
         String providedHash = params.get("vnp_SecureHash");
@@ -92,10 +118,17 @@ public class VnpayService {
             return false;
         }
 
+        String calculatedHash = hmacSHA512(secret, buildQueryString(signableVnpParams(params)));
+        return MessageDigest.isEqual(
+                calculatedHash.toUpperCase(java.util.Locale.ROOT).getBytes(StandardCharsets.US_ASCII),
+                providedHash.toUpperCase(java.util.Locale.ROOT).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private Map<String, String> signableVnpParams(Map<String, String> params) {
         Map<String, String> filtered = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : params.entrySet()) {
             String key = entry.getKey();
-            if (key == null) {
+            if (key == null || !key.regionMatches(true, 0, "vnp_", 0, 4)) {
                 continue;
             }
             if ("vnp_SecureHash".equalsIgnoreCase(key) || "vnp_SecureHashType".equalsIgnoreCase(key)) {
@@ -105,9 +138,7 @@ public class VnpayService {
                 filtered.put(key, entry.getValue());
             }
         }
-
-        String calculatedHash = hmacSHA512(properties.getHashSecret(), buildQueryString(filtered));
-        return calculatedHash.equalsIgnoreCase(providedHash);
+        return filtered;
     }
 
     private boolean isReady() {
@@ -145,7 +176,11 @@ public class VnpayService {
     }
 
     private String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private String gatewayTxnRef(Payment payment) {
+        return payment.getPaymentCode().replaceAll("[^A-Za-z0-9]", "");
     }
 
     private String hmacSHA512(String secretKey, String data) {
@@ -165,6 +200,14 @@ public class VnpayService {
             return hash.toString();
         } catch (Exception exception) {
             throw new IllegalStateException("Unable to sign VNPAY request", exception);
+        }
+    }
+
+    private String toGatewayAmount(BigDecimal amount) {
+        try {
+            return amount.multiply(BigDecimal.valueOf(100)).toBigIntegerExact().toString();
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("VNPAY amount has more than two decimal places", exception);
         }
     }
 

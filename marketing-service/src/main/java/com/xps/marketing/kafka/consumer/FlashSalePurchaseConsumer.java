@@ -43,23 +43,15 @@ public class FlashSalePurchaseConsumer {
             return;
         }
 
-        try {
-            PromotionItem item = promotionItemRepository
-                    .findById(message.getPromotionItemId())
-                    .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_ITEM_NOT_FOUND));
-            item.setSoldQuantity(item.getSoldQuantity() + message.getQuantity());
-            promotionItemRepository.save(item);
-            promotionSyncOutboxService.enqueuePromotionItemSnapshot(item);
+        PromotionItem item = promotionItemRepository
+                .findById(message.getPromotionItemId())
+                .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_ITEM_NOT_FOUND));
+        item.setSoldQuantity(item.getSoldQuantity() + message.getQuantity());
+        promotionItemRepository.save(item);
+        promotionSyncOutboxService.enqueuePromotionItemSnapshot(item);
 
-            purchase.setStatus(FlashSalePurchaseStatus.CONFIRMED);
-            purchase.setProcessedAt(Instant.now());
-            flashSalePurchaseRepository.save(purchase);
-        } catch (Exception exception) {
-            log.error("Flash sale purchase processing failed: {}", message.getPurchaseId(), exception);
-            purchase.setStatus(FlashSalePurchaseStatus.FAILED);
-            purchase.setFailureReason(exception.getMessage());
-            purchase.setProcessedAt(Instant.now());
-            flashSalePurchaseRepository.save(purchase);
-        }
+        purchase.setStatus(FlashSalePurchaseStatus.CONFIRMED);
+        purchase.setProcessedAt(Instant.now());
+        flashSalePurchaseRepository.save(purchase);
     }
 }

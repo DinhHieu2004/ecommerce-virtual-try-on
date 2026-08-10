@@ -34,8 +34,22 @@ public class UserProfileService {
     UserProfileMapper userProfileMapper;
 
     public UserProfileResponse createProfile(ProfileCreationRequest request) {
+        UserProfile existing =
+                userProfileRepository.findByUserId(request.getUserId()).orElse(null);
+        if (existing != null) {
+            if (!java.util.Objects.equals(existing.getEmail(), request.getEmail())
+                    || !java.util.Objects.equals(existing.getUsername(), request.getUsername())) {
+                throw new AppException(ErrorCode.PROFILE_CONFLICT);
+            }
+            return userProfileMapper.toUserProfileResponse(existing);
+        }
         UserProfile userProfile = userProfileMapper.toUserProfile(request);
-        userProfile = userProfileRepository.save(userProfile);
+        try {
+            userProfile = userProfileRepository.save(userProfile);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            userProfile =
+                    userProfileRepository.findByUserId(request.getUserId()).orElseThrow(() -> exception);
+        }
 
         return userProfileMapper.toUserProfileResponse(userProfile);
     }

@@ -11,8 +11,7 @@ public enum ErrorCode {
     UNAUTHENTICATED(1006, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(1007, "You do not have permission", HttpStatus.FORBIDDEN),
     FILE_NOT_FOUND(1008, "File not found", HttpStatus.NOT_FOUND),
-
-    ;
+    FILE_INVALID(1009, "File is empty or invalid", HttpStatus.BAD_REQUEST);
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
         this.code = code;

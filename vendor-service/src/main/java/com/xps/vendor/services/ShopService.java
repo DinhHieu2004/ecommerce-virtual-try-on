@@ -3,6 +3,7 @@ package com.xps.vendor.services;
 import java.time.Duration;
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,10 +25,12 @@ import com.xps.vendor.repository.httpclient.FileClient;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
 public class ShopService {
     static final String SHOP_CACHE_KEY_PREFIX = "vendor:shop:user:";
     static final Duration SHOP_CACHE_TTL = Duration.ofDays(7);
@@ -47,7 +50,12 @@ public class ShopService {
         shop.setOwnerId(userId);
         shop.setStatus(ShopStatus.ACTIVE);
 
-        Shop savedShop = shopRepository.save(shop);
+        Shop savedShop;
+        try {
+            savedShop = shopRepository.saveAndFlush(shop);
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.SHOP_ALREADY_EXISTS);
+        }
         cacheShopId(userId, savedShop.getShopId());
 
         return shopMapper.toShopResponse(savedShop);
@@ -56,7 +64,7 @@ public class ShopService {
     public ShopResponse getMyShop() {
         String userId = getCurrentUserId();
 
-        String cachedShopId = redisTemplate.opsForValue().get(buildShopCacheKey(userId));
+        String cachedShopId = getCachedShopId(userId);
         if (cachedShopId != null && !cachedShopId.isBlank()) {
             Shop cachedShop = shopRepository.findById(cachedShopId).orElse(null);
             if (cachedShop != null) {
@@ -67,7 +75,7 @@ public class ShopService {
 
         Shop shop = shopRepository.findByOwnerId(userId).orElse(null);
         if (shop == null) {
-            redisTemplate.delete(buildShopCacheKey(userId));
+            evictShopId(userId);
             return null;
         }
 
@@ -136,8 +144,9 @@ public class ShopService {
     public void deleteMyShop() {
         String userId = getCurrentUserId();
         Shop shop = shopRepository.findByOwnerId(userId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
-        shopRepository.delete(shop);
-        redisTemplate.delete(buildShopCacheKey(userId));
+        shop.setStatus(ShopStatus.INACTIVE);
+        shopRepository.save(shop);
+        evictShopId(userId);
     }
 
     @PreAuthorize("hasAuthority('SHOP_VIEW')")
@@ -154,7 +163,7 @@ public class ShopService {
         Shop shop = shopRepository.findById(shopId).orElseThrow(() -> new AppException(ErrorCode.SHOP_NOT_FOUND));
         shop.setStatus(status);
         Shop savedShop = shopRepository.save(shop);
-        redisTemplate.delete(buildShopCacheKey(savedShop.getOwnerId()));
+        evictShopId(savedShop.getOwnerId());
         return shopMapper.toShopResponse(savedShop);
     }
 
@@ -163,7 +172,28 @@ public class ShopService {
     }
 
     private void cacheShopId(String userId, String shopId) {
-        redisTemplate.opsForValue().set(buildShopCacheKey(userId), shopId, SHOP_CACHE_TTL);
+        try {
+            redisTemplate.opsForValue().set(buildShopCacheKey(userId), shopId, SHOP_CACHE_TTL);
+        } catch (RuntimeException exception) {
+            log.warn("Unable to cache shop id for user {}", userId, exception);
+        }
+    }
+
+    private String getCachedShopId(String userId) {
+        try {
+            return redisTemplate.opsForValue().get(buildShopCacheKey(userId));
+        } catch (RuntimeException exception) {
+            log.warn("Unable to read shop cache for user {}; falling back to database", userId, exception);
+            return null;
+        }
+    }
+
+    private void evictShopId(String userId) {
+        try {
+            redisTemplate.delete(buildShopCacheKey(userId));
+        } catch (RuntimeException exception) {
+            log.warn("Unable to evict shop cache for user {}", userId, exception);
+        }
     }
 
     private String buildShopCacheKey(String userId) {

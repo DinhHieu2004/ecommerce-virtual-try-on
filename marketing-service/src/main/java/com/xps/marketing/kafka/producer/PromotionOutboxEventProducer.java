@@ -1,15 +1,14 @@
 package com.xps.marketing.kafka.producer;
 
+import java.util.concurrent.TimeUnit;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xps.marketing.entity.OutboxEvent;
 import com.xps.marketing.kafka.dto.PromotionSyncEvent;
-import com.xps.marketing.repository.OutboxEventRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,22 +16,22 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PromotionOutboxEventProducer {
     private final KafkaTemplate<String, Object> kafkaTemplate;
-    private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
 
     @Value("${app.kafka.topic.promotion-sync}")
     private String promotionSyncTopic;
 
-    @Transactional
     public void publish(OutboxEvent event) {
         try {
             PromotionSyncEvent message = objectMapper.readValue(event.getPayload(), PromotionSyncEvent.class);
-            kafkaTemplate.send(promotionSyncTopic, message.getPromotionItemId(), message);
-            event.setSent(true);
-            outboxEventRepository.save(event);
-        } catch (JsonProcessingException exception) {
-            event.setSent(true);
-            outboxEventRepository.save(event);
+            kafkaTemplate
+                    .send(promotionSyncTopic, message.getPromotionItemId(), message)
+                    .get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Promotion outbox publish interrupted", exception);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Promotion outbox publish failed", exception);
         }
     }
 }

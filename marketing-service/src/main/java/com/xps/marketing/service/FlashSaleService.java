@@ -16,8 +16,6 @@ import com.xps.marketing.entity.PromotionItem;
 import com.xps.marketing.entity.PromotionType;
 import com.xps.marketing.exception.AppException;
 import com.xps.marketing.exception.ErrorCode;
-import com.xps.marketing.kafka.dto.FlashSalePurchaseEvent;
-import com.xps.marketing.kafka.producer.FlashSalePurchaseProducer;
 import com.xps.marketing.redis.cache.FlashSaleRedisCacheService;
 import com.xps.marketing.repository.FlashSalePurchaseRepository;
 import com.xps.marketing.repository.PromotionItemRepository;
@@ -37,58 +35,49 @@ public class FlashSaleService {
     PromotionRepository promotionRepository;
     FlashSalePurchaseRepository flashSalePurchaseRepository;
     FlashSaleRedisCacheService flashSaleRedisCacheService;
-    FlashSalePurchaseProducer flashSalePurchaseProducer;
     PromotionMapper promotionMapper;
+    PromotionSyncOutboxService promotionSyncOutboxService;
 
     @Transactional
     public FlashSalePurchaseResponse purchase(String promotionItemId, FlashSalePurchaseRequest request) {
+        String userId = getCurrentUserId();
         FlashSalePurchase existing = flashSalePurchaseRepository
                 .findByIdempotencyKey(request.getIdempotencyKey())
                 .orElse(null);
         if (existing != null) {
+            assertSamePurchase(existing, promotionItemId, userId, request.getQuantity());
             return promotionMapper.toResponse(existing);
         }
 
         PromotionItem promotionItem = promotionItemRepository
-                .findActiveFlashSaleItem(promotionItemId, Instant.now())
+                .findActiveFlashSaleItemForUpdate(promotionItemId, Instant.now())
                 .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_ACTIVE));
 
         Promotion promotion = promotionItem.getPromotion();
         if (promotion.getType() != PromotionType.FLASH_SALE) {
             throw new AppException(ErrorCode.FLASH_SALE_NOT_ACTIVE);
         }
-        ensureFlashSaleStockLoaded(promotion, promotionItem);
-
-        String userId = getCurrentUserId();
-        Long currentCount = flashSaleRedisCacheService.incrementUserBuyCount(
-                userId, promotionItemId, request.getQuantity().longValue());
-        if (currentCount == null) {
-            throw new AppException(ErrorCode.REDIS_OPERATION_FAILED);
+        existing = flashSalePurchaseRepository
+                .findByIdempotencyKey(request.getIdempotencyKey())
+                .orElse(null);
+        if (existing != null) {
+            assertSamePurchase(existing, promotionItemId, userId, request.getQuantity());
+            return promotionMapper.toResponse(existing);
         }
 
-        flashSaleRedisCacheService.expireUserBuyCount(userId, promotionItemId, USER_LIMIT_TTL);
-
-        if (currentCount > promotion.getPerUserLimit()) {
-            flashSaleRedisCacheService.incrementUserBuyCount(
-                    userId, promotionItemId, -request.getQuantity().longValue());
+        long currentCount = flashSalePurchaseRepository.sumReservedQuantityByUser(promotionItemId, userId);
+        if (Math.addExact(currentCount, request.getQuantity().longValue()) > promotion.getPerUserLimit()) {
             throw new AppException(ErrorCode.FLASH_SALE_USER_LIMIT_EXCEEDED);
         }
 
-        Long remaining = flashSaleRedisCacheService.incrementFlashSaleStock(
-                promotionItemId, -request.getQuantity().longValue());
-        if (remaining == null) {
-            flashSaleRedisCacheService.incrementUserBuyCount(
-                    userId, promotionItemId, -request.getQuantity().longValue());
-            throw new AppException(ErrorCode.REDIS_OPERATION_FAILED);
-        }
-
-        if (remaining < 0) {
-            flashSaleRedisCacheService.incrementFlashSaleStock(
-                    promotionItemId, request.getQuantity().longValue());
-            flashSaleRedisCacheService.incrementUserBuyCount(
-                    userId, promotionItemId, -request.getQuantity().longValue());
+        int soldQuantity = promotionItem.getSoldQuantity() == null ? 0 : promotionItem.getSoldQuantity();
+        int stockLimit = promotionItem.getStockLimit() == null ? 0 : promotionItem.getStockLimit();
+        if (request.getQuantity() > stockLimit - soldQuantity) {
             throw new AppException(ErrorCode.FLASH_SALE_SOLD_OUT);
         }
+
+        promotionItem.setSoldQuantity(Math.addExact(soldQuantity, request.getQuantity()));
+        promotionItemRepository.save(promotionItem);
 
         FlashSalePurchase purchase = flashSalePurchaseRepository.save(FlashSalePurchase.builder()
                 .promotionId(promotion.getPromotionId())
@@ -96,17 +85,10 @@ public class FlashSaleService {
                 .userId(userId)
                 .quantity(request.getQuantity())
                 .idempotencyKey(request.getIdempotencyKey())
-                .status(FlashSalePurchaseStatus.PENDING)
+                .status(FlashSalePurchaseStatus.CONFIRMED)
+                .processedAt(Instant.now())
                 .build());
-
-        flashSalePurchaseProducer.send(FlashSalePurchaseEvent.builder()
-                .purchaseId(purchase.getPurchaseId())
-                .promotionId(purchase.getPromotionId())
-                .promotionItemId(purchase.getPromotionItemId())
-                .userId(purchase.getUserId())
-                .quantity(purchase.getQuantity())
-                .idempotencyKey(purchase.getIdempotencyKey())
-                .build());
+        promotionSyncOutboxService.enqueuePromotionItemSnapshot(promotionItem);
 
         return promotionMapper.toResponse(purchase);
     }
@@ -133,6 +115,15 @@ public class FlashSaleService {
     private void ensureFlashSaleStockLoaded(Promotion promotion, PromotionItem promotionItem) {
         if (!flashSaleRedisCacheService.hasFlashSaleStock(promotionItem.getPromotionItemId())) {
             preloadFlashSaleStock(promotion);
+        }
+    }
+
+    private void assertSamePurchase(
+            FlashSalePurchase purchase, String promotionItemId, String userId, Integer quantity) {
+        if (!purchase.getPromotionItemId().equals(promotionItemId)
+                || !purchase.getUserId().equals(userId)
+                || !purchase.getQuantity().equals(quantity)) {
+            throw new AppException(ErrorCode.FLASH_SALE_IDEMPOTENCY_CONFLICT);
         }
     }
 }

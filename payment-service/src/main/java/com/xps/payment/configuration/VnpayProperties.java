@@ -17,4 +17,5 @@ public class VnpayProperties {
     private String locale = "vn";
     private String orderType = "other";
     private Integer timeoutMinutes = 15;
+    private String mockSecret;
 }

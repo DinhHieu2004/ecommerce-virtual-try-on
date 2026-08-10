@@ -11,6 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
+
+import org.hibernate.annotations.Check;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -21,10 +24,11 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
 @Entity
+@Check(constraints = "quantity > 0")
 @Table(
         name = "flash_sale_purchases",
         uniqueConstraints = {
-            @UniqueConstraint(name = "uk_flash_sale_purchase_idempotency", columnNames = "idempotencyKey")
+            @UniqueConstraint(name = "uk_flash_sale_purchase_idempotency", columnNames = "idempotency_key")
         })
 @Getter
 @Setter
@@ -48,7 +52,7 @@ public class FlashSalePurchase {
     @Column(nullable = false)
     Integer quantity;
 
-    @Column(nullable = false, length = 150)
+    @Column(name = "idempotency_key", nullable = false, length = 150)
     String idempotencyKey;
 
     @Enumerated(EnumType.STRING)
@@ -62,6 +66,9 @@ public class FlashSalePurchase {
     Instant requestedAt;
 
     Instant processedAt;
+
+    @Version
+    long version;
 
     @PrePersist
     void beforeInsert() {
