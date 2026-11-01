@@ -38,7 +38,6 @@ function SellerAppRoutes() {
         <div className="app-state-card">
           <p className="app-state-kicker">{t("app.bootstrapTitle")}</p>
           <h1>{t("app.bootstrapChecking")}</h1>
-          <p>{t("app.bootstrapDescription")}</p>
         </div>
       </div>
     );

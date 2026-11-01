@@ -26,8 +26,8 @@ import lombok.experimental.FieldDefaults;
         name = "checkout_compensation_tasks",
         uniqueConstraints =
                 @UniqueConstraint(
-                        name = "uk_checkout_compensation_order_type",
-                        columnNames = {"order_id", "type"}))
+                        name = "uk_checkout_compensation_saga_order_type",
+                        columnNames = {"saga_id", "order_id", "type"}))
 @Getter
 @Setter
 @Builder
@@ -41,6 +41,9 @@ public class CheckoutCompensationTask {
 
     @Column(name = "order_id", nullable = false, length = 64)
     String orderId;
+
+    @Column(name = "saga_id", length = 36)
+    String sagaId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

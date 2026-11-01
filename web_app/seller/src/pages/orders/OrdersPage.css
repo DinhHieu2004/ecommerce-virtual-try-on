@@ -165,9 +165,9 @@
 
 .orders-table th,
 .orders-table td {
-  padding: 16px;
+  padding: 12px 14px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border);
 }
 
@@ -254,6 +254,87 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Compact, predictable action column for every order row. */
+.orders-page .orders-table th:last-child,
+.orders-page .orders-table td:last-child {
+  width: 184px;
+  min-width: 184px;
+}
+
+.orders-page .orders-table .order-row-actions {
+  width: 156px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+
+.orders-page .orders-table .order-row-actions > * {
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.orders-page .orders-table .order-action-button {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-size: 0.75rem;
+  line-height: 1;
+  box-shadow: none;
+}
+
+.orders-page .orders-table .order-action-detail {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.orders-page .orders-table .order-action-delete {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--danger);
+  border-color: #fecaca;
+  background: var(--danger-soft, #fef2f2);
+}
+
+.orders-page .orders-table .order-action-status {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 28px 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orders-page .orders-table .order-action-button:hover:not(:disabled),
+.orders-page .orders-table .order-action-status:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--accent-soft);
+}
+
+.orders-page .orders-table .order-action-delete:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: #fee2e2;
+  color: var(--danger);
+}
+
+.orders-page .orders-table .order-action-status:disabled {
+  cursor: default;
+  background: var(--surface-2);
 }
 
 .action-btn,

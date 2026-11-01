@@ -16,6 +16,7 @@ import {
 } from "../../features/order/utils/orderDraft";
 import type {
   AddressResponse,
+  AddressRequest,
   ApiResponse,
   CreateOrderRequest,
   OrderDraft,
@@ -45,6 +46,8 @@ interface OrderPreviewGroupResponse {
   totalDiscount: number;
   itemDiscountAmount?: number;
   orderLevelDiscountAmount?: number;
+  siteWideDiscountAmount?: number;
+  voucherDiscountAmount?: number;
   totalPrice: number;
   items: OrderPreviewItemResponse[];
 }
@@ -54,6 +57,8 @@ interface OrderPreviewResponse {
   totalDiscount: number;
   itemDiscountAmount?: number;
   orderLevelDiscountAmount?: number;
+  siteWideDiscountAmount?: number;
+  voucherDiscountAmount?: number;
   totalPrice: number;
   groups: OrderPreviewGroupResponse[];
 }
@@ -68,6 +73,16 @@ const buildAddressLabel = (address: AddressResponse) =>
   [address.detail, address.ward, address.district, address.city]
     .filter(Boolean)
     .join(", ");
+
+const emptyAddressForm: AddressRequest = {
+  receiverName: "",
+  phone: "",
+  detail: "",
+  ward: "",
+  district: "",
+  city: "",
+  isDefault: true,
+};
 
 const buildCreateOrderRequest = (
   draft: OrderDraft,
@@ -129,6 +144,10 @@ export const OrderPage = () => {
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [addresses, setAddresses] = useState<AddressResponse[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addressForm, setAddressForm] = useState<AddressRequest>(emptyAddressForm);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "VNPAY">("COD");
   const [voucherCode, setVoucherCode] = useState("");
   const [loading, setLoading] = useState(true);
@@ -170,6 +189,7 @@ export const OrderPage = () => {
         setError(null);
         const data = await orderApi.getMyAddresses();
         setAddresses(data);
+        setShowAddressForm(data.length === 0);
 
         const defaultAddress = data.find((item) => item.isDefault) || data[0];
         if (defaultAddress) {
@@ -248,6 +268,9 @@ export const OrderPage = () => {
 
   const totalAmount = preview?.totalAmount ?? fallbackSubtotal;
   const totalDiscount = preview?.totalDiscount ?? 0;
+  const shopPromotionDiscount = preview?.itemDiscountAmount ?? 0;
+  const siteWideDiscount = preview?.siteWideDiscountAmount ?? 0;
+  const voucherDiscount = preview?.voucherDiscountAmount ?? 0;
   const totalPrice = preview?.totalPrice ?? fallbackSubtotal;
 
   const findPreviewItem = (draftItem: OrderDraftItem) =>
@@ -307,7 +330,8 @@ export const OrderPage = () => {
       if (draft.source === "cart") {
         try {
           await cleanupCartAfterSuccess(draft.items);
-        } catch {
+        } catch (cleanupError) {
+          console.warn("Order created but cart cleanup failed:", cleanupError);
         }
       }
 
@@ -354,6 +378,57 @@ export const OrderPage = () => {
     }
   };
 
+  const handleCreateAddress = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const normalizedAddress = Object.fromEntries(
+      Object.entries(addressForm).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value.trim() : value,
+      ])
+    ) as unknown as AddressRequest;
+
+    if (
+      !normalizedAddress.receiverName ||
+      !normalizedAddress.phone ||
+      !normalizedAddress.detail ||
+      !normalizedAddress.ward ||
+      !normalizedAddress.district ||
+      !normalizedAddress.city
+    ) {
+      setAddressError(t("order.addressRequired"));
+      return;
+    }
+
+    try {
+      setSavingAddress(true);
+      setAddressError(null);
+      const createdAddress = await orderApi.createAddress(normalizedAddress);
+      setAddresses((current) => [
+        createdAddress,
+        ...current.map((address) =>
+          createdAddress.isDefault ? { ...address, isDefault: false } : address
+        ),
+      ]);
+      setSelectedAddressId(createdAddress.id);
+      setAddressForm({ ...emptyAddressForm, isDefault: false });
+      setShowAddressForm(false);
+    } catch (err) {
+      setAddressError(
+        err instanceof Error ? err.message : t("order.errorCreateAddress")
+      );
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  const updateAddressField = <K extends keyof AddressRequest>(
+    field: K,
+    value: AddressRequest[K]
+  ) => {
+    setAddressForm((current) => ({ ...current, [field]: value }));
+  };
+
   if (loading) {
     return (
       <div className="order-page">
@@ -394,13 +469,9 @@ export const OrderPage = () => {
               {t("order.reviewDetails")}
               <span>{t("order.reviewLocked")}</span>
             </h1>
-            <p className="order-hero-copy">
-              {t("order.heroCopy")}
-            </p>
             <div className="order-hero-points">
               <div className="order-hero-point">
                 <strong>{draft.source === "cart" ? t("order.cartCheckout") : t("order.buyNow")}</strong>
-                <p>{t("order.preparedFlow")}</p>
               </div>
               <div className="order-hero-point">
                 <strong>{t("order.itemCount", { count: totalItems })}</strong>
@@ -408,7 +479,6 @@ export const OrderPage = () => {
               </div>
               <div className="order-hero-point">
                 <strong>{previewLoading ? t("common.refreshing") : formatCurrency(totalPrice)}</strong>
-                <p>{t("order.finalChargeInfo")}</p>
               </div>
             </div>
           </div>
@@ -416,7 +486,6 @@ export const OrderPage = () => {
           <aside className="order-hero-aside">
             <div>
               <h2>{t("order.readyForDelivery")}</h2>
-              <p>{t("order.gatewayInfo")}</p>
             </div>
             <div className="order-highlight">
               <div className="order-highlight-row">
@@ -447,14 +516,92 @@ export const OrderPage = () => {
                   <h3>{t("order.shippingAddress")}</h3>
                   <p>{t("order.addressSelectInfo")}</p>
                 </div>
-                {selectedAddress && <span className="order-pill">{t("common.selected")}</span>}
+                <button
+                  type="button"
+                  className="order-address-add-btn"
+                  onClick={() => {
+                    setAddressError(null);
+                    setShowAddressForm((current) => !current);
+                  }}
+                >
+                  {showAddressForm ? t("common.cancel") : t("order.addAddress")}
+                </button>
               </div>
 
-              {addresses.length === 0 ? (
-                <div className="order-note">
-                  {t("order.noAddress")}
-                </div>
-              ) : (
+              {showAddressForm && (
+                <form className="order-address-form" onSubmit={handleCreateAddress}>
+                  <label>
+                    <span>{t("order.receiverName")}</span>
+                    <input
+                      value={addressForm.receiverName}
+                      onChange={(event) => updateAddressField("receiverName", event.target.value)}
+                      autoComplete="name"
+                    />
+                  </label>
+                  <label>
+                    <span>{t("order.receiverPhone")}</span>
+                    <input
+                      value={addressForm.phone}
+                      onChange={(event) => updateAddressField("phone", event.target.value)}
+                      autoComplete="tel"
+                    />
+                  </label>
+                  <label className="order-address-form-wide">
+                    <span>{t("order.addressDetail")}</span>
+                    <input
+                      value={addressForm.detail}
+                      onChange={(event) => updateAddressField("detail", event.target.value)}
+                      autoComplete="address-line1"
+                    />
+                  </label>
+                  <label>
+                    <span>{t("order.ward")}</span>
+                    <input
+                      value={addressForm.ward}
+                      onChange={(event) => updateAddressField("ward", event.target.value)}
+                      autoComplete="address-level3"
+                    />
+                  </label>
+                  <label>
+                    <span>{t("order.district")}</span>
+                    <input
+                      value={addressForm.district}
+                      onChange={(event) => updateAddressField("district", event.target.value)}
+                      autoComplete="address-level2"
+                    />
+                  </label>
+                  <label className="order-address-form-wide">
+                    <span>{t("order.city")}</span>
+                    <input
+                      value={addressForm.city}
+                      onChange={(event) => updateAddressField("city", event.target.value)}
+                      autoComplete="address-level1"
+                    />
+                  </label>
+                  <label className="order-address-default order-address-form-wide">
+                    <input
+                      type="checkbox"
+                      checked={addressForm.isDefault}
+                      onChange={(event) => updateAddressField("isDefault", event.target.checked)}
+                    />
+                    <span>{t("order.setDefaultAddress")}</span>
+                  </label>
+                  {addressError && (
+                    <div className="order-message error order-address-form-wide">{addressError}</div>
+                  )}
+                  <Button
+                    className="order-primary-btn order-address-form-wide"
+                    type="submit"
+                    disabled={savingAddress}
+                  >
+                    {savingAddress ? t("order.savingAddress") : t("order.saveAddress")}
+                  </Button>
+                </form>
+              )}
+
+              {addresses.length === 0 && !showAddressForm ? (
+                <div className="order-note">{t("order.noAddress")}</div>
+              ) : addresses.length > 0 ? (
                 <div className="order-address-list">
                   {addresses.map((address) => (
                     <div
@@ -486,7 +633,7 @@ export const OrderPage = () => {
                     </div>
                   ))}
                 </div>
-              )}
+              ) : null}
             </section>
 
             <section className="order-panel">
@@ -511,7 +658,6 @@ export const OrderPage = () => {
               <div className="order-panel-header">
                 <div>
                   <h3>{t("order.paymentMethod")}</h3>
-                  <p>{t("order.paymentInfo")}</p>
                 </div>
               </div>
 
@@ -557,9 +703,6 @@ export const OrderPage = () => {
                       <strong>{t("order.onlinePayment")}</strong>
                       <span className="order-payment-tag">VNPAY</span>
                     </div>
-                    <p className="order-payment-text">
-                      {t("order.onlinePaymentInfo")}
-                    </p>
                   </label>
                 </div>
               </div>
@@ -569,7 +712,6 @@ export const OrderPage = () => {
               <div className="order-panel-header">
                 <div>
                   <h3>{t("order.itemsTitle")}</h3>
-                  <p>{t("order.previewInfo")}</p>
                 </div>
                 {previewLoading ? <span className="order-pill">{t("order.refreshingPrices")}</span> : null}
               </div>
@@ -655,6 +797,24 @@ export const OrderPage = () => {
                 <span>{t("order.promotionSavings")}</span>
                 <strong style={{ color: "#b91c1c" }}>-{formatCurrency(totalDiscount)}</strong>
               </div>
+              {shopPromotionDiscount > 0 ? (
+                <div className="order-summary-row">
+                  <span>{t("siteWideDiscount.shopPromotionSavings")}</span>
+                  <strong style={{ color: "#b91c1c" }}>-{formatCurrency(shopPromotionDiscount)}</strong>
+                </div>
+              ) : null}
+              {siteWideDiscount > 0 ? (
+                <div className="order-summary-row">
+                  <span>{t("siteWideDiscount.siteWideSavings")}</span>
+                  <strong style={{ color: "#b91c1c" }}>-{formatCurrency(siteWideDiscount)}</strong>
+                </div>
+              ) : null}
+              {voucherDiscount > 0 ? (
+                <div className="order-summary-row">
+                  <span>{t("siteWideDiscount.voucherSavings")}</span>
+                  <strong style={{ color: "#b91c1c" }}>-{formatCurrency(voucherDiscount)}</strong>
+                </div>
+              ) : null}
               <div className="order-summary-row">
                 <span>{t("order.shipping")}</span>
                 <strong>{t("order.calculatedLater")}</strong>

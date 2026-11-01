@@ -1,8 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Star, ShoppingBag, Loader2 } from "lucide-react";
 import { useCart } from "../cart/hooks/useCart";
 import { fetchProductDetail } from "../flash-sale/api/productApi";
+import {
+  calculateSiteWideDisplayPrice,
+  canApplySiteWideDiscount,
+  formatSiteWideDiscountValue,
+  useSiteWideDiscount,
+} from "../discounts/SiteWideDiscountProvider";
 
 export interface ProductCardProps {
   productId?: string;
@@ -38,14 +45,26 @@ export const ProductCard = ({
   onPromotion,
   onClick,
 }: ProductCardProps) => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { discount: siteWideDiscount } = useSiteWideDiscount();
   const [adding, setAdding] = useState(false);
 
   const hasDiscount = Boolean(onPromotion && originalPrice && price && originalPrice > price);
+  const hasShopPromotion = Boolean(onPromotion);
   const discountPercentage = hasDiscount 
     ? Math.round(((originalPrice! - price!) / originalPrice!) * 100) 
     : 0;
+  const hasSiteWideDiscount = canApplySiteWideDiscount(siteWideDiscount, hasShopPromotion);
+  const siteWideDiscountValue = siteWideDiscount
+    ? formatSiteWideDiscountValue(siteWideDiscount, i18n.language)
+    : "";
+  const siteWideDisplayPrice = calculateSiteWideDisplayPrice(
+    siteWideDiscount,
+    hasShopPromotion,
+    price,
+  );
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -113,6 +132,11 @@ export const ProductCard = ({
               -{discountPercentage}%
             </div>
           )}
+          {hasSiteWideDiscount && (
+            <div className="bg-[var(--primary)] text-white text-[9px] font-bold px-2 py-0.5 rounded-[2px] shadow-sm">
+              {t("siteWideDiscount.badge", { value: siteWideDiscountValue })}
+            </div>
+          )}
         </div>
 
         {/* Quick Add Overlay on Hover */}
@@ -152,13 +176,30 @@ export const ProductCard = ({
 
         <div className="flex items-center justify-between gap-1.5 mt-auto pt-1 border-t border-[var(--border)]/45">
           {/* Pricing */}
-          <div className="flex items-baseline gap-1.5">
-            <span className={`text-sm font-bold ${onPromotion ? "text-[var(--accent)]" : "text-[var(--text)]"}`}>
-              {price ? formatPrice(price) : "Contact"}
-            </span>
-            {hasDiscount && (
-              <span className="text-[10px] text-[var(--text-soft)] line-through">
-                {formatPrice(originalPrice)}
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <span className={`text-sm font-bold ${onPromotion ? "text-[var(--accent)]" : "text-[var(--text)]"}`}>
+                {siteWideDisplayPrice != null
+                  ? formatPrice(siteWideDisplayPrice)
+                  : price
+                    ? formatPrice(price)
+                    : "Contact"}
+              </span>
+              {siteWideDisplayPrice != null && price ? (
+                <span className="text-[10px] text-[var(--text-soft)] line-through">
+                  {formatPrice(price)}
+                </span>
+              ) : hasDiscount ? (
+                <span className="text-[10px] text-[var(--text-soft)] line-through">
+                  {formatPrice(originalPrice)}
+                </span>
+              ) : null}
+            </div>
+            {hasSiteWideDiscount && (
+              <span className="block text-[9px] font-semibold text-[var(--accent)] mt-0.5">
+                {siteWideDisplayPrice != null
+                  ? t("siteWideDiscount.estimatedPrice")
+                  : t("siteWideDiscount.checkoutOffer", { value: siteWideDiscountValue })}
               </span>
             )}
           </div>

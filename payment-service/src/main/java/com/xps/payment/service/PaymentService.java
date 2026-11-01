@@ -26,6 +26,7 @@ import com.xps.payment.exception.ErrorCode;
 import com.xps.payment.kafka.dto.PaymentCompletedEvent;
 import com.xps.payment.kafka.dto.PaymentFailedEvent;
 import com.xps.payment.kafka.dto.PaymentRefundCompletedEvent;
+import com.xps.payment.kafka.producer.PaymentOutboxService;
 import com.xps.payment.repository.PaymentRepository;
 
 import lombok.RequiredArgsConstructor;

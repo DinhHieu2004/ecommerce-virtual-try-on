@@ -414,7 +414,6 @@ export function VouchersPage() {
           <div className="admin-detail-head">
             <div>
               <h3 style={{ margin: 0 }}>{t("vouchers.listTitle")}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("commerce.tableSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
               {t("common.refresh")}

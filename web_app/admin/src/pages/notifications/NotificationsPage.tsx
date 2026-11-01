@@ -171,7 +171,6 @@ export function NotificationsPage() {
         <div>
           <p className="admin-kicker">{t("notifications.kicker")}</p>
           <h1>{t("notifications.title")}</h1>
-          <p>{t("notifications.subtitle")}</p>
         </div>
       </div>
 
@@ -192,7 +191,6 @@ export function NotificationsPage() {
           <div className="admin-detail-head">
             <div>
               <h3 style={{ margin: 0 }}>{selected ? t("notifications.editTitle") : t("notifications.createTitle")}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("notifications.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
               {t("actions.reset")}
@@ -222,7 +220,6 @@ export function NotificationsPage() {
           <div className="admin-detail-head">
             <div>
               <h3 style={{ margin: 0 }}>{t("notifications.listTitle")}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("notifications.listSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
               {t("common.refresh")}

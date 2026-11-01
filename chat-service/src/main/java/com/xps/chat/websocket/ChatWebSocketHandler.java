@@ -114,7 +114,6 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void broadcast(String conversationId, ChatMessageResponse response) throws IOException {
-        String payload = objectMapper.writeValueAsString(response);
         Set<WebSocketSession> sessions = sessionsByConversation.get(conversationId);
         if (sessions == null || sessions.isEmpty()) {
             return;
@@ -122,6 +121,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
         for (WebSocketSession wsSession : sessions.toArray(WebSocketSession[]::new)) {
             if (wsSession.isOpen()) {
+                String recipientUserId = (String) wsSession.getAttributes().get("userId");
+                boolean isOwnMessage = response.getSender() != null
+                        && response.getSender().getUserId() != null
+                        && response.getSender().getUserId().equals(recipientUserId);
+                String payload = objectMapper.writeValueAsString(
+                        response.toBuilder().me(isOwnMessage).build());
                 wsSession.sendMessage(new TextMessage(payload));
             } else {
                 sessions.remove(wsSession);

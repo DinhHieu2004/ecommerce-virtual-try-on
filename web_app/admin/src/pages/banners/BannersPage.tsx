@@ -183,7 +183,6 @@ export function BannersPage() {
         <div>
           <p className="admin-kicker">{t("banners.kicker")}</p>
           <h1>{t("banners.title")}</h1>
-          <p>{t("banners.subtitle")}</p>
         </div>
       </div>
 
@@ -204,7 +203,6 @@ export function BannersPage() {
           <div className="admin-detail-head">
             <div>
               <h3 style={{ margin: 0 }}>{selected ? t("banners.editTitle") : t("banners.createTitle")}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("banners.formSubtitle")}</p>
             </div>
             <button type="button" onClick={startNew}>
               {t("actions.reset")}

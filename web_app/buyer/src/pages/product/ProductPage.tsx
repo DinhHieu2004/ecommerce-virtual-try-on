@@ -12,6 +12,12 @@ import { createProductOrderDraft } from "../../features/order/utils/draftFactory
 import { ReviewStars } from "../../features/review/components/ReviewStars";
 import { ProductReviewsSection } from "../../features/review/components/ProductReviewsSection";
 import { TryOnModal } from "../../features/product/components/TryOnModal";
+import {
+    calculateSiteWideDisplayPrice,
+    canApplySiteWideDiscount,
+    formatSiteWideDiscountValue,
+    useSiteWideDiscount,
+} from "../../features/discounts/SiteWideDiscountProvider";
 import type { ProductDetail, ClassificationOption, Variant } from "../../features/flash-sale/types/index";
 import type { CartItemAddRequest } from "../../features/cart/types/index";
 import type { ShopDetail } from "../../features/shop/types";
@@ -52,7 +58,7 @@ const resolveTryOnType = (category?: ProductDetail["category"] | null) => {
 };
 
 export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams<{ id?: string }>();
     const effectiveProductId = id || productId;
@@ -64,11 +70,25 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
     const [shopInfo, setShopInfo] = useState<ShopDetail | null>(null);
     const [isTryOnOpen, setIsTryOnOpen] = useState(false);
+    const { discount: siteWideDiscount } = useSiteWideDiscount();
     const { openChat } = useChat();
 
     const getPromotionLabel = (promotionType?: string | null) => {
         return promotionType === "FLASH_SALE" ? t("header.flashSale") : "Sale";
     };
+
+    const hasSiteWideDiscount = canApplySiteWideDiscount(
+        siteWideDiscount,
+        Boolean(selectedVariant?.onPromotion),
+    );
+    const siteWideDiscountValue = siteWideDiscount
+        ? formatSiteWideDiscountValue(siteWideDiscount, i18n.language)
+        : "";
+    const siteWideDisplayPrice = calculateSiteWideDisplayPrice(
+        siteWideDiscount,
+        Boolean(selectedVariant?.onPromotion),
+        selectedVariant?.price,
+    );
 
     const handleBack = () => {
         if (onBack) {
@@ -382,9 +402,13 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                 <div className="space-y-1">
                                     <div className="flex items-baseline gap-2.5">
                                         <span className="text-2xl font-bold text-[var(--accent)]">
-                                            {formatCurrency(selectedVariant.price)}
+                                            {formatCurrency(siteWideDisplayPrice ?? selectedVariant.price)}
                                         </span>
-                                        {selectedVariant.onPromotion &&
+                                        {siteWideDisplayPrice != null ? (
+                                            <span className="text-xs text-[var(--text-soft)] line-through">
+                                                {formatCurrency(selectedVariant.price)}
+                                            </span>
+                                        ) : selectedVariant.onPromotion &&
                                         selectedVariant.originalPrice &&
                                         selectedVariant.originalPrice > selectedVariant.price ? (
                                             <span className="text-xs text-[var(--text-soft)] line-through">
@@ -395,6 +419,13 @@ export const ProductPage = ({ productId = "1", onBack }: ProductPageProps) => {
                                     <div className="text-[11px] text-[var(--text-muted)]">
                                         Mã SKU: <span className="font-semibold text-[var(--text)]">{selectedVariant.sku}</span>
                                     </div>
+                                    {hasSiteWideDiscount ? (
+                                        <div className="mt-2 rounded-[4px] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--accent)]">
+                                            {siteWideDisplayPrice != null
+                                                ? t("siteWideDiscount.estimatedProductPrice", { value: siteWideDiscountValue })
+                                                : t("siteWideDiscount.productOffer", { value: siteWideDiscountValue })}
+                                        </div>
+                                    ) : null}
                                     <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 mt-1">
                                         Trạng thái: 
                                         <span className={`font-bold ${selectedVariant.stockQuantity > 0 ? 'text-[var(--accent-sage)]' : 'text-red-500'}`}>

@@ -31,7 +31,6 @@ export function CreateShopPage() {
       <section className="create-shop-copy">
         <p className="section-kicker">{t("onboarding.kicker")}</p>
         <h1>{t("onboarding.title")}</h1>
-        <p>{t("onboarding.description")}</p>
         <button className="secondary-action" onClick={logout}>
           {t("logout")}
         </button>

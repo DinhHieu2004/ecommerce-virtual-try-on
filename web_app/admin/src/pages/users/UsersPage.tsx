@@ -103,7 +103,6 @@ export function UsersPage() {
         <div>
           <p className="admin-kicker">{t("users.kicker")}</p>
           <h1>{t("users.title")}</h1>
-          <p>{t("users.subtitle")}</p>
         </div>
       </div>
 

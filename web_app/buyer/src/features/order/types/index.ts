@@ -26,6 +26,8 @@ export interface AddressResponse {
   isDefault: boolean;
 }
 
+export type AddressRequest = Omit<AddressResponse, "id" | "userId">;
+
 export interface ReceiverInfoRequest {
   receiverName: string;
   phone: string;

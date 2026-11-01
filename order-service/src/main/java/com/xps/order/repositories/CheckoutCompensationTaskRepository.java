@@ -19,6 +19,13 @@ import com.xps.order.entity.CheckoutCompensationType;
 public interface CheckoutCompensationTaskRepository extends JpaRepository<CheckoutCompensationTask, String> {
     Optional<CheckoutCompensationTask> findByOrderIdAndType(String orderId, CheckoutCompensationType type);
 
+    Optional<CheckoutCompensationTask> findBySagaIdAndOrderIdAndType(
+            String sagaId, String orderId, CheckoutCompensationType type);
+
+    boolean existsBySagaIdAndStatus(String sagaId, CheckoutCompensationStatus status);
+
+    boolean existsBySagaIdAndStatusNot(String sagaId, CheckoutCompensationStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(
             """

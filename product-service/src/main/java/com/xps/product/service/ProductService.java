@@ -275,8 +275,6 @@ public class ProductService {
 
         productCreationTaskProducer.publishCreationTask(
                 productRequest, savedProduct.getProductId(), uploadedProductImages, uploadedVariantImages);
-        publishAfterCommit(
-                () -> productSearchEventProducer.publishCreated(buildSearchEvent(savedProduct, productRequest)));
 
         return productMapper.toProductResponse(savedProduct);
     }

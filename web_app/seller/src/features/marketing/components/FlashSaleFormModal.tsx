@@ -148,8 +148,8 @@ export const FlashSaleFormModal = ({ shopId, open, onClose, onSaved, editingId }
             <p className="marketing-kicker">{t("marketing.navFlashSale")}</p>
             <h3>{editingId ? t("marketing.flashSale.form.title.edit") : t("marketing.flashSale.form.title.create")}</h3>
           </div>
-          <button className="icon-button" onClick={onClose} type="button">
-            x
+          <button className="modal-close-btn" onClick={onClose} type="button">
+            {t("common.close")}
           </button>
         </div>
 

@@ -8,6 +8,12 @@ server:
 jwt:
   signerKey: ${JWT_SIGNER_KEY}
 spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
   application:
     name: product-service
   datasource:
@@ -45,10 +51,10 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
         spring.json.type.mapping: >
-          attribute-task:com.xps.product.event.task.AttributeTask,
-          image-task:com.xps.product.event.task.ImageTask,
-          variant-task:com.xps.product.event.task.VariantTask,
-          shipping-task:com.xps.product.event.task.ShippingTask
+          attribute-task:com.xps.product.kafka.dto.AttributeTask,
+          image-task:com.xps.product.kafka.dto.ImageTask,
+          variant-task:com.xps.product.kafka.dto.VariantTask,
+          shipping-task:com.xps.product.kafka.dto.ShippingTask
     producer:
       acks: all
       retries: 5
@@ -98,6 +104,6 @@ app:
     promotion:
       url: http://localhost:8099/marketing
     virtual-try-on:
-      url: https://c91e-34-126-152-99.ngrok-free.app/process
-      connect-timeout-ms: ${VIRTUAL_TRY_ON_CONNECT_TIMEOUT_MS:5000}
-      read-timeout-ms: ${VIRTUAL_TRY_ON_READ_TIMEOUT_MS:30000}
+      url: https://0862-34-187-142-232.ngrok-free.app/process
+      connect-timeout-ms: ${VIRTUAL_TRY_ON_CONNECT_TIMEOUT_MS:50000}
+      read-timeout-ms: ${VIRTUAL_TRY_ON_READ_TIMEOUT_MS:600000}

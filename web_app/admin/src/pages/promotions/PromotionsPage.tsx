@@ -259,7 +259,7 @@ export function PromotionsPage() {
       <div className="admin-page-header">
         <div>
           <p className="admin-kicker">{t("promotions.kicker")}</p>
-          <h1>{visibleLabel}</h1>
+          <h1>{t("promotions.title")}</h1>
           <p>{t("promotions.subtitle")}</p>
         </div>
       </div>

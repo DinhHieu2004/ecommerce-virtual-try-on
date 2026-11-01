@@ -28,8 +28,12 @@ spring:
   data:
     mongodb:
       uri: mongodb://root:root@localhost:27017/notification-service?authSource=admin
+      auto-index-creation: true
   kafka:
     bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
     consumer:
       group-id: notification-group
       auto-offset-reset: earliest
@@ -41,7 +45,7 @@ spring:
         spring.json.trusted.packages: "*"
 
         spring.json.use.type.headers: false
-        spring.json.value.default.type: com.xps.event.dto.NotificationEvent
+        spring.json.value.default.type: com.xps.notification.kafka.dto.NotificationEvent
 notification:
   email:
     brevo-url: https://api.brevo.com
@@ -51,3 +55,11 @@ app:
   kafka:
     topic:
       notification-delivery: notification-delivery
+      order-lifecycle: order-lifecycle-topic
+    consumer:
+      order-notification-group: notification-order-lifecycle-group
+  notification:
+    worker-delay-ms: 2000
+    batch-size: 50
+    stale-lock-seconds: 120
+    max-attempts: 12

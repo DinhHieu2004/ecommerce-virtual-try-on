@@ -5,6 +5,7 @@ export const CONFIG = {
 export const API = {
   AUTH: {
     LOGIN: "/identity/auth/token",
+    REFRESH: "/identity/auth/refresh",
     LOGOUT: "/identity/auth/logout",
     MY_INFO: "/identity/users/my-info",
   },

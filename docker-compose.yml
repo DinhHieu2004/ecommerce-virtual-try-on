@@ -149,6 +149,7 @@ services:
     depends_on:
       <<: *core-dependencies
       postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
 
   profile-service:
     <<: *backend-common

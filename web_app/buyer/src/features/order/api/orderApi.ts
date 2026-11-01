@@ -2,6 +2,7 @@ import httpClient from "../../../configurations/httpClient";
 import { API } from "../../../configurations/configuration";
 import type {
   AddressResponse,
+  AddressRequest,
   ComplaintCreateRequest,
   ComplaintResponse,
   ApiResponse,
@@ -28,6 +29,19 @@ export const orderApi = {
     }
 
     return response.data.result || [];
+  },
+
+  createAddress: async (request: AddressRequest): Promise<AddressResponse> => {
+    const response = await httpClient.post<ApiResponse<AddressResponse>>(
+      API.PROFILE.ADD_ADDRESS,
+      request
+    );
+
+    if (response.data.code !== 1000 || !response.data.result) {
+      throw new Error(response.data.message || "Failed to create address");
+    }
+
+    return response.data.result;
   },
 
   getMySummaryOrder: async (): Promise<OrderSummaryResponse[]> => {

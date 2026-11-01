@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xps.order.clients.*;
 import com.xps.order.dto.PurchaseCheckResponse;
+import com.xps.order.dto.identity.UserResponse;
 import com.xps.order.dto.payment.CreatePaymentRequest;
 import com.xps.order.dto.payment.PaymentCheckoutResponse;
 import com.xps.order.dto.payment.PaymentResponse;
@@ -94,6 +95,9 @@ public class OrderService {
     IdentityClient identityClient;
     PromotionClient promotionClient;
     CheckoutCompensationService checkoutCompensationService;
+    OrderLifecycleService orderLifecycleService;
+    CheckoutSagaService checkoutSagaService;
+    CheckoutSagaPersistenceService checkoutSagaPersistenceService;
 
     public OrderResponse getMyOrder() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -168,6 +172,12 @@ public class OrderService {
         BigDecimal orderLevelDiscountAmount = groups.stream()
                 .map(group -> nvl(group.getOrderLevelDiscountAmount()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal siteWideDiscountAmount = groups.stream()
+                .map(group -> nvl(group.getSiteWideDiscountAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal voucherDiscountAmount = groups.stream()
+                .map(group -> nvl(group.getVoucherDiscountAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalPrice =
                 groups.stream().map(OrderPreviewGroupResponse::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -176,6 +186,8 @@ public class OrderService {
                 .totalDiscount(totalDiscount)
                 .itemDiscountAmount(itemDiscountAmount)
                 .orderLevelDiscountAmount(orderLevelDiscountAmount)
+                .siteWideDiscountAmount(siteWideDiscountAmount)
+                .voucherDiscountAmount(voucherDiscountAmount)
                 .totalPrice(totalPrice)
                 .groups(groups)
                 .build();
@@ -185,6 +197,8 @@ public class OrderService {
     public List<OrderResponse> createOrder(OrderRequest request) throws Exception {
         List<OrderItemRequest> items = validateAndExtractItems(request);
         Map<String, List<OrderItemRequest>> grouped = groupItemsByShop(items);
+        String userId = getMyUserId();
+        String recipientEmail = resolveCurrentUserEmail();
 
         List<OrderResponse> responses = new ArrayList<>();
 
@@ -205,7 +219,9 @@ public class OrderService {
                     .paymentStatus(PaymentStatus.UNPAID)
                     .createdAt(Instant.now())
                     .receiverInfo(receiverInfo)
-                    .userId(getMyUserId())
+                    .userId(userId)
+                    .recipientEmail(recipientEmail)
+                    .shopId(shopId)
                     .build());
             final Order orderRef = order;
             Map<String, PromotionPricingResponse.ItemPricing> quotedPricingByVariantAndQuantity =
@@ -245,7 +261,12 @@ public class OrderService {
             java.math.BigDecimal totalAfterItemDiscount = savedItems.stream()
                     .map(i -> i.getFinalPrice() == null ? i.getSubtotal() : i.getFinalPrice())
                     .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
-            OrderPricingResult orderPricing = priceOrderLevel(totalAfterItemDiscount, request.getVoucherCode());
+            java.math.BigDecimal siteWideEligibleAmount = savedItems.stream()
+                    .filter(i -> nvl(i.getDiscountAmount()).signum() <= 0)
+                    .map(i -> i.getFinalPrice() == null ? i.getSubtotal() : i.getFinalPrice())
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            OrderPricingResult orderPricing =
+                    priceOrderLevel(totalAfterItemDiscount, siteWideEligibleAmount, request.getVoucherCode());
 
             order.setTotalAmount(totalBeforeDiscount);
             order.setTotalPrice(orderPricing.getFinalPrice());
@@ -273,6 +294,7 @@ public class OrderService {
 
             outboxEventRepository.save(OutboxEvent.builder()
                     .aggregateType("ORDER")
+                    .topic("order-stock-topic")
                     .aggregateId(order.getOrderId())
                     .type("ORDER_CREATED")
                     .payload(objectMapper.writeValueAsString(fullEvent))
@@ -300,6 +322,133 @@ public class OrderService {
         List<OrderItemRequest> items = validateAndExtractItems(request);
         Map<String, List<OrderItemRequest>> grouped = groupItemsByShop(items);
         String userId = getMyUserId();
+        Optional<CheckoutSaga> existingSaga = checkoutSagaService.findByCheckoutId(checkoutKey, userId);
+        if (existingSaga.isPresent()) {
+            CheckoutSaga saga = existingSaga.get();
+            if (saga.getState() == CheckoutSagaState.COMPENSATING
+                    || saga.getState() == CheckoutSagaState.COMPENSATED
+                    || saga.getState() == CheckoutSagaState.FAILED
+                    || saga.getState() == CheckoutSagaState.MANUAL_REVIEW) {
+                throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_CONFLICT);
+            }
+            return orderRepository.findAllByUserIdAndCheckoutKeyWithItems(userId, checkoutKey).stream()
+                    .map(orderMapper::toResponse)
+                    .toList();
+        }
+
+        ReceiverInfoRequest receiverRequest = request.getReceiverInfo();
+        if (receiverRequest == null) {
+            throw new AppException(ErrorCode.ADDRESS_IS_NULL);
+        }
+        PaymentMethod paymentMethod =
+                request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.COD;
+        List<Order> drafts = buildCheckoutOrderDrafts(
+                grouped,
+                userId,
+                resolveCurrentUserEmail(),
+                checkoutKey,
+                receiverInfoMapper.toReceiverInfo(receiverRequest),
+                paymentMethod,
+                request.getVoucherCode());
+
+        CheckoutSaga saga = CheckoutSaga.builder()
+                .checkoutId(checkoutKey)
+                .userId(userId)
+                .paymentMethod(paymentMethod)
+                .voucherCode(
+                        request.getVoucherCode() == null
+                                ? null
+                                : request.getVoucherCode().trim())
+                .returnUrl(request.getReturnUrl())
+                .cancelUrl(request.getCancelUrl())
+                .ipAddress(request.getIpAddress())
+                .stockReserved(false)
+                .voucherReserved(false)
+                .paymentCreated(false)
+                .build();
+        return checkoutSagaPersistenceService.start(saga, drafts).stream()
+                .map(orderMapper::toResponse)
+                .toList();
+    }
+
+    private List<Order> buildCheckoutOrderDrafts(
+            Map<String, List<OrderItemRequest>> grouped,
+            String userId,
+            String recipientEmail,
+            String checkoutKey,
+            ReceiverInfo receiverInfo,
+            PaymentMethod paymentMethod,
+            String voucherCode) {
+        List<Order> drafts = new ArrayList<>();
+        for (Map.Entry<String, List<OrderItemRequest>> entry : grouped.entrySet()) {
+            String shopId = entry.getKey();
+            List<OrderItemRequest> shopItems = entry.getValue();
+            Map<String, PromotionPricingResponse.ItemPricing> quotedPricingByVariantAndQuantity =
+                    quotePromotionPricing(shopItems);
+            Order order = Order.builder()
+                    .status(OrderStatus.PENDING)
+                    .paymentStatus(paymentMethod == PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING)
+                    .paymentMethod(paymentMethod)
+                    .createdAt(Instant.now())
+                    .receiverInfo(receiverInfo)
+                    .userId(userId)
+                    .recipientEmail(recipientEmail)
+                    .checkoutKey(checkoutKey)
+                    .shopId(shopId)
+                    .build();
+            List<OrderItem> orderItems = shopItems.stream()
+                    .map(item -> {
+                        PricedOrderItem priced = priceOrderItem(item, quotedPricingByVariantAndQuantity);
+                        OrderItem orderItem = OrderItem.builder()
+                                .order(order)
+                                .productId(item.getProductId())
+                                .variantInfo(item.getVariantId())
+                                .quantity(item.getQuantity())
+                                .unitPrice(priced.unitPrice())
+                                .discountAmount(priced.discountAmount())
+                                .finalPrice(priced.finalPrice())
+                                .shopId(shopId)
+                                .shopName(item.getShopName())
+                                .productName(item.getProductName())
+                                .productImage(item.getProductImage())
+                                .skuCode(item.getSkuCode())
+                                .subtotal(priced.subtotal())
+                                .build();
+                        return orderItem;
+                    })
+                    .toList();
+            order.setItems(orderItems);
+            order.setTotalAmount(
+                    orderItems.stream().map(item -> nvl(item.getSubtotal())).reduce(BigDecimal.ZERO, BigDecimal::add));
+            BigDecimal totalAfterItemDiscount = orderItems.stream()
+                    .map(item -> item.getFinalPrice() == null ? item.getSubtotal() : item.getFinalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal siteWideEligibleAmount = orderItems.stream()
+                    .filter(item -> nvl(item.getDiscountAmount()).signum() <= 0)
+                    .map(item -> item.getFinalPrice() == null ? item.getSubtotal() : item.getFinalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            OrderPricingResult pricing = priceOrderLevel(totalAfterItemDiscount, siteWideEligibleAmount, voucherCode);
+            order.setTotalPrice(pricing.getFinalPrice());
+            drafts.add(order);
+        }
+        return drafts;
+    }
+
+    private List<OrderResponse> checkoutOrderLegacy(OrderRequest request) throws Exception {
+        if (request == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        if (request.getIdempotencyKey() == null || request.getIdempotencyKey().isBlank()) {
+            throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_KEY_REQUIRED);
+        }
+        String checkoutKey = request.getIdempotencyKey().trim();
+        if (checkoutKey.length() > 100) {
+            throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_KEY_REQUIRED);
+        }
+
+        List<OrderItemRequest> items = validateAndExtractItems(request);
+        Map<String, List<OrderItemRequest>> grouped = groupItemsByShop(items);
+        String userId = getMyUserId();
         List<Order> previous = orderRepository.findAllByUserIdAndCheckoutKeyWithItems(userId, checkoutKey);
         if (!previous.isEmpty()) {
             boolean completeBatch = previous.size() == grouped.size()
@@ -311,6 +460,7 @@ public class OrderService {
             }
             return previous.stream().map(orderMapper::toResponse).toList();
         }
+        String recipientEmail = resolveCurrentUserEmail();
         ReceiverInfoRequest receiverRequest = request.getReceiverInfo();
 
         if (receiverRequest == null) {
@@ -322,6 +472,7 @@ public class OrderService {
         ReceiverInfo receiverInfo = receiverInfoMapper.toReceiverInfo(receiverRequest);
         List<OrderResponse> responses = new ArrayList<>();
         List<String> checkoutOrderIds = new ArrayList<>();
+        List<Order> codOrdersToConfirm = new ArrayList<>();
 
         for (Map.Entry<String, List<OrderItemRequest>> entry : grouped.entrySet()) {
             String shopId = entry.getKey();
@@ -333,6 +484,7 @@ public class OrderService {
                     .createdAt(Instant.now())
                     .receiverInfo(receiverInfo)
                     .userId(userId)
+                    .recipientEmail(recipientEmail)
                     .checkoutKey(checkoutKey)
                     .shopId(shopId)
                     .build();
@@ -377,7 +529,12 @@ public class OrderService {
             BigDecimal totalAfterItemDiscount = itemsEntity.stream()
                     .map(item -> item.getFinalPrice() == null ? item.getSubtotal() : item.getFinalPrice())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            OrderPricingResult orderPricing = priceOrderLevel(totalAfterItemDiscount, request.getVoucherCode());
+            BigDecimal siteWideEligibleAmount = itemsEntity.stream()
+                    .filter(item -> nvl(item.getDiscountAmount()).signum() <= 0)
+                    .map(item -> item.getFinalPrice() == null ? item.getSubtotal() : item.getFinalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            OrderPricingResult orderPricing =
+                    priceOrderLevel(totalAfterItemDiscount, siteWideEligibleAmount, request.getVoucherCode());
             order.setTotalPrice(orderPricing.getFinalPrice());
             order = orderRepository.save(order);
             List<OrderItem> savedItems = order.getItems();
@@ -438,10 +595,7 @@ public class OrderService {
                 order.setPaymentCompletedAt(paymentResponse.getPaidAt());
                 order.setPaymentTransactionId(paymentResponse.getGatewayTransactionId());
 
-                if (paymentMethod == PaymentMethod.COD) {
-                    order.setStatus(OrderStatus.CONFIRMED);
-                }
-                orderRepository.save(order);
+                order = orderRepository.save(order);
             } catch (Exception exception) {
                 checkoutCompensationService.enqueueForCheckout(checkoutOrderIds);
                 if (exception instanceof AppException appException) {
@@ -450,7 +604,21 @@ public class OrderService {
                 throw new AppException(ErrorCode.CHECKOUT_PAYMENT_FAILED);
             }
 
-            responses.add(orderMapper.toResponse(order));
+            if (paymentMethod == PaymentMethod.COD) {
+                codOrdersToConfirm.add(order);
+            } else {
+                responses.add(orderMapper.toResponse(order));
+            }
+        }
+
+        try {
+            codOrdersToConfirm.forEach(order -> order.setStatus(OrderStatus.CONFIRMED));
+            for (Order confirmedOrder : orderLifecycleService.saveConfirmedOrders(codOrdersToConfirm)) {
+                responses.add(orderMapper.toResponse(confirmedOrder));
+            }
+        } catch (Exception exception) {
+            checkoutCompensationService.enqueueForCheckout(checkoutOrderIds);
+            throw new AppException(ErrorCode.CHECKOUT_PAYMENT_FAILED);
         }
 
         return responses;
@@ -592,6 +760,7 @@ public class OrderService {
         }
 
         order = orderRepository.save(order);
+        enqueueLifecycleIfNeeded(order, nextStatus);
         if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
             checkoutCompensationService.enqueueForCheckout(List.of(orderId));
         }
@@ -616,6 +785,7 @@ public class OrderService {
         }
         order.setStatus(nextStatus);
         order = orderRepository.save(order);
+        enqueueLifecycleIfNeeded(order, nextStatus);
         if (nextStatus == OrderStatus.CANCELLED || nextStatus == OrderStatus.REJECTED) {
             checkoutCompensationService.enqueueForCheckout(List.of(orderId));
         }
@@ -677,6 +847,7 @@ public class OrderService {
         order.setRefundCompleted(true);
         order.setPaymentStatus(PaymentStatus.REFUNDED);
         orderRepository.save(order);
+        orderLifecycleService.enqueueLifecycle(order, "ORDER_REFUNDED");
     }
 
     @Transactional
@@ -723,10 +894,16 @@ public class OrderService {
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setPaymentCompletedAt(completedAt != null ? completedAt : Instant.now());
         order.setPaymentTransactionId(transactionId);
-        if (order.getStatus() == OrderStatus.PENDING || order.getStatus() == OrderStatus.CREATED) {
+        boolean becameConfirmed = order.getStatus() == OrderStatus.PENDING || order.getStatus() == OrderStatus.CREATED;
+        if (becameConfirmed) {
             order.setStatus(OrderStatus.CONFIRMED);
         }
-        orderRepository.save(order);
+        if (becameConfirmed) {
+            orderLifecycleService.saveConfirmedOrder(order);
+        } else {
+            orderRepository.save(order);
+        }
+        checkoutSagaService.markPaymentCompleted(orderId);
     }
 
     @Transactional
@@ -775,7 +952,13 @@ public class OrderService {
         order.setPaymentTransactionId(null);
         order.setStatus(OrderStatus.REJECTED);
         orderRepository.save(order);
-        checkoutCompensationService.enqueueForCheckout(List.of(orderId));
+        orderLifecycleService.enqueueLifecycle(order, "ORDER_REJECTED");
+        Optional<String> sagaId = checkoutSagaService.failForOrder(orderId, "PAYMENT_FAILED", reason);
+        if (sagaId.isPresent()) {
+            checkoutCompensationService.enqueueForSaga(sagaId.get());
+        } else {
+            checkoutCompensationService.enqueueForCheckout(List.of(orderId));
+        }
     }
 
     @Transactional
@@ -796,6 +979,19 @@ public class OrderService {
     private String getMyUserId() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication.getName();
+    }
+
+    private String resolveCurrentUserEmail() {
+        try {
+            var response = identityClient.getMyInfo();
+            UserResponse user = response != null ? response.getResult() : null;
+            if (user != null && user.getEmail() != null && !user.getEmail().isBlank()) {
+                return user.getEmail().trim();
+            }
+        } catch (Exception exception) {
+            log.warn("Unable to resolve recipient email for order lifecycle notification", exception);
+        }
+        return null;
     }
 
     private String getMyShopId() {
@@ -1185,7 +1381,11 @@ public class OrderService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalAfterItemDiscount =
                 items.stream().map(OrderPreviewItemResponse::getFinalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        OrderPricingResult orderPricing = priceOrderLevel(totalAfterItemDiscount, voucherCode);
+        BigDecimal siteWideEligibleAmount = items.stream()
+                .filter(item -> nvl(item.getDiscountAmount()).signum() <= 0)
+                .map(OrderPreviewItemResponse::getFinalPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        OrderPricingResult orderPricing = priceOrderLevel(totalAfterItemDiscount, siteWideEligibleAmount, voucherCode);
         BigDecimal orderLevelDiscountAmount = orderPricing.getTotalDiscountAmount();
         BigDecimal totalDiscount = itemDiscountAmount.add(orderLevelDiscountAmount);
         BigDecimal totalPrice = orderPricing.getFinalPrice();
@@ -1197,6 +1397,8 @@ public class OrderService {
                 .totalDiscount(totalDiscount)
                 .itemDiscountAmount(itemDiscountAmount)
                 .orderLevelDiscountAmount(orderLevelDiscountAmount)
+                .siteWideDiscountAmount(orderPricing.getSiteWideDiscountAmount())
+                .voucherDiscountAmount(orderPricing.getVoucherDiscountAmount())
                 .totalPrice(totalPrice)
                 .items(items)
                 .build();
@@ -1301,6 +1503,24 @@ public class OrderService {
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletedAt(completedAt != null ? completedAt : Instant.now());
         orderRepository.save(order);
+        orderLifecycleService.enqueueLifecycle(order, "ORDER_COMPLETED");
+    }
+
+    private void enqueueLifecycleIfNeeded(Order order, OrderStatus status) {
+        String eventType =
+                switch (status) {
+                    case CONFIRMED -> "ORDER_CONFIRMED";
+                    case PROCESSING -> "ORDER_PROCESSING";
+                    case SHIPPING -> "ORDER_SHIPPING";
+                    case COMPLETED -> "ORDER_COMPLETED";
+                    case CANCELLED -> "ORDER_CANCELLED";
+                    case REJECTED -> "ORDER_REJECTED";
+                    case REFUNDED -> "ORDER_REFUNDED";
+                    default -> null;
+                };
+        if (eventType != null) {
+            orderLifecycleService.enqueueLifecycle(order, eventType);
+        }
     }
 
     private void reserveStockOrThrow(String orderId, List<OrderItem> savedItems) {
@@ -1312,7 +1532,6 @@ public class OrderService {
                 savedItems.stream()
                         .map(item -> item.getVariantInfo() + " x" + item.getQuantity())
                         .toList());
-
         try {
             var response = productClient.reserveStock(request);
             log.info(
@@ -1340,7 +1559,12 @@ public class OrderService {
     }
 
     private void recordVoucherUsageIfNeeded(Order order, String voucherCode, OrderPricingResult orderPricing) {
-        if (order == null || voucherCode == null || voucherCode.isBlank()) {
+        if (order == null
+                || voucherCode == null
+                || voucherCode.isBlank()
+                || orderPricing == null
+                || orderPricing.getVoucherDiscountAmount() == null
+                || orderPricing.getVoucherDiscountAmount().signum() <= 0) {
             return;
         }
 
@@ -1380,8 +1604,9 @@ public class OrderService {
     private record PricedOrderItem(
             BigDecimal unitPrice, BigDecimal subtotal, BigDecimal discountAmount, BigDecimal finalPrice) {}
 
-    private OrderPricingResult priceOrderLevel(BigDecimal currentPrice, String voucherCode) {
-        return orderPricingEngine.calculate(currentPrice, getMyUserId(), voucherCode);
+    private OrderPricingResult priceOrderLevel(
+            BigDecimal currentPrice, BigDecimal siteWideEligibleAmount, String voucherCode) {
+        return orderPricingEngine.calculate(currentPrice, siteWideEligibleAmount, getMyUserId(), voucherCode);
     }
 
     private BigDecimal nvl(BigDecimal value) {

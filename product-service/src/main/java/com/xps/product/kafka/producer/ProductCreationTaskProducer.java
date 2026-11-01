@@ -20,7 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xps.product.dto.request.ProductRequest;
 import com.xps.product.entity.ProductCreationOutboxEvent;
 import com.xps.product.entity.ProductCreationOutboxStatus;
-import com.xps.product.kafka.task.ProductCreationTask;
+import com.xps.product.kafka.dto.ProductCreationTask;
 import com.xps.product.repository.ProductCreationOutboxRepository;
 
 import lombok.extern.slf4j.Slf4j;

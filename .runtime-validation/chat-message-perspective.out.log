@@ -1,0 +1,195 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< com.xps:chat-service >------------------------
+[INFO] Building chat-service 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.5.0:run (default-cli) > test-compile @ chat-service >>>
+[INFO] 
+[INFO] --- jacoco:0.8.12:prepare-agent (default) @ chat-service ---
+[INFO] argLine set to "-javaagent:C:\\Users\\Laptop 199x\\.m2\\repository\\org\\jacoco\\org.jacoco.agent\\0.8.12\\org.jacoco.agent-0.8.12-runtime.jar=destfile=N:\\Ecommerce-thesis\\chat-service\\target\\jacoco.exec,excludes=com/xps/profile/dto/**:com/xps/profile/entity/**:com/xps/profile/mapper/**:com/xps/profile/configuration/**"
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ chat-service ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ chat-service ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 33 source files with javac [debug parameters release 21] to target\classes
+[INFO] MapStruct: Using accessor naming strategy: org.mapstruct.ap.spi.DefaultAccessorNamingStrategy
+[INFO] MapStruct: Using builder provider: org.mapstruct.ap.spi.DefaultBuilderProvider
+[INFO] MapStruct: Using enum naming strategy: org.mapstruct.ap.spi.DefaultEnumMappingStrategy
+[INFO]  MapStruct: processing: com.xps.chat.mapper.ChatMessageMapper.
+[INFO] - MapStruct: creating bean mapping method implementation for com.xps.chat.dto.response.ChatMessageResponse toChatMessageResponse(com.xps.chat.entity.ChatMessage chatMessage).
+[INFO] -- MapStruct: mapping property: chatMessage.getId() to: id(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: chatMessage.getId().
+[INFO] -- MapStruct: mapping property: chatMessage.getConversationId() to: conversationId(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: chatMessage.getConversationId().
+[INFO] -- MapStruct: mapping property: chatMessage.getMessage() to: message(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: chatMessage.getMessage().
+[INFO] -- MapStruct: mapping property: chatMessage.getSender() to: sender(com.xps.chat.entity.ParticipantInfo).
+[INFO] -- MapStruct: selecting property mapping: chatMessage.getSender().
+[INFO] -- MapStruct: mapping property: chatMessage.getCreatedDate() to: createdDate(java.time.Instant).
+[INFO] -- MapStruct: selecting property mapping: chatMessage.getCreatedDate().
+[WARNING] /N:/Ecommerce-thesis/chat-service/src/main/java/com/xps/chat/mapper/ChatMessageMapper.java:[13,25] Unmapped target property: "me".
+[INFO] - MapStruct: creating bean mapping method implementation for com.xps.chat.entity.ChatMessage toChatMessage(com.xps.chat.dto.request.ChatMessageRequest request).
+[INFO] -- MapStruct: mapping property: request.getConversationId() to: conversationId(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: request.getConversationId().
+[INFO] -- MapStruct: mapping property: request.getMessage() to: message(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: request.getMessage().
+[WARNING] /N:/Ecommerce-thesis/chat-service/src/main/java/com/xps/chat/mapper/ChatMessageMapper.java:[15,17] Unmapped target properties: "id, sender, createdDate".
+[INFO] - MapStruct: creating iterable mapping method implementation for java.util.List<com.xps.chat.dto.response.ChatMessageResponse> toChatMessageResponses(java.util.List<com.xps.chat.entity.ChatMessage> chatMessages).
+[INFO] -- MapStruct: selecting element mapping: com.xps.chat.dto.response.ChatMessageResponse #toChatMessageResponse(chatMessage).
+[INFO]  MapStruct: processing: com.xps.chat.mapper.ConversationMapper.
+[INFO] - MapStruct: creating bean mapping method implementation for com.xps.chat.dto.response.ConversationResponse toConversationResponse(com.xps.chat.entity.Conversation conversation).
+[INFO] -- MapStruct: mapping property: conversation.getId() to: id(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: conversation.getId().
+[INFO] -- MapStruct: mapping property: conversation.getType() to: type(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: conversation.getType().
+[INFO] -- MapStruct: mapping property: conversation.getParticipantsHash() to: participantsHash(java.lang.String).
+[INFO] -- MapStruct: selecting property mapping: conversation.getParticipantsHash().
+[INFO] -- MapStruct: mapping property: conversation.getParticipants() to: participants(java.util.List<com.xps.chat.entity.ParticipantInfo>).
+[INFO] -- MapStruct: selecting property mapping: conversation.getParticipants().
+[INFO] -- MapStruct: mapping property: conversation.getCreatedDate() to: createdDate(java.time.Instant).
+[INFO] -- MapStruct: selecting property mapping: conversation.getCreatedDate().
+[INFO] -- MapStruct: mapping property: conversation.getModifiedDate() to: modifiedDate(java.time.Instant).
+[INFO] -- MapStruct: selecting property mapping: conversation.getModifiedDate().
+[WARNING] /N:/Ecommerce-thesis/chat-service/src/main/java/com/xps/chat/mapper/ConversationMapper.java:[12,26] Unmapped target properties: "conversationAvatar, conversationName, unreadCount, lastReadAt".
+[INFO] - MapStruct: creating iterable mapping method implementation for java.util.List<com.xps.chat.dto.response.ConversationResponse> toConversationResponseList(java.util.List<com.xps.chat.entity.Conversation> conversations).
+[INFO] -- MapStruct: selecting element mapping: com.xps.chat.dto.response.ConversationResponse #toConversationResponse(conversation).
+[INFO] /N:/Ecommerce-thesis/chat-service/src/main/java/com/xps/chat/exception/GlobalExceptionHandler.java: N:\Ecommerce-thesis\chat-service\src\main\java\com\xps\chat\exception\GlobalExceptionHandler.java uses unchecked or unsafe operations.
+[INFO] /N:/Ecommerce-thesis/chat-service/src/main/java/com/xps/chat/exception/GlobalExceptionHandler.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- spotless:2.43.0:apply (default) @ chat-service ---
+[INFO] Spotless.Java is keeping 34 files clean - 0 were changed to be clean, 0 were already clean, 34 were skipped because caching determined they were already clean
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ chat-service ---
+[INFO] skip non existing resourceDirectory N:\Ecommerce-thesis\chat-service\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ chat-service ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug parameters release 21] to target\test-classes
+[WARNING] The following options were not recognized by any processor: '[mapstruct.verbose, mapstruct.defaultComponentModel, mapstruct.suppressGeneratorTimestamp]'
+[INFO] 
+[INFO] <<< spring-boot:3.5.0:run (default-cli) < test-compile @ chat-service <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.5.0:run (default-cli) @ chat-service ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.0)
+
+2026-08-24T20:53:40.164+07:00  INFO 30484 --- [chat-service] [           main] com.xps.chat.ChatApplication             : Starting ChatApplication using Java 21.0.2 with PID 30484 (N:\Ecommerce-thesis\chat-service\target\classes started by XPS in N:\Ecommerce-thesis\chat-service)
+2026-08-24T20:53:40.164+07:00  INFO 30484 --- [chat-service] [           main] com.xps.chat.ChatApplication             : No active profile set, falling back to 1 default profile: "default"
+2026-08-24T20:53:40.910+07:00  INFO 30484 --- [chat-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data MongoDB repositories in DEFAULT mode.
+2026-08-24T20:53:40.973+07:00  INFO 30484 --- [chat-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 58 ms. Found 2 MongoDB repository interfaces.
+2026-08-24T20:53:41.149+07:00  INFO 30484 --- [chat-service] [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=ff7f51fc-c976-3b98-bbcf-bebdeabecf70
+2026-08-24T20:53:41.482+07:00  INFO 30484 --- [chat-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8085 (http)
+2026-08-24T20:53:41.496+07:00  INFO 30484 --- [chat-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-08-24T20:53:41.497+07:00  INFO 30484 --- [chat-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.41]
+2026-08-24T20:53:41.565+07:00  INFO 30484 --- [chat-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/chat]   : Initializing Spring embedded WebApplicationContext
+2026-08-24T20:53:41.566+07:00  INFO 30484 --- [chat-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1350 ms
+2026-08-24T20:53:41.827+07:00  INFO 30484 --- [chat-service] [           main] org.mongodb.driver.client                : MongoClient with metadata {"driver": {"name": "mongo-java-driver|sync|spring-boot", "version": "5.4.0"}, "os": {"type": "Windows", "name": "Windows 11", "architecture": "amd64", "version": "10.0"}, "platform": "Java/Oracle Corporation/21.0.2+13-LTS-58"} created with settings MongoClientSettings{readPreference=primary, writeConcern=WriteConcern{w=null, wTimeout=null ms, journal=null}, retryWrites=true, retryReads=true, readConcern=ReadConcern{level=null}, credential=MongoCredential{mechanism=null, userName='root', source='admin', password=<hidden>, mechanismProperties=<hidden>}, transportSettings=null, commandListeners=[], codecRegistry=ProvidersCodecRegistry{codecProviders=[ValueCodecProvider{}, BsonValueCodecProvider{}, DBRefCodecProvider{}, DBObjectCodecProvider{}, DocumentCodecProvider{}, CollectionCodecProvider{}, IterableCodecProvider{}, MapCodecProvider{}, GeoJsonCodecProvider{}, GridFSFileCodecProvider{}, Jsr310CodecProvider{}, JsonObjectCodecProvider{}, BsonCodecProvider{}, EnumCodecProvider{}, com.mongodb.client.model.mql.ExpressionCodecProvider@2506b881, com.mongodb.Jep395RecordCodecProvider@5d7dd549, com.mongodb.KotlinCodecProvider@486bd064]}, loggerSettings=LoggerSettings{maxDocumentLength=1000}, clusterSettings={hosts=[localhost:27017], srvServiceName=mongodb, mode=SINGLE, requiredClusterType=UNKNOWN, requiredReplicaSetName='null', serverSelector='null', clusterListeners='[]', serverSelectionTimeout='30000 ms', localThreshold='15 ms'}, socketSettings=SocketSettings{connectTimeoutMS=10000, readTimeoutMS=0, receiveBufferSize=0, proxySettings=ProxySettings{host=null, port=null, username=null, password=null}}, heartbeatSocketSettings=SocketSettings{connectTimeoutMS=10000, readTimeoutMS=10000, receiveBufferSize=0, proxySettings=ProxySettings{host=null, port=null, username=null, password=null}}, connectionPoolSettings=ConnectionPoolSettings{maxSize=100, minSize=0, maxWaitTimeMS=120000, maxConnectionLifeTimeMS=0, maxConnectionIdleTimeMS=0, maintenanceInitialDelayMS=0, maintenanceFrequencyMS=60000, connectionPoolListeners=[], maxConnecting=2}, serverSettings=ServerSettings{heartbeatFrequencyMS=10000, minHeartbeatFrequencyMS=500, serverMonitoringMode=AUTO, serverListeners='[]', serverMonitorListeners='[]'}, sslSettings=SslSettings{enabled=false, invalidHostNameAllowed=false, context=null}, applicationName='null', compressorList=[], uuidRepresentation=JAVA_LEGACY, serverApi=null, autoEncryptionSettings=null, dnsClient=null, inetAddressResolver=null, contextProvider=null, timeoutMS=null}
+2026-08-24T20:53:41.844+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Monitor thread successfully connected to server with description ServerDescription{address=localhost:27017, type=STANDALONE, cryptd=false, state=CONNECTED, ok=true, minWireVersion=0, maxWireVersion=21, maxDocumentSize=16777216, logicalSessionTimeoutMinutes=30, roundTripTimeNanos=19667200, minRoundTripTimeNanos=0}
+2026-08-24T20:53:41.904+07:00  WARN 30484 --- [chat-service] [           main] o.s.data.convert.CustomConversions       : Registering converter from interface java.util.List to interface org.springframework.data.domain.Vector as reading converter although it doesn't convert from a store-supported type; You might want to check your annotation setup at the converter implementation
+2026-08-24T20:53:42.001+07:00  WARN 30484 --- [chat-service] [           main] o.s.data.convert.CustomConversions       : Registering converter from interface java.util.List to interface org.springframework.data.domain.Vector as reading converter although it doesn't convert from a store-supported type; You might want to check your annotation setup at the converter implementation
+2026-08-24T20:53:43.088+07:00  INFO 30484 --- [chat-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8085 (http) with context path '/chat'
+2026-08-24T20:53:43.104+07:00  INFO 30484 --- [chat-service] [           main] com.xps.chat.ChatApplication             : Started ChatApplication in 3.46 seconds (process running for 4.068)
+2026-08-24T20:53:52.178+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/chat]   : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-08-24T20:53:52.178+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-08-24T20:53:52.178+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-08-24T20:54:22.000+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-4] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=642b8ee0-05d7-4e47-9ce4-d795c80e011b, conversationId=6a7d7f15ae3bbdb4392e4072
+2026-08-24T20:54:22.228+07:00  INFO 30484 --- [chat-service] [io-8085-exec-10] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=642b8ee0-05d7-4e47-9ce4-d795c80e011b, conversationId=6a7d7f15ae3bbdb4392e4072
+2026-08-24T20:54:27.125+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-2] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=642b8ee0-05d7-4e47-9ce4-d795c80e011b, conversationId=6a7d7f15ae3bbdb4392e4072
+2026-08-24T20:54:32.073+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-9] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=9a6fe6a5-b639-4dd4-a526-0fbc3bb5dc2f, conversationId=6a7d7f15ae3bbdb4392e4072
+2026-08-24T20:54:35.935+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-2] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=9a6fe6a5-b639-4dd4-a526-0fbc3bb5dc2f, conversationId=69e09f19f3a3a8050ad24ecb
+2026-08-24T20:54:37.840+07:00  INFO 30484 --- [chat-service] [nio-8085-exec-6] c.x.chat.websocket.ChatWebSocketHandler  : Chat websocket connected: userId=9a6fe6a5-b639-4dd4-a526-0fbc3bb5dc2f, conversationId=6a7d7f15ae3bbdb4392e4072
+2026-08-25T00:33:05.187+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Exception in monitor thread while connecting to server localhost:27017
+
+com.mongodb.MongoSocketReadTimeoutException: Timeout while receiving message
+	at com.mongodb.internal.connection.InternalStreamConnection.createReadTimeoutException(InternalStreamConnection.java:819) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.translateReadException(InternalStreamConnection.java:807) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:857) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveCommandMessageResponse(InternalStreamConnection.java:517) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receive(InternalStreamConnection.java:469) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.lookupServerDescription(DefaultServerMonitor.java:249) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.run(DefaultServerMonitor.java:176) ~[mongodb-driver-core-5.4.0.jar:na]
+Caused by: java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:278) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:304) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.read(NioSocketImpl.java:346) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl$1.read(NioSocketImpl.java:796) ~[na:na]
+	at java.base/java.net.Socket$SocketInputStream.read(Socket.java:1099) ~[na:na]
+	at com.mongodb.internal.connection.SocketStream.read(SocketStream.java:182) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:824) ~[mongodb-driver-core-5.4.0.jar:na]
+	... 4 common frames omitted
+
+2026-08-25T00:33:05.478+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Monitor thread successfully connected to server with description ServerDescription{address=localhost:27017, type=STANDALONE, cryptd=false, state=CONNECTED, ok=true, minWireVersion=0, maxWireVersion=21, maxDocumentSize=16777216, logicalSessionTimeoutMinutes=30, roundTripTimeNanos=157271900, minRoundTripTimeNanos=0}
+2026-08-25T03:05:51.959+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Exception in monitor thread while connecting to server localhost:27017
+
+com.mongodb.MongoSocketReadTimeoutException: Timeout while receiving message
+	at com.mongodb.internal.connection.InternalStreamConnection.createReadTimeoutException(InternalStreamConnection.java:819) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.translateReadException(InternalStreamConnection.java:807) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:857) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveCommandMessageResponse(InternalStreamConnection.java:517) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receive(InternalStreamConnection.java:469) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.lookupServerDescription(DefaultServerMonitor.java:249) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.run(DefaultServerMonitor.java:176) ~[mongodb-driver-core-5.4.0.jar:na]
+Caused by: java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:278) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:304) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.read(NioSocketImpl.java:346) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl$1.read(NioSocketImpl.java:796) ~[na:na]
+	at java.base/java.net.Socket$SocketInputStream.read(Socket.java:1099) ~[na:na]
+	at com.mongodb.internal.connection.SocketStream.read(SocketStream.java:182) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:824) ~[mongodb-driver-core-5.4.0.jar:na]
+	... 4 common frames omitted
+
+2026-08-25T03:05:52.114+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Monitor thread successfully connected to server with description ServerDescription{address=localhost:27017, type=STANDALONE, cryptd=false, state=CONNECTED, ok=true, minWireVersion=0, maxWireVersion=21, maxDocumentSize=16777216, logicalSessionTimeoutMinutes=30, roundTripTimeNanos=13575700, minRoundTripTimeNanos=0}
+2026-08-25T04:07:53.101+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Exception in monitor thread while connecting to server localhost:27017
+
+com.mongodb.MongoSocketReadTimeoutException: Timeout while receiving message
+	at com.mongodb.internal.connection.InternalStreamConnection.createReadTimeoutException(InternalStreamConnection.java:819) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.translateReadException(InternalStreamConnection.java:807) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:857) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveCommandMessageResponse(InternalStreamConnection.java:517) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receive(InternalStreamConnection.java:469) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.lookupServerDescription(DefaultServerMonitor.java:249) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.run(DefaultServerMonitor.java:176) ~[mongodb-driver-core-5.4.0.jar:na]
+Caused by: java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:278) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:304) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.read(NioSocketImpl.java:346) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl$1.read(NioSocketImpl.java:796) ~[na:na]
+	at java.base/java.net.Socket$SocketInputStream.read(Socket.java:1099) ~[na:na]
+	at com.mongodb.internal.connection.SocketStream.read(SocketStream.java:182) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:824) ~[mongodb-driver-core-5.4.0.jar:na]
+	... 4 common frames omitted
+
+2026-08-25T04:07:53.109+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Monitor thread successfully connected to server with description ServerDescription{address=localhost:27017, type=STANDALONE, cryptd=false, state=CONNECTED, ok=true, minWireVersion=0, maxWireVersion=21, maxDocumentSize=16777216, logicalSessionTimeoutMinutes=30, roundTripTimeNanos=4602900, minRoundTripTimeNanos=0}
+2026-08-25T06:33:50.422+07:00  INFO 30484 --- [chat-service] [localhost:27017] org.mongodb.driver.cluster               : Exception in monitor thread while connecting to server localhost:27017
+
+com.mongodb.MongoSocketReadException: Exception receiving message
+	at com.mongodb.internal.connection.InternalStreamConnection.translateReadException(InternalStreamConnection.java:809) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:857) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveCommandMessageResponse(InternalStreamConnection.java:517) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receive(InternalStreamConnection.java:469) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.lookupServerDescription(DefaultServerMonitor.java:249) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.DefaultServerMonitor$ServerMonitor.run(DefaultServerMonitor.java:176) ~[mongodb-driver-core-5.4.0.jar:na]
+Caused by: java.net.SocketException: Connection reset
+	at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:318) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl.read(NioSocketImpl.java:346) ~[na:na]
+	at java.base/sun.nio.ch.NioSocketImpl$1.read(NioSocketImpl.java:796) ~[na:na]
+	at java.base/java.net.Socket$SocketInputStream.read(Socket.java:1099) ~[na:na]
+	at com.mongodb.internal.connection.SocketStream.read(SocketStream.java:182) ~[mongodb-driver-core-5.4.0.jar:na]
+	at com.mongodb.internal.connection.InternalStreamConnection.receiveResponseBuffers(InternalStreamConnection.java:824) ~[mongodb-driver-core-5.4.0.jar:na]
+	... 4 common frames omitted
+

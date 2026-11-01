@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, MessageCircle, Send, X } from "lucide-react";
+import { Bot } from "lucide-react";
 import { useChat } from "./ChatProvider";
 import {
   buildChatWebSocketUrl,
@@ -315,7 +315,7 @@ export const ChatDock = () => {
   return (
     <>
       <button className="chat-launcher" onClick={toggleChat} aria-label={t("chat.open")}>
-        <MessageCircle size={20} />
+        {t("chat.open")}
         {unreadCount > 0 ? <span className="chat-launcher-badge">{unreadCount}</span> : null}
       </button>
 
@@ -327,7 +327,7 @@ export const ChatDock = () => {
               <h2>{chatTitle}</h2>
             </div>
             <button className="chat-close-btn" onClick={closeChat} aria-label={t("chat.close")}>
-              <X size={18} />
+              {t("chat.close")}
             </button>
           </div>
 
@@ -468,7 +468,6 @@ export const ChatDock = () => {
                     rows={3}
                   />
                   <button onClick={() => void handleSend()} disabled={sending || !draft.trim()}>
-                    <Send size={16} />
                     {t("chat.send")}
                   </button>
                 </div>

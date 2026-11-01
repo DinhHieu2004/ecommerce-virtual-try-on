@@ -1,11 +1,13 @@
 package com.xps.product.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.xps.product.entity.Product;
 import com.xps.product.entity.ProductProgress;
 import com.xps.product.entity.ProductStatus;
+import com.xps.product.event.ProductSearchIndexRequestedEvent;
 import com.xps.product.exception.AppException;
 import com.xps.product.exception.ErrorCode;
 import com.xps.product.repository.ProductProgressRepository;
@@ -21,6 +23,7 @@ public class ProductProgressService {
 
     ProductProgressRepository progressRepository;
     ProductRepository productRepository;
+    ApplicationEventPublisher eventPublisher;
 
     public void initProgress(String productId) {
         if (!progressRepository.existsByProductId(productId)) {
@@ -83,6 +86,7 @@ public class ProductProgressService {
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
         if (product.getStatus() == ProductStatus.creating) {
             product.setStatus(ProductStatus.unused);
+            eventPublisher.publishEvent(new ProductSearchIndexRequestedEvent(product.getProductId()));
         }
         return true;
     }

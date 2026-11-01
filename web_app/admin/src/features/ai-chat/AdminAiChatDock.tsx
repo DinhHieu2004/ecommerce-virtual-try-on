@@ -80,7 +80,7 @@ export function AdminAiChatDock() {
               <h2>{t("aiChat.adminTitle")}</h2>
             </div>
             <button onClick={() => setOpen(false)} aria-label={t("aiChat.close")}>
-              x
+              {t("aiChat.close")}
             </button>
           </header>
 

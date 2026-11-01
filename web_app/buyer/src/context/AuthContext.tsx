@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { authApi, getAccessToken } from "../features/auth/api/authApi";
+import { authApi, clearAuthData, getAccessToken } from "../features/auth/api/authApi";
 import type { ProfileResponse } from "../features/auth/api/authApi";
 
 interface AuthContextType {
@@ -30,10 +30,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 return;
             }
 
-            setIsAuthenticated(true);
-            setProfile(null);
+            try {
+                const response = await authApi.getCurrentUser(token);
+                if (response.code !== 1000 || !response.result) {
+                    throw new Error(response.message || "Invalid session");
+                }
 
-            setLoading(false);
+                setIsAuthenticated(true);
+                setProfile(null);
+            } catch {
+                clearAuthData();
+                setIsAuthenticated(false);
+                setProfile(null);
+            } finally {
+                setLoading(false);
+            }
         };
 
         initAuth();
@@ -56,8 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 console.error("Logout error:", error);
             }
         }
-        localStorage.removeItem("authData");
-        localStorage.removeItem("currentUser");
+        clearAuthData();
         setProfile(null);
         setIsAuthenticated(false);
     };

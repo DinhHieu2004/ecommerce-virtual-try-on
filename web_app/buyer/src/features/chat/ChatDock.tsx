@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bot, MessageCircle, Send, X } from "lucide-react";
 import { useChat } from "./ChatProvider";
+import { getAccessToken } from "../auth/api/authApi";
 import {
   buildChatWebSocketUrl,
   createConversation,
@@ -54,10 +55,12 @@ export const ChatDock = () => {
   const [refreshTick, setRefreshTick] = useState(0);
   const socketRef = useRef<WebSocket | null>(null);
 
+  const isAuthenticated = Boolean(getAccessToken());
   const activeConversation = conversation;
   const activeConversationId = activeConversation?.id ?? null;
   const isAiMode = mode === "ai";
-  const canCompose = isAiMode || Boolean(activeConversation || activeTarget);
+  const canCompose = isAuthenticated && (isAiMode || Boolean(activeConversation || activeTarget));
+  const displayedError = !isAuthenticated ? t("chat.loginRequired") : error;
   const chatTitle = isAiMode
     ? t("chat.aiAssistant")
     : activeConversation
@@ -69,7 +72,7 @@ export const ChatDock = () => {
 
   const unreadCount = useMemo(() => {
     return conversations.reduce((sum, item) => sum + (item.unreadCount ?? 0), 0);
-  }, [conversations, refreshTick]);
+  }, [conversations]);
 
   const upsertConversation = (nextConversation: Conversation) => {
     setConversations((current) => [
@@ -79,7 +82,7 @@ export const ChatDock = () => {
   };
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !isAuthenticated) {
       return;
     }
 
@@ -88,10 +91,10 @@ export const ChatDock = () => {
     }, 12000);
 
     return () => window.clearInterval(intervalId);
-  }, [isOpen]);
+  }, [isAuthenticated, isOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !isAuthenticated) {
       return;
     }
 
@@ -105,10 +108,10 @@ export const ChatDock = () => {
     };
 
     void refreshRecent();
-  }, [isOpen, refreshTick]);
+  }, [isAuthenticated, isOpen, refreshTick, t]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !isAuthenticated) {
       return;
     }
 
@@ -158,11 +161,11 @@ export const ChatDock = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeTarget, isOpen]);
+  }, [activeTarget, isAuthenticated, isOpen, t]);
 
   useEffect(() => {
     const url = buildChatWebSocketUrl(activeConversationId);
-    if (!url || !activeConversationId || !isOpen) {
+    if (!url || !activeConversationId || !isOpen || !isAuthenticated) {
       return;
     }
 
@@ -205,9 +208,14 @@ export const ChatDock = () => {
         socketRef.current = null;
       }
     };
-  }, [activeConversationId, isOpen]);
+  }, [activeConversationId, isAuthenticated, isOpen, t]);
 
   const handleSend = async () => {
+    if (!isAuthenticated) {
+      setError(t("chat.loginRequired"));
+      return;
+    }
+
     if (!draft.trim() || (!isAiMode && !activeConversationId)) {
       return;
     }
@@ -457,7 +465,7 @@ export const ChatDock = () => {
                 )}
               </div>
 
-              {error ? <div className="chat-error">{error}</div> : null}
+              {displayedError ? <div className="chat-error">{displayedError}</div> : null}
 
               {canCompose ? (
                 <div className="chat-compose">

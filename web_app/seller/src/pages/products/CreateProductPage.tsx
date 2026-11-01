@@ -709,7 +709,7 @@ export function CreateProductPage() {
                         onClick={() => removeProductImage(item.id)}
                         aria-label={t("productForm.removeImage")}
                       >
-                        X
+                        {t("productForm.removeImage")}
                       </button>
                       <figcaption>{item.file.name}</figcaption>
                     </figure>

@@ -1,6 +1,7 @@
 package com.xps.order.entity;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -22,13 +23,40 @@ public class OutboxEvent {
     @GeneratedValue(strategy = GenerationType.UUID)
     String id;
 
+    // ID ổn định của event; consumer dùng để chống xử lý message trùng.
+    @Column(name = "event_id", nullable = false, unique = true, length = 36)
+    String eventId;
+
+    @Column(nullable = false, length = 150)
+    String topic;
+
+    @Column(name = "event_version", nullable = false)
+    int eventVersion;
+
+    /*
+     * checkoutId hoặc sagaId để theo dõi toàn bộ workflow.
+     */
+    @Column(name = "correlation_id", length = 100)
+    String correlationId;
+
+    /*
+     * Loại aggregate, ví dụ ORDER, RETURN_REQUEST.
+     */
+    @Column(name = "aggregate_type", nullable = false, length = 50)
     String aggregateType;
-
+    /*
+     * ID của aggregate, ví dụ orderId.
+     * Giá trị này cũng được dùng làm Kafka message key.
+     */
+    @Column(name = "aggregate_id", nullable = false, length = 100)
     String aggregateId;
-
+    /*
+     * Loại event, ví dụ ORDER_CONFIRMED.
+     */
+    @Column(nullable = false, length = 100)
     String type;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(nullable = false, columnDefinition = "TEXT")
     String payload;
 
     boolean sent;
@@ -54,7 +82,17 @@ public class OutboxEvent {
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
-        if (createdAt == null) createdAt = now;
-        if (nextAttemptAt == null) nextAttemptAt = now;
+        if (eventId == null) {
+            eventId = UUID.randomUUID().toString();
+        }
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (eventVersion == 0) {
+            eventVersion = 1;
+        }
+        if (nextAttemptAt == null) {
+            nextAttemptAt = now;
+        }
     }
 }

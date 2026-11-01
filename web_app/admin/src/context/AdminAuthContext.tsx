@@ -73,6 +73,18 @@ export function AdminAuthProvider({ children }: PropsWithChildren) {
     }
   }, [token, refreshUser]);
 
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      setToken(null);
+      setUser(null);
+      setBootstrapError(null);
+      setIsBootstrapping(false);
+    };
+
+    window.addEventListener("admin-auth-expired", handleExpiredSession);
+    return () => window.removeEventListener("admin-auth-expired", handleExpiredSession);
+  }, []);
+
   const login = useCallback(async (request: LoginRequest) => {
     setBootstrapError(null);
     try {

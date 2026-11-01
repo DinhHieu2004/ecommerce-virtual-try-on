@@ -68,7 +68,6 @@ export function OrderDetailPage() {
         <div>
           <p className="admin-kicker">{t("orders.detailKicker")}</p>
           <h1>{t("orders.detailTitle")}</h1>
-          <p>{t("orders.detailSubtitle")}</p>
         </div>
         <button className="admin-back-btn" onClick={() => navigate("/orders")}>
           {t("orders.back")}
@@ -173,7 +172,6 @@ export function OrderDetailPage() {
               <div className="admin-detail-head">
                 <div>
                   <h3 style={{ margin: 0 }}>{t("orders.update")}</h3>
-                  <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("orders.updateSubtitle")}</p>
                 </div>
               </div>
 

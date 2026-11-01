@@ -37,6 +37,14 @@ public class SiteWideDiscountService {
         return toResponse(find(discountId));
     }
 
+    public SiteWideDiscountResponse findActiveDiscountForCustomers() {
+        return repository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(this::isActiveNow)
+                .findFirst()
+                .map(this::toResponse)
+                .orElse(null);
+    }
+
     @Transactional
     public SiteWideDiscountResponse create(SiteWideDiscountUpsertRequest request) {
         validate(request, null);
@@ -96,6 +104,7 @@ public class SiteWideDiscountService {
         discount.setDescription(request.getDescription());
         discount.setDiscountType(request.getDiscountType());
         discount.setDiscountValue(request.getDiscountValue().setScale(2, RoundingMode.HALF_UP));
+        discount.setStackableWithShopPromotions(!Boolean.FALSE.equals(request.getStackableWithShopPromotions()));
         discount.setStartTime(request.getStartTime());
         discount.setEndTime(request.getEndTime());
         discount.setStatus(resolveStatus(request.getStartTime(), request.getEndTime(), Instant.now()));
@@ -123,6 +132,7 @@ public class SiteWideDiscountService {
                 .description(discount.getDescription())
                 .discountType(discount.getDiscountType())
                 .discountValue(discount.getDiscountValue())
+                .stackableWithShopPromotions(discount.isStackableWithShopPromotions())
                 .startTime(discount.getStartTime())
                 .endTime(discount.getEndTime())
                 .status(discount.getStatus())
@@ -139,6 +149,7 @@ public class SiteWideDiscountService {
                 .discountSource("SITE_WIDE")
                 .discountType(discount.getDiscountType().name())
                 .discountValue(discount.getDiscountValue().setScale(2, RoundingMode.HALF_UP))
+                .stackableWithShopPromotions(discount.isStackableWithShopPromotions())
                 .status(discount.getStatus().name())
                 .startTime(discount.getStartTime())
                 .endTime(discount.getEndTime())

@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.xps.product.kafka.task.VariantTask;
+import com.xps.product.kafka.dto.VariantTask;
 
 @Component
 public class ProductVariantTaskProducer {

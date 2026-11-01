@@ -3,10 +3,20 @@ server:
 
 app:
   api-prefix: /api/v1
+  rate-limit:
+    global:
+      replenish-rate: 20
+      burst-capacity: 100
+      requested-tokens: 1
 
 spring:
   application:
     name: api-gateway
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
   cloud:
     gateway:
       httpclient:
@@ -34,6 +44,54 @@ spring:
             allowCredentials: true
 
       routes:
+        # identity_login
+        - id: identity_login
+          uri: http://localhost:8080
+          predicates:
+            - Path=${app.api-prefix}/identity/auth/token
+            - Method=POST
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 5
+                redis-rate-limiter.requestedTokens: 1
+
+        # Burst 3 requests per IP; refill 1 request/minute.
+        - id: identity_register
+          uri: http://localhost:8080
+          predicates:
+            - Path=${app.api-prefix}/identity/users/registration
+            - Method=POST
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 180
+                redis-rate-limiter.requestedTokens: 60
+
+        # Reserved route: identity-service does not yet implement forgot-password.
+        # Burst 2 requests per IP; refill 1 request/minute.
+        - id: identity_forgot_password
+          uri: http://localhost:8080
+          predicates:
+            - Path=${app.api-prefix}/identity/auth/forgot-password
+            - Method=POST
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 120
+                redis-rate-limiter.requestedTokens: 60
+
+        # Identity - Other APIs
+
         - id: identity_service
           uri: http://localhost:8080
           predicates:
@@ -68,6 +126,8 @@ spring:
           uri: http://localhost:8085
           predicates:
             - Path=${app.api-prefix}/chat/**
+          metadata:
+            response-timeout: 30000
           filters:
             - StripPrefix=2
         - id: vendor_service
@@ -76,6 +136,22 @@ spring:
             - Path=${app.api-prefix}/vendor/**
           filters:
             - StripPrefix=2
+        # Both creation endpoints share a bucket per authenticated user.
+        # Burst 5 requests; refill 1 request/10 seconds. GET/preview remain unchanged.
+        - id: order_create
+          uri: http://localhost:8087
+          predicates:
+            - Path=${app.api-prefix}/order/orders,${app.api-prefix}/order/orders/checkout
+            - Method=POST
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userKeyResolver}"
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 50
+                redis-rate-limiter.requestedTokens: 10
+
         - id: order_service
           uri: http://localhost:8087
           predicates:
@@ -92,6 +168,8 @@ spring:
           uri: http://localhost:8089
           predicates:
             - Path=${app.api-prefix}/product/**
+          metadata:
+            response-timeout: 600000
           filters:
           - StripPrefix=2
         - id: cart_service

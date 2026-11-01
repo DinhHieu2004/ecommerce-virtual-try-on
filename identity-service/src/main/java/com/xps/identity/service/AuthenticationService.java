@@ -1,6 +1,7 @@
 package com.xps.identity.service;
 
 import java.text.ParseException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -48,6 +49,8 @@ public class AuthenticationService {
     UserRepository userRepository;
     InvalidatedTokenRepository invalidatedTokenRepository;
     PasswordEncoder passwordEncoder;
+    TokenCacheService tokenCacheService;
+    AuthorizationCacheService authorizationCacheService;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -128,6 +131,9 @@ public class AuthenticationService {
                     InvalidatedToken.builder().id(jit).expiryTime(expiryTime).build();
 
             invalidatedTokenRepository.save(invalidatedToken);
+            Duration ttl = Duration.between(Instant.now(), expiryTime.toInstant());
+            tokenCacheService.cacheRevoked(jit, ttl);
+
         } catch (AppException exception) {
             log.info("Token already expired");
         }
@@ -143,6 +149,9 @@ public class AuthenticationService {
                 InvalidatedToken.builder().id(jit).expiryTime(expiryTime).build();
 
         invalidatedTokenRepository.save(invalidatedToken);
+        Duration ttl = Duration.between(Instant.now(), expiryTime.toInstant());
+
+        tokenCacheService.cacheRevoked(jit, ttl);
 
         var userId = signedJWT.getJWTClaimsSet().getSubject();
 
@@ -159,6 +168,12 @@ public class AuthenticationService {
     private String generateToken(User user) {
         JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
 
+        String scope = authorizationCacheService.getScope(user.getId());
+        if (scope == null) {
+            scope = buildScope(user);
+            authorizationCacheService.saveScope(user.getId(), scope);
+        }
+
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getId())
                 .issuer("xps.com")
@@ -166,7 +181,7 @@ public class AuthenticationService {
                 .expirationTime(new Date(
                         Instant.now().plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli()))
                 .jwtID(UUID.randomUUID().toString())
-                .claim("scope", buildScope(user))
+                .claim("scope", scope)
                 .build();
 
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
@@ -200,8 +215,23 @@ public class AuthenticationService {
 
         if (!(verified && expiryTime.after(new Date()))) throw new AppException(ErrorCode.UNAUTHENTICATED);
 
-        if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+        /*  if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+        throw new AppException(ErrorCode.UNAUTHENTICATED);*/
+        String jti = signedJWT.getJWTClaimsSet().getJWTID();
+        String cachedState = tokenCacheService.getState(jti);
+
+        if ("REVOKED".equals(cachedState)) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+        if (!"VALID".equals(cachedState)) {
+            if (invalidatedTokenRepository.existsById(jti)) {
+                Date expiration = signedJWT.getJWTClaimsSet().getExpirationTime();
+                Duration ttl = Duration.between(Instant.now(), expiration.toInstant());
+                tokenCacheService.cacheRevoked(jti, ttl);
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+            tokenCacheService.cacheValid(jti);
+        }
 
         return signedJWT;
     }

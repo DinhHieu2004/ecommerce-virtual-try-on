@@ -471,7 +471,7 @@ export function CollectionsPage() {
                       <th>{t("collectionsAdmin.placement")}</th>
                       <th>{t("collectionsAdmin.status")}</th>
                       <th>{t("collectionsAdmin.products")}</th>
-                      <th className="admin-table-actions">{t("collectionsAdmin.action")}</th>
+                      <th className="admin-table-actions admin-table-actions-wide">{t("collectionsAdmin.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -489,7 +489,7 @@ export function CollectionsPage() {
                         <td>{item.placement}</td>
                         <td><span className={`admin-status ${statusTone(item.status)}`}>{item.status}</span></td>
                         <td>{item.items?.length ?? 0}</td>
-                        <td className="admin-table-actions">
+                        <td className="admin-table-actions admin-table-actions-wide">
                           <button type="button" onClick={() => selectCollection(item)}>{t("collectionsAdmin.view")}</button>
                           <button type="button" onClick={() => openEdit(item)}>{t("collectionsAdmin.edit")}</button>
                           <button type="button" onClick={() => void activate(item)}>{t("collectionsAdmin.activate")}</button>

@@ -50,6 +50,8 @@
   z-index: 1190;
   display: grid;
   grid-template-rows: auto auto 1fr;
+  max-width: 100vw;
+  overflow: hidden;
 }
 
 .chat-dock-header {
@@ -116,12 +118,14 @@
 
 .chat-dock-body {
   min-height: 0;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
 }
 
 .chat-sidebar {
   min-height: 0;
+  min-width: 0;
   border-right: 1px solid var(--border);
   padding: 12px;
   overflow-y: auto;
@@ -309,6 +313,8 @@
 
 .chat-thread {
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   padding: 12px;
@@ -333,6 +339,7 @@
 
 .chat-message-list {
   min-height: 0;
+  min-width: 0;
   margin-top: 8px;
   padding: 12px;
   border-radius: 6px;
@@ -345,6 +352,7 @@
 
 .chat-message-row {
   display: flex;
+  min-width: 0;
 }
 
 .chat-message-row.me {
@@ -352,6 +360,7 @@
 }
 
 .chat-message-bubble {
+  min-width: 0;
   max-width: 80%;
   padding: 8px 12px;
   border-radius: 6px;
@@ -371,6 +380,8 @@
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .chat-message-bubble span {
@@ -494,6 +505,7 @@
 
   .chat-dock-body {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
   }
 
   .chat-sidebar {

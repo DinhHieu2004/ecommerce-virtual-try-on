@@ -77,8 +77,10 @@ function AdminRoutes() {
         <Route path="/reviews" element={<PermissionRoute permissions={[PERMISSIONS.REVIEW_VIEW]}><ReviewsPage /></PermissionRoute>} />
         <Route path="/categories" element={<PermissionRoute permissions={[PERMISSIONS.PRODUCT_VIEW]}><CategoriesPage /></PermissionRoute>} />
         <Route path="/categories/:id" element={<PermissionRoute permissions={[PERMISSIONS.PRODUCT_VIEW]}><CategoryDetailPage /></PermissionRoute>} />
-        <Route path="/discounts" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><DiscountsPage /></PermissionRoute>} />
-        <Route path="/promotions" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><PromotionsPage /></PermissionRoute>} />
+        <Route path="/shop-promotions" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><PromotionsPage /></PermissionRoute>} />
+        <Route path="/sitewide-discounts" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><DiscountsPage /></PermissionRoute>} />
+        <Route path="/promotions" element={<Navigate to="/shop-promotions" replace />} />
+        <Route path="/discounts" element={<Navigate to="/sitewide-discounts" replace />} />
         <Route path="/collections" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><CollectionsPage /></PermissionRoute>} />
         <Route path="/vouchers" element={<PermissionRoute permissions={[PERMISSIONS.PROMOTION_VIEW]}><VouchersPage /></PermissionRoute>} />
         <Route path="/notifications" element={<PermissionRoute permissions={[PERMISSIONS.NOTIFICATION_VIEW]}><NotificationsPage /></PermissionRoute>} />
@@ -101,8 +103,8 @@ function firstAllowedPath(user: ReturnType<typeof useAdminAuth>["user"]) {
     { path: "/shops", permissions: [PERMISSIONS.SHOP_VIEW] },
     { path: "/reviews", permissions: [PERMISSIONS.REVIEW_VIEW] },
     { path: "/categories", permissions: [PERMISSIONS.PRODUCT_VIEW] },
-    { path: "/discounts", permissions: [PERMISSIONS.PROMOTION_VIEW] },
-    { path: "/promotions", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+    { path: "/shop-promotions", permissions: [PERMISSIONS.PROMOTION_VIEW] },
+    { path: "/sitewide-discounts", permissions: [PERMISSIONS.PROMOTION_VIEW] },
     { path: "/collections", permissions: [PERMISSIONS.PROMOTION_VIEW] },
     { path: "/notifications", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },
     { path: "/home-content", permissions: [PERMISSIONS.NOTIFICATION_VIEW] },

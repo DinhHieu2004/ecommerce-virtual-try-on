@@ -15,11 +15,11 @@ export interface LoginRequest {
 }
 
 export interface RefreshRequest {
-    refreshToken: string;
+    token: string;
 }
 
 export interface LogoutRequest {
-    refreshToken?: string;
+    token: string;
 }
 
 export interface UpdateProfileRequest {
@@ -99,17 +99,19 @@ export const authApi = {
         return response.data;
     },
 
-    logout: async (_token: string, data?: LogoutRequest): Promise<ApiResponse<void>> => {
-        const response = await httpClient.post<ApiResponse<void>>(API.AUTH.LOGOUT, data || {});
+    logout: async (token: string, data?: LogoutRequest): Promise<ApiResponse<void>> => {
+        const response = await httpClient.post<ApiResponse<void>>(API.AUTH.LOGOUT, data || { token });
         return response.data;
     },
 
     getCurrentProfile: async (_token: string): Promise<ApiResponse<ProfileResponse>> => {
+        void _token;
         const response = await httpClient.get<ApiResponse<ProfileResponse>>(API.PROFILE.MY_INFO);
         return response.data;
     },
 
     getCurrentUser: async (_token: string): Promise<ApiResponse<UserResponse>> => {
+        void _token;
         const response = await httpClient.get<ApiResponse<UserResponse>>(API.PROFILE.MY_INFO);
         return response.data;
     },

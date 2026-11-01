@@ -19,11 +19,13 @@ import com.xps.order.dto.requests.StockReservationRequest;
 import com.xps.order.entity.CheckoutCompensationStatus;
 import com.xps.order.entity.CheckoutCompensationTask;
 import com.xps.order.entity.CheckoutCompensationType;
+import com.xps.order.entity.CheckoutSagaOrder;
 import com.xps.order.entity.Order;
 import com.xps.order.entity.OrderStatus;
 import com.xps.order.entity.PaymentStatus;
 import com.xps.order.mappers.StockReservationMapper;
 import com.xps.order.repositories.CheckoutCompensationTaskRepository;
+import com.xps.order.repositories.CheckoutSagaOrderRepository;
 import com.xps.order.repositories.OrderRepository;
 
 import feign.FeignException;
@@ -40,6 +42,7 @@ public class CheckoutCompensationService {
     private final PromotionClient promotionClient;
     private final PaymentClient paymentClient;
     private final StockReservationMapper stockReservationMapper;
+    private final CheckoutSagaOrderRepository sagaOrderRepository;
     private final TransactionTemplate transactionTemplate;
 
     public CheckoutCompensationService(
@@ -49,6 +52,7 @@ public class CheckoutCompensationService {
             PromotionClient promotionClient,
             PaymentClient paymentClient,
             StockReservationMapper stockReservationMapper,
+            CheckoutSagaOrderRepository sagaOrderRepository,
             PlatformTransactionManager transactionManager) {
         this.taskRepository = taskRepository;
         this.orderRepository = orderRepository;
@@ -56,6 +60,7 @@ public class CheckoutCompensationService {
         this.promotionClient = promotionClient;
         this.paymentClient = paymentClient;
         this.stockReservationMapper = stockReservationMapper;
+        this.sagaOrderRepository = sagaOrderRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -76,6 +81,7 @@ public class CheckoutCompensationService {
                     if (taskRepository.findByOrderIdAndType(orderId, type).isEmpty()) {
                         taskRepository.save(CheckoutCompensationTask.builder()
                                 .orderId(orderId)
+                                .sagaId(null)
                                 .type(type)
                                 .status(CheckoutCompensationStatus.PENDING)
                                 .attempts(0)
@@ -87,6 +93,39 @@ public class CheckoutCompensationService {
                 }
             }
         });
+    }
+
+    public void enqueueForSaga(String sagaId) {
+        transactionTemplate.executeWithoutResult(status -> {
+            Instant now = Instant.now();
+            for (CheckoutSagaOrder sagaOrder : sagaOrderRepository.findAllBySagaId(sagaId)) {
+                if (sagaOrder.isPaymentCreated()) {
+                    enqueue(sagaId, sagaOrder.getOrderId(), CheckoutCompensationType.CANCEL_PAYMENT, now);
+                }
+                if (sagaOrder.isVoucherReserved()) {
+                    enqueue(sagaId, sagaOrder.getOrderId(), CheckoutCompensationType.REVOKE_VOUCHER, now);
+                }
+                if (sagaOrder.isStockReserved()) {
+                    enqueue(sagaId, sagaOrder.getOrderId(), CheckoutCompensationType.RELEASE_STOCK, now);
+                }
+            }
+        });
+    }
+
+    private void enqueue(String sagaId, String orderId, CheckoutCompensationType type, Instant now) {
+        if (taskRepository.findBySagaIdAndOrderIdAndType(sagaId, orderId, type).isPresent()) {
+            return;
+        }
+        taskRepository.save(CheckoutCompensationTask.builder()
+                .sagaId(sagaId)
+                .orderId(orderId)
+                .type(type)
+                .status(CheckoutCompensationStatus.PENDING)
+                .attempts(0)
+                .nextAttemptAt(now)
+                .createdAt(now)
+                .updatedAt(now)
+                .build());
     }
 
     @Scheduled(fixedDelayString = "${app.checkout.compensation-delay-ms:5000}")

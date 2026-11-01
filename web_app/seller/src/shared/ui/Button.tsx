@@ -12,16 +12,16 @@ export default function Button({
   children,
   ...props
 }: ButtonProps) {
-  const baseStyles = 'font-semibold transition-all';
+  const baseStyles = `ui-btn ui-btn-${size} font-semibold transition-all`;
   const variants = {
     primary: 'text-white hover:opacity-95',
     secondary: 'text-[var(--text)] hover:bg-[var(--surface-2)]',
     danger: 'text-white hover:opacity-95',
   };
   const sizes = {
-    sm: 'px-3 py-2 text-sm',
-    md: 'px-4 py-2.5 text-sm',
-    lg: 'px-6 py-3 text-base',
+    sm: 'text-sm',
+    md: 'text-sm',
+    lg: 'text-base',
   };
 
   return (

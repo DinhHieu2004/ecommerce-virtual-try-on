@@ -5,6 +5,9 @@ performance
 uploads
 
 # Temporary or generated Markdown notes
+
+/HUONG_DAN_IMPLEMENT_EVENT_DRIVEN_SAGA.md
+/HUONG_DAN_TRIEN_KHAI_REDIS.md
 /create-product-fe.md
 /spec.md
 /KAFKA_DATA_INTEGRITY_AUDIT.md

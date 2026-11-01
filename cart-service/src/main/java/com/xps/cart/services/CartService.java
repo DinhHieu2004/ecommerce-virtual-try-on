@@ -19,9 +19,11 @@ import com.xps.cart.entity.CartItem;
 import com.xps.cart.entity.CartStatus;
 import com.xps.cart.exception.AppException;
 import com.xps.cart.exception.ErrorCode;
+import com.xps.cart.kafka.dto.OrderLifecycleEvent;
 import com.xps.cart.mapper.CartMapper;
 import com.xps.cart.redis.cache.CartRedisCacheService;
 import com.xps.cart.repositories.CartRepository;
+import com.xps.cart.repositories.ProcessedEventRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,35 @@ public class CartService {
     CartRepository cartRepository;
     CartMapper cartMapper;
     CartRedisCacheService cartRedisCacheService;
+    ProcessedEventRepository processedEventRepository;
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public void removePurchasedItems(OrderLifecycleEvent event) {
+        if (processedEventRepository.insertIfAbsent(event.eventId(), event.eventType()) == 0) {
+            return;
+        }
+
+        Cart cart = cartRepository
+                .findByUserIdAndStatusForUpdate(event.userId(), CartStatus.ACTIVE)
+                .orElse(null);
+        if (cart == null) return;
+
+        for (OrderLifecycleEvent.PurchasedItem purchased : event.items()) {
+            String itemKey = getItemKey(purchased.productId(), purchased.variantId());
+            CartItem item = findItem(cart, itemKey);
+            if (item == null) continue;
+
+            int remaining = item.getQuantity() - purchased.quantity();
+            if (remaining <= 0) {
+                cart.getItems().remove(item);
+            } else {
+                item.setQuantity(remaining);
+            }
+        }
+
+        cartRepository.save(cart);
+        refreshCacheAfterCommit(cart);
+    }
 
     @Transactional
     public CartResponse getCartForCurrentUser() {
@@ -148,7 +179,11 @@ public class CartService {
                         getItemKey(item.getProductId(), item.getVariantId()), String.valueOf(item.getQuantity())));
         afterCommit(() -> {
             try {
-                cartRedisCacheService.replaceCart(cart.getUserId(), data);
+                if (data.isEmpty()) {
+                    cartRedisCacheService.deleteCart(cart.getUserId());
+                } else {
+                    cartRedisCacheService.replaceCart(cart.getUserId(), data);
+                }
             } catch (RuntimeException exception) {
                 log.warn("Cart cache refresh failed for user {}", cart.getUserId(), exception);
             }

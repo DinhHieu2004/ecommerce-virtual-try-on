@@ -125,7 +125,6 @@ export const ProductsPage = () => {
       <div className="page-header">
         <div>
           <h1>{t("products.page.title")}</h1>
-          <p>{t("products.page.description")}</p>
         </div>
 
         <div className="page-header-meta">
@@ -227,28 +226,22 @@ export const ProductsPage = () => {
                         <div className="table-actions">
                           <button
                             className="action-btn"
-                      aria-label={t("common.view")}
-                      title={t("common.view")}
                             onClick={() => navigate(`/products/${product.productId}`)}
                           >
-                            👁
+                            {t("common.view")}
                           </button>
                           <button
                             className="action-btn"
-                            aria-label={t("common.edit") || "Edit"}
-                            title={t("common.edit") || "Edit"}
                             onClick={() => navigate(`/products/${product.productId}/edit`)}
                           >
-                            ✏️
+                            {t("common.edit")}
                           </button>
                           <button
                             className="action-btn danger"
-                            aria-label={t("common.delete") || "Delete"}
-                            title={t("common.delete") || "Delete"}
                             disabled={deletingId === product.productId}
                             onClick={() => void handleDelete(product.productId)}
                           >
-                            🗑️
+                            {t("common.delete")}
                           </button>
                         </div>
                       </td>
@@ -277,9 +270,8 @@ export const ProductsPage = () => {
                 className="action-btn"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
-                aria-label={t("common.previous")}
               >
-                ◀
+                {t("common.previous")}
               </button>
 
               <span className="page-indicator">
@@ -290,9 +282,8 @@ export const ProductsPage = () => {
                 className="action-btn"
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages}
-                aria-label={t("common.next")}
               >
-                ▶
+                {t("common.next")}
               </button>
             </div>
           </div>

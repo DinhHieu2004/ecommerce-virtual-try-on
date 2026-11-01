@@ -23,6 +23,7 @@ import com.xps.payment.entity.Payment;
 import com.xps.payment.entity.PaymentMethod;
 import com.xps.payment.entity.PaymentStatus;
 import com.xps.payment.exception.AppException;
+import com.xps.payment.kafka.producer.PaymentOutboxService;
 import com.xps.payment.repository.PaymentRepository;
 
 @ExtendWith(MockitoExtension.class)

@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,6 +26,7 @@ import com.xps.product.mapper.CategoryMapper;
 import com.xps.product.repository.CategoryRepository;
 import com.xps.product.repository.ProductRepository;
 import com.xps.product.repository.httpClient.FileClient;
+import com.xps.product.service.cache.CategoryCache;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -41,11 +43,11 @@ public class CategoryService {
     ProductRepository productRepository;
     FileClient fileClient;
     ObjectMapper objectMapper;
+    CategoryCache categoryCache;
 
     public List<CategoryResponse> getAll() {
-        return categoryRepository.findAll().stream()
-                .map(categoryMapper::toCategoryResponse)
-                .toList();
+
+        return categoryCache.getAll();
     }
 
     public List<AdminCategoryResponse> getAdminTree() {
@@ -56,6 +58,7 @@ public class CategoryService {
         return toAdminResponse(findCategory(categoryId));
     }
 
+    @CacheEvict(cacheNames = "productCategories", allEntries = true)
     @Transactional
     public AdminCategoryResponse createAdminCategory(AdminCategoryRequest request) {
         Category category = new Category();
@@ -65,6 +68,7 @@ public class CategoryService {
         return toAdminResponse(findCategory(category.getCategoryId()));
     }
 
+    @CacheEvict(cacheNames = "productCategories", allEntries = true)
     @Transactional
     public AdminCategoryResponse updateAdminCategory(String categoryId, AdminCategoryRequest request) {
         Category category = findCategory(categoryId);
@@ -74,6 +78,7 @@ public class CategoryService {
         return toAdminResponse(findCategory(categoryId));
     }
 
+    @CacheEvict(cacheNames = "productCategories", allEntries = true)
     @Transactional
     public void deleteAdminCategory(String categoryId) {
         Category category = findCategory(categoryId);
@@ -89,6 +94,7 @@ public class CategoryService {
         categoryRepository.delete(category);
     }
 
+    @CacheEvict(cacheNames = "productCategories", allEntries = true)
     @Transactional
     public CategoryResponse createCategory(CategoryRequest request, MultipartFile image) {
         Category category = categoryMapper.toCategory(request);

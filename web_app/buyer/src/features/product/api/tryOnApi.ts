@@ -2,6 +2,8 @@ import axios, { AxiosError } from "axios";
 import httpClient from "../../../configurations/httpClient";
 import { API } from "../../../configurations/configuration";
 
+const TRY_ON_TIMEOUT_MS = 10 * 60 * 1000;
+
 export interface TryOnRequest {
   userImage: File;
   productImage: File;
@@ -20,7 +22,7 @@ export const tryOnApi = {
         },
         {
           responseType: "blob",
-          timeout: 600000,
+          timeout: TRY_ON_TIMEOUT_MS,
         }
       );
 

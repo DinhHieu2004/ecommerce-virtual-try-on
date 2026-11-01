@@ -43,6 +43,16 @@ html {
   /* Soft Shadows */
   --shadow-sm: 0 1px 2px 0 rgba(44, 26, 20, 0.05);
   --shadow-md: 0 4px 12px -1px rgba(44, 26, 20, 0.06);
+
+  /* Shared interface scale */
+  --font-sans: "Inter", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --page-max-width: 1440px;
+  --page-gutter: clamp(16px, 2.2vw, 32px);
+  --modal-gutter: clamp(16px, 3vw, 32px);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -398,4 +408,392 @@ select:focus {
   cursor: not-allowed;
   opacity: 0.55;
   transform: none;
+}
+
+/* Unified seller interface primitives */
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.content {
+  padding: var(--page-gutter);
+}
+
+.content > * {
+  width: min(100%, var(--page-max-width));
+  margin-inline: auto;
+}
+
+.ui-btn-sm {
+  min-height: var(--control-sm);
+  height: var(--control-sm);
+  padding-inline: 12px;
+}
+
+.ui-btn-md {
+  min-height: var(--control-md);
+  height: var(--control-md);
+  padding-inline: 16px;
+}
+
+.ui-btn-lg {
+  min-height: var(--control-lg);
+  height: var(--control-lg);
+  padding-inline: 24px;
+}
+
+/* Default actions: 40px. This is the standard size for forms and page actions. */
+:is(
+  .ui-btn,
+  .primary-action,
+  .secondary-action,
+  .danger-action,
+  .action-btn,
+  .btn-primary,
+  .btn-secondary,
+  .app-state-actions button,
+  .hero-actions button,
+  .marketing-form button,
+  .marketing-panel-header button,
+  .marketing-row button,
+  .collection-showcase-actions button,
+  .collection-create-button,
+  .avatar-upload-btn,
+  .auth-submit,
+  .chat-compose button
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-md);
+  min-height: var(--control-md);
+  min-width: 112px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Compact actions are reserved for dense tables, pagination, and filters. */
+:is(
+  .btn-link,
+  .btn-table-action,
+  .table-actions button,
+  .pagination-btn,
+  .marketing-nav-link,
+  .lang-btn
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  line-height: 1;
+  text-align: center;
+}
+
+:is(.icon-button, .modal-close-btn, .chat-close-btn) {
+  width: var(--control-md);
+  height: var(--control-md);
+  min-width: var(--control-md);
+  min-height: var(--control-md);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.btn-table-action {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  min-width: var(--control-sm);
+  padding: 0;
+}
+
+:is(.btn-link, .table-actions button, .pagination-btn) {
+  min-width: 88px;
+}
+
+.secondary-action.compact {
+  width: auto;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  min-width: 88px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+:is(.marketing-modal-actions, .app-state-actions) > button {
+  width: 120px;
+  min-width: 120px;
+}
+
+:is(.hero-actions, .header-actions, .actions, .submit-bar) {
+  align-items: center;
+}
+
+:is(.hero-actions, .header-actions, .actions) > :is(button, .primary-action, .secondary-action, .danger-action) {
+  flex: 0 1 160px;
+  min-width: 120px;
+}
+
+.table-actions > button,
+.pagination-actions > button,
+.pagination-controls > button {
+  width: 88px;
+  min-width: 88px;
+}
+
+/* Dense table actions use a predictable two-column layout. */
+.content table td .table-actions {
+  width: 182px;
+  display: grid;
+  grid-template-columns: repeat(2, 88px);
+  gap: 6px;
+  align-items: center;
+  justify-content: start;
+}
+
+.content table td .table-actions > button {
+  width: 88px;
+  min-width: 88px;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  padding: 0 10px;
+  font-size: 0.75rem;
+}
+
+:is(.products-table, .marketing-table) th:last-child,
+:is(.products-table, .marketing-table) td:last-child {
+  width: 210px;
+  min-width: 210px;
+}
+
+.content table td .table-actions > .danger,
+.content table td .table-actions > .btn-link.danger {
+  border-color: #fecaca;
+  background: var(--danger-soft, #fef2f2);
+  color: var(--danger);
+}
+
+.return-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.return-actions > button {
+  width: 100%;
+  min-width: 0;
+}
+
+.collection-showcase-actions {
+  width: 144px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  align-content: center;
+}
+
+.collection-showcase-actions > button {
+  width: 144px;
+  min-width: 144px;
+}
+
+.chat-launcher {
+  width: auto;
+  min-width: 104px;
+  height: var(--control-lg);
+  padding: 0 16px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.chat-close-btn {
+  width: auto;
+  min-width: 88px;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Fields and labels */
+:is(
+  .form-control,
+  .search-input,
+  .sort-select,
+  .page-size-select,
+  .status-select,
+  .picker-search,
+  .form-field input,
+  .form-field select,
+  .marketing-form input,
+  .collection-add-product input,
+  .seller-filter-panel input,
+  .seller-auth-form input,
+  .shop-form input,
+  .create-shop-form input
+) {
+  min-height: var(--control-md);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+:is(
+  .form-field textarea,
+  .marketing-form textarea,
+  .shop-form textarea,
+  .create-shop-form textarea
+) {
+  min-height: 104px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+:is(
+  .form-field > span,
+  .marketing-form label > span,
+  .shop-form label,
+  .create-shop-form label,
+  .seller-filter-panel label,
+  .form-field
+) {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Modal shell: consistent viewport spacing, header rhythm, and scrolling. */
+:where(.marketing-modal-backdrop, .order-modal-backdrop) {
+  align-items: center;
+  padding: var(--modal-gutter);
+  background: rgba(44, 26, 20, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+:where(.marketing-modal, .order-modal) {
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(44, 26, 20, 0.2);
+  scrollbar-gutter: stable;
+}
+
+.marketing-modal {
+  padding: 24px;
+}
+
+:where(.marketing-modal-header, .order-modal-header) {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.marketing-modal-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.marketing-modal-actions {
+  justify-content: flex-end;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.order-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --modal-gutter: 12px;
+  }
+
+  .content {
+    padding: 16px;
+  }
+
+  :where(.marketing-modal, .order-modal) {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .marketing-modal {
+    padding: 18px;
+  }
+
+  :where(.marketing-modal-header, .marketing-modal-actions) {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .marketing-modal-actions > button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .return-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .collection-showcase-actions,
+  .collection-showcase-actions > button {
+    width: 100%;
+  }
 }

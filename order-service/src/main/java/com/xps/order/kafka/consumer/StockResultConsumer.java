@@ -6,8 +6,6 @@ import static com.xps.order.kafka.dto.StockStatus.OUT_OF_STOCK;
 import static com.xps.order.kafka.dto.StockStatus.PRODUCT_NOT_FOUND;
 import static com.xps.order.kafka.dto.StockStatus.SUCCESS;
 
-import jakarta.transaction.Transactional;
-
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +15,8 @@ import com.xps.order.exception.AppException;
 import com.xps.order.exception.ErrorCode;
 import com.xps.order.kafka.dto.StockResultEvent;
 import com.xps.order.repositories.OrderRepository;
+import com.xps.order.services.CheckoutSagaCoordinator;
+import com.xps.order.services.OrderLifecycleService;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,10 +29,15 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class StockResultConsumer {
     OrderRepository orderRepository;
+    OrderLifecycleService orderLifecycleService;
+    CheckoutSagaCoordinator checkoutSagaCoordinator;
 
     @KafkaListener(topics = "${app.kafka.topic.stock-result}", groupId = "${app.kafka.consumer.order-group}")
-    @Transactional
     public void handleStockResult(StockResultEvent event) {
+        if (checkoutSagaCoordinator.handleStockResult(
+                event.orderId(), event.status() == SUCCESS, event.status().name())) {
+            return;
+        }
         Order order = orderRepository
                 .findById(event.orderId())
                 .orElseThrow(() -> new AppException(ErrorCode.CANNOT_SEND_EMAIL));
@@ -44,9 +49,10 @@ public class StockResultConsumer {
 
         if (event.status() == OUT_OF_STOCK || event.status() == PRODUCT_NOT_FOUND || event.status() == FAILED) {
             order.setStatus(REJECTED);
+            orderRepository.save(order);
         } else if (event.status() == SUCCESS) {
             order.setStatus(OrderStatus.CONFIRMED);
+            orderLifecycleService.saveConfirmedOrder(order);
         }
-        orderRepository.save(order);
     }
 }

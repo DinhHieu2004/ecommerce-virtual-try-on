@@ -39,6 +39,8 @@ public class SiteWideDiscountUpsertRequest {
     @DecimalMin(value = "0.0", inclusive = false, message = "INVALID_KEY")
     BigDecimal discountValue;
 
+    Boolean stackableWithShopPromotions;
+
     @NotNull(message = "INVALID_KEY")
     Instant startTime;
 

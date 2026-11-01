@@ -27,6 +27,7 @@ public class SiteWideDiscountResponse {
     String description;
     DiscountType discountType;
     BigDecimal discountValue;
+    boolean stackableWithShopPromotions;
     Instant startTime;
     Instant endTime;
     SiteWideDiscountStatus status;

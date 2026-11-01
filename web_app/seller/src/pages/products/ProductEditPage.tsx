@@ -717,7 +717,7 @@ export function ProductEditPage() {
                           className="chip-remove"
                           onClick={() => removeProductImage(item.id)}
                         >
-                          X
+                          {t("productForm.removeImage")}
                         </button>
                       </figure>
                     ))}

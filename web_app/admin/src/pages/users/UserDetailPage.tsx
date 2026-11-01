@@ -176,7 +176,6 @@ export function UserDetailPage() {
 
           <form className="admin-card" onSubmit={handleSubmit}>
             <h3>{t("users.banUnban")}</h3>
-            <p className="admin-user-subtext">{t("users.banUnbanSubtitle")}</p>
 
             <label>
               <span>{t("common.status")}</span>

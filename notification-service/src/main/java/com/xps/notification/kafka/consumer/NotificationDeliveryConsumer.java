@@ -3,9 +3,9 @@ package com.xps.notification.kafka.consumer;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import com.xps.event.dto.NotificationEvent;
 import com.xps.notification.dto.request.Recipient;
 import com.xps.notification.dto.request.SendEmailRequest;
+import com.xps.notification.kafka.dto.NotificationEvent;
 import com.xps.notification.service.EmailService;
 
 import lombok.AccessLevel;

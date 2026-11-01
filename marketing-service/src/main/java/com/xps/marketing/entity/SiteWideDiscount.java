@@ -50,6 +50,10 @@ public class SiteWideDiscount {
     BigDecimal discountValue;
 
     @Column(nullable = false)
+    @Builder.Default
+    boolean stackableWithShopPromotions = true;
+
+    @Column(nullable = false)
     Instant startTime;
 
     @Column(nullable = false)

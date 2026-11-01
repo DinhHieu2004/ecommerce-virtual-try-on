@@ -185,6 +185,71 @@
   gap: 12px;
 }
 
+.order-address-add-btn {
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--primary);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.order-address-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.order-address-form label:not(.order-address-default) {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.order-address-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 9px 11px;
+  font: inherit;
+}
+
+.order-address-form input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(123, 75, 42, 0.12);
+}
+
+.order-address-form-wide {
+  grid-column: 1 / -1;
+}
+
+.order-address-default {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.order-address-default input {
+  margin: 0;
+}
+
 .order-address-card,
 .order-payment-card,
 .order-item-card {
@@ -434,6 +499,14 @@
 
   .order-panel-header {
     flex-direction: column;
+  }
+
+  .order-address-form {
+    grid-template-columns: 1fr;
+  }
+
+  .order-address-form-wide {
+    grid-column: auto;
   }
 
   .order-item-card {

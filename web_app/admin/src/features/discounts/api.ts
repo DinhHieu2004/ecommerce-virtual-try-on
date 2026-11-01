@@ -9,6 +9,7 @@ export interface SiteWideDiscountResponse {
   description?: string | null;
   discountType: "PERCENTAGE" | "FIXED_AMOUNT";
   discountValue: number;
+  stackableWithShopPromotions: boolean;
   startTime: string;
   endTime: string;
   status: "DRAFT" | "SCHEDULED" | "ACTIVE" | "DISABLED" | "EXPIRED";
@@ -22,6 +23,7 @@ export interface SiteWideDiscountUpsertRequest {
   description?: string;
   discountType: "PERCENTAGE" | "FIXED_AMOUNT";
   discountValue: number;
+  stackableWithShopPromotions: boolean;
   startTime: string;
   endTime: string;
 }

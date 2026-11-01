@@ -8,6 +8,12 @@ import { checkIsFollowing, followUser, unfollowUser } from "../../features/shop/
 import type { ShopDetail } from "../../features/shop/types";
 import type { Product } from "../../features/flash-sale/types";
 import { getShopCollections, type MarketingCollection } from "../../features/marketing/api";
+import {
+  calculateSiteWideDisplayPrice,
+  canApplySiteWideDiscount,
+  formatSiteWideDiscountValue,
+  useSiteWideDiscount,
+} from "../../features/discounts/SiteWideDiscountProvider";
 import { 
   Store, 
   MessageSquare, 
@@ -49,10 +55,11 @@ function resolveMediaUrl(url?: string | null) {
 }
 
 export const ShopDetailPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { shopId } = useParams<{ shopId: string }>();
   const { openChat } = useChat();
+  const { discount: siteWideDiscount } = useSiteWideDiscount();
   const [shop, setShop] = useState<ShopDetail | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<MarketingCollection[]>([]);
@@ -470,8 +477,30 @@ export const ShopDetailPage = () => {
                         <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                           {/* Price Tag */}
                           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--accent)" }}>
-                            {formatPrice(product.priceFrom)}
+                            {formatPrice(
+                              calculateSiteWideDisplayPrice(
+                                siteWideDiscount,
+                                Boolean(product.onPromotion),
+                                product.priceFrom,
+                              ) ?? product.priceFrom,
+                            )}
                           </div>
+                          {calculateSiteWideDisplayPrice(
+                            siteWideDiscount,
+                            Boolean(product.onPromotion),
+                            product.priceFrom,
+                          ) != null ? (
+                            <div style={{ fontSize: 12, color: "var(--text-soft)", textDecoration: "line-through" }}>
+                              {formatPrice(product.priceFrom)}
+                            </div>
+                          ) : null}
+                          {canApplySiteWideDiscount(siteWideDiscount, Boolean(product.onPromotion)) && siteWideDiscount ? (
+                            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--accent)" }}>
+                              {t("siteWideDiscount.checkoutOffer", {
+                                value: formatSiteWideDiscountValue(siteWideDiscount, i18n.language),
+                              })}
+                            </div>
+                          ) : null}
 
                           {/* Ratings info */}
                           <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>

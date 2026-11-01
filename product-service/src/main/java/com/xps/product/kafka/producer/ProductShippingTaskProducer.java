@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.xps.product.kafka.task.ShippingTask;
+import com.xps.product.kafka.dto.ShippingTask;
 
 @Component
 public class ProductShippingTaskProducer {

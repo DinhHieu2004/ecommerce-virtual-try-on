@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchProducts } from "../flash-sale/api/productApi";
 import type { Product } from "../flash-sale/types/index";
 import { ProductCard } from "./ProductCard";
+
+const PAGE_SIZE = 8;
 
 interface ProductGridProps {
   onProductClick?: (productId: string) => void;
@@ -13,30 +16,57 @@ export const ProductGrid = ({ onProductClick }: ProductGridProps) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadProducts = async () => {
       try {
         setLoading(true);
         setError(null);
-        const result = await fetchProducts(1, 8);
+        const result = await fetchProducts(page, PAGE_SIZE);
+
+        if (cancelled) return;
+
         setProducts(result.data);
+        setTotalPages(result.totalPages);
+        setTotalElements(result.totalElements);
       } catch (err) {
+        if (cancelled) return;
+
         setError(err instanceof Error ? err.message : t("products.loadError"));
+        setProducts([]);
+        setTotalPages(0);
+        setTotalElements(0);
         console.error("Error loading products:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     void loadProducts();
-  }, [t]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, t]);
+
+  useEffect(() => {
+    if (totalPages > 0 && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   return (
     <section className="py-6">
       <h2 className="text-xl font-serif font-semibold text-[var(--text)] mb-5 tracking-tight border-b border-[var(--border)] pb-2 flex justify-between items-baseline">
         <span>{t("products.recommended")}</span>
-        <span className="text-[10px] uppercase font-sans tracking-widest text-[var(--text-muted)] font-medium">{t("products.recommendedMeta")}</span>
+        <span className="text-[10px] uppercase font-sans tracking-widest text-[var(--text-muted)] font-medium">
+          {t("products.recommendedMeta")} {totalElements > 0 ? `(${totalElements})` : ""}
+        </span>
       </h2>
 
       {error && (
@@ -78,6 +108,32 @@ export const ProductGrid = ({ onProductClick }: ProductGridProps) => {
             />
           ))}
         </div>
+      )}
+
+      {totalPages > 1 && (
+        <nav className="mt-5 flex items-center justify-center gap-3" aria-label={t("common.products")}>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.max(current - 1, 1))}
+            disabled={page <= 1 || loading}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
+            aria-label={t("common.previous")}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="min-w-[92px] text-center text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]" aria-live="polite">
+            {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.min(current + 1, totalPages))}
+            disabled={page >= totalPages || loading}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
+            aria-label={t("common.next")}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </nav>
       )}
     </section>
   );

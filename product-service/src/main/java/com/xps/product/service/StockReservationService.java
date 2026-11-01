@@ -78,7 +78,7 @@ public class StockReservationService {
             ProductVariant variant = lockedVariants.get(item.variantId());
             if (StringUtils.hasText(item.productId())
                     && (variant.getProduct() == null
-                            || !item.productId().equals(variant.getProduct().getProductId()))) {
+                    || !item.productId().equals(variant.getProduct().getProductId()))) {
                 throw new AppException(ErrorCode.PRODUCT_ID_MISMATCH);
             }
 
@@ -194,4 +194,5 @@ public class StockReservationService {
             throw new AppException(ErrorCode.STOCK_RESERVATION_ID_REQUIRED);
         }
     }
+
 }

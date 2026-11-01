@@ -143,7 +143,13 @@ public class ApplicationInitConfig {
     private Map<String, Set<String>> rolePermissions(Set<String> allPermissions) {
         Map<String, Set<String>> roles = new LinkedHashMap<>();
         roles.put(PredefinedRole.USER_ROLE, Set.of());
-        roles.put(PredefinedRole.SELLER_ROLE, Set.of());
+        roles.put(
+                PredefinedRole.SELLER_ROLE,
+                permissionSet(
+                        PredefinedPermission.PROMOTION_VIEW,
+                        PredefinedPermission.PROMOTION_CREATE,
+                        PredefinedPermission.PROMOTION_UPDATE,
+                        PredefinedPermission.PROMOTION_DELETE));
         roles.put(PredefinedRole.ADMIN_ROLE, new LinkedHashSet<>(allPermissions));
         roles.put(PredefinedRole.SUPER_ADMIN_ROLE, new LinkedHashSet<>(allPermissions));
         roles.put(

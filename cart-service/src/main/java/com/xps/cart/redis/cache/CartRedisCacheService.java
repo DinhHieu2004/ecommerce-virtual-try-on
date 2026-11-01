@@ -47,6 +47,7 @@ public class CartRedisCacheService {
 
     public void replaceCart(String userId, Map<String, String> data) {
         String key = getCartKey(userId);
+        redisTemplate.delete(key);
         if (!data.isEmpty()) {
             redisTemplate.opsForHash().putAll(key, data);
             redisTemplate.expire(key, TTL_HOURS, TimeUnit.HOURS);

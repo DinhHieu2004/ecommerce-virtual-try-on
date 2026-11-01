@@ -51,6 +51,7 @@ public class UserService {
     PasswordEncoder passwordEncoder;
     ProfileClient profileClient;
     NotificationProducer notificationProducer;
+    AuthorizationCacheService authorizationCacheService;
 
     public UserResponse createUser(UserCreationRequest request) {
         User user = findPendingRegistration(request);
@@ -212,7 +213,10 @@ public class UserService {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         var roleEntities = roleRepository.findAllById(roles == null ? List.of() : roles);
         user.setRoles(new HashSet<>(roleEntities));
-        return normalizeAndMap(userRepository.save(user));
+
+        User savedUser = userRepository.save(user);
+        authorizationCacheService.evict(savedUser.getId());
+        return normalizeAndMap(savedUser);
     }
 
     public void assertActive(User user) {

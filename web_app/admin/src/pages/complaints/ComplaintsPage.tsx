@@ -98,7 +98,6 @@ export function ComplaintsPage() {
         <div>
           <p className="admin-kicker">{t("complaints.kicker")}</p>
           <h1>{t("complaints.title")}</h1>
-          <p>{t("complaints.subtitle")}</p>
         </div>
       </div>
 

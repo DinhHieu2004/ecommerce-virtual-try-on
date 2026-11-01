@@ -13,6 +13,7 @@ type DiscountFormState = {
   description: string;
   discountType: SiteWideDiscountUpsertRequest["discountType"];
   discountValue: number;
+  stackableWithShopPromotions: boolean;
   startTime: string;
   endTime: string;
 };
@@ -23,6 +24,7 @@ const DEFAULT_FORM: DiscountFormState = {
   description: "",
   discountType: "PERCENTAGE",
   discountValue: 10,
+  stackableWithShopPromotions: true,
   startTime: "",
   endTime: "",
 };
@@ -132,6 +134,7 @@ export function DiscountsPage() {
       description: discount.description || "",
       discountType: discount.discountType,
       discountValue: discount.discountValue,
+      stackableWithShopPromotions: discount.stackableWithShopPromotions,
       startTime: formatLocalDatetime(discount.startTime),
       endTime: formatLocalDatetime(discount.endTime),
     });
@@ -167,6 +170,7 @@ export function DiscountsPage() {
         description: form.description,
         discountType: form.discountType,
         discountValue: form.discountValue,
+        stackableWithShopPromotions: form.stackableWithShopPromotions,
         startTime: toApiInstant(form.startTime),
         endTime: toApiInstant(form.endTime),
       };
@@ -332,6 +336,22 @@ export function DiscountsPage() {
                 />
               </label>
             </div>
+            <label className="admin-stacking-option">
+              <input
+                type="checkbox"
+                checked={form.stackableWithShopPromotions}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    stackableWithShopPromotions: event.target.checked,
+                  }))
+                }
+              />
+              <span>
+                <strong>{t("discounts.stackingLabel")}</strong>
+                <small>{t("discounts.stackingHelp")}</small>
+              </span>
+            </label>
             <div className="admin-detail-meta">
               <label>
                 <span className="admin-detail-label">{t("commerce.startTime")}</span>
@@ -362,7 +382,6 @@ export function DiscountsPage() {
           <div className="admin-detail-head">
             <div>
               <h3 style={{ margin: 0 }}>{t("discounts.listTitle")}</h3>
-              <p style={{ margin: "6px 0 0", color: "var(--text-muted)" }}>{t("commerce.tableSubtitle")}</p>
             </div>
             <button type="button" onClick={() => void load()}>
               {t("common.refresh")}
@@ -381,6 +400,7 @@ export function DiscountsPage() {
                     <tr>
                       <th>{t("commerce.code")}</th>
                       <th>{t("commerce.name")}</th>
+                      <th>{t("discounts.stackingColumn")}</th>
                       <th>{t("common.status")}</th>
                       <th>{t("commerce.time")}</th>
                       <th className="admin-table-actions">{t("common.action")}</th>
@@ -399,6 +419,13 @@ export function DiscountsPage() {
                           </div>
                         </td>
                         <td>{discount.name}</td>
+                        <td>
+                          {t(
+                            discount.stackableWithShopPromotions
+                              ? "discounts.stackingAllowed"
+                              : "discounts.stackingBlocked",
+                          )}
+                        </td>
                         <td>
                           <span className={`admin-status ${statusTone(discount.status)}`}>{t(STATUS_LABEL_KEYS[discount.status])}</span>
                         </td>

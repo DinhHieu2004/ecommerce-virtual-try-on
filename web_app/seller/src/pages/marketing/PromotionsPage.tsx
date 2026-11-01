@@ -18,7 +18,6 @@ export const PromotionsPage = () => {
         <div>
           <p className="marketing-kicker">{t("marketing.kicker")}</p>
           <h1>{t("marketing.promotions.title")}</h1>
-          <p>{t("marketing.promotions.description")}</p>
         </div>
         <div className="hero-badge">{t("common.shopId")} {shop.shopId}</div>
       </section>

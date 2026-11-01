@@ -22,6 +22,8 @@ public class OrderPreviewGroupResponse {
     BigDecimal totalDiscount;
     BigDecimal itemDiscountAmount;
     BigDecimal orderLevelDiscountAmount;
+    BigDecimal siteWideDiscountAmount;
+    BigDecimal voucherDiscountAmount;
     BigDecimal totalPrice;
     List<OrderPreviewItemResponse> items;
 }

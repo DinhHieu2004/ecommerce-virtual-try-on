@@ -41,6 +41,17 @@
 	--shadow-sm: 0 1px 3px 0 rgba(44, 26, 20, 0.06);
 	--shadow-md: 0 4px 16px -2px rgba(44, 26, 20, 0.08);
 	--shadow-lg: 0 8px 32px -4px rgba(44, 26, 20, 0.10);
+
+	/* Shared interface scale */
+	--font-sans: "Inter", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-display: "Playfair Display", Georgia, serif;
+	--surface-soft: var(--surface-2);
+	--control-sm: 32px;
+	--control-md: 40px;
+	--control-lg: 48px;
+	--page-max-width: 1440px;
+	--page-gutter: clamp(16px, 2.2vw, 32px);
+	--modal-gutter: clamp(16px, 3vw, 32px);
 }
 
 /* ─── Reset ────────────────────────────────────────────────────── */
@@ -890,6 +901,35 @@ img {
 	line-height: 1.5;
 }
 
+.admin-card .admin-stacking-option {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface-soft);
+}
+
+.admin-card .admin-stacking-option input[type="checkbox"] {
+	width: 18px;
+	min-height: 18px;
+	margin-top: 2px;
+	padding: 0;
+}
+
+.admin-stacking-option span,
+.admin-stacking-option small {
+	display: block;
+}
+
+.admin-stacking-option small {
+	margin-top: 4px;
+	color: var(--text-muted);
+	font-weight: 400;
+	line-height: 1.4;
+}
+
 .admin-detail-panel textarea {
 	min-height: 110px;
 }
@@ -1545,5 +1585,283 @@ img {
 	.admin-collection-showcase,
 	.admin-collection-modal-grid {
 		grid-template-columns: 1fr;
+	}
+}
+
+/* Unified admin interface primitives */
+body,
+button,
+input,
+textarea,
+select {
+	font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--font-display);
+	letter-spacing: -0.015em;
+	line-height: 1.2;
+}
+
+.admin-main {
+	padding: var(--page-gutter);
+}
+
+.admin-main > * {
+	width: min(100%, var(--page-max-width));
+	margin-inline: auto;
+}
+
+/* Default actions are 40px high across pages, forms, and modals. */
+:is(
+	.admin-btn-primary,
+	.admin-logout-btn,
+	.admin-back-btn,
+	.admin-card button[type="submit"],
+	.admin-card button[type="button"],
+	.admin-detail-panel button[type="submit"],
+	.admin-login-form button,
+	.admin-access-actions button,
+	.admin-modal-actions button,
+	.admin-collection-add-product button,
+	.admin-ai-compose button
+) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--control-md);
+	min-height: var(--control-md);
+	min-width: 112px;
+	padding: 0 16px;
+	border-radius: var(--radius-md);
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* Dense controls are the only 32px buttons. */
+:is(
+	.admin-chip,
+	.admin-table-actions button,
+	.admin-pagination button,
+	.admin-language-switcher button
+) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--control-sm);
+	min-height: var(--control-sm);
+	padding: 0 12px;
+	font-size: 0.8125rem;
+	line-height: 1;
+	text-align: center;
+}
+
+:is(.admin-ai-header button) {
+	width: var(--control-md);
+	height: var(--control-md);
+	min-width: var(--control-md);
+	min-height: var(--control-md);
+	padding: 0;
+	display: inline-grid;
+	place-items: center;
+}
+
+:is(.admin-table-actions button, .admin-pagination button) {
+	width: 88px;
+	min-width: 88px;
+}
+
+.admin-card .admin-chip,
+.admin-card .admin-table-actions button,
+.admin-card .admin-pagination button,
+.admin-detail-panel .admin-chip,
+.admin-detail-panel .admin-table-actions button,
+.admin-detail-panel .admin-pagination button {
+	height: var(--control-sm);
+	min-height: var(--control-sm);
+	min-width: 88px;
+	padding: 0 12px;
+	font-size: 0.8125rem;
+}
+
+.admin-language-switcher button {
+	min-width: var(--control-sm);
+}
+
+.admin-modal-actions > button {
+	width: 120px;
+	min-width: 120px;
+}
+
+:is(.admin-access-actions, .admin-toolbar-row) > button {
+	min-width: 120px;
+}
+
+/* All management tables share a compact two-column action area. */
+.admin-table th.admin-table-actions {
+	display: table-cell;
+	width: 196px;
+	min-width: 196px;
+}
+
+.admin-table td.admin-table-actions {
+	width: 196px;
+	min-width: 196px;
+	display: grid;
+	grid-template-columns: repeat(2, 88px);
+	align-content: center;
+	gap: 6px;
+	white-space: normal;
+}
+
+.admin-table td.admin-table-actions > button {
+	width: 88px;
+	min-width: 88px;
+	height: var(--control-sm);
+	min-height: var(--control-sm);
+	padding: 0 10px;
+	font-size: 0.75rem;
+}
+
+.admin-table th.admin-table-actions-wide,
+.admin-table td.admin-table-actions-wide {
+	width: 290px;
+	min-width: 290px;
+}
+
+.admin-table td.admin-table-actions-wide {
+	grid-template-columns: repeat(3, 88px);
+}
+
+.admin-ai-header button {
+	width: auto;
+	min-width: 96px;
+	height: var(--control-sm);
+	min-height: var(--control-sm);
+	padding: 0 12px;
+	font-size: 0.8125rem;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+button:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
+}
+
+/* Fields and labels */
+:is(
+	.admin-search-input,
+	.analytics-toolbar input,
+	.admin-card input:not([type="checkbox"]):not([type="radio"]),
+	.admin-card select,
+	.admin-login-form input,
+	.admin-modal input:not([type="checkbox"]):not([type="radio"]),
+	.admin-modal select
+) {
+	min-height: var(--control-md);
+	padding: 0 12px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	color: var(--text);
+	font-size: 0.875rem;
+}
+
+:is(.admin-card textarea, .admin-modal textarea) {
+	min-height: 104px;
+	padding: 10px 12px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	color: var(--text);
+	font-size: 0.875rem;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+:is(
+	.admin-card label,
+	.admin-modal label,
+	.admin-login-form label,
+	.analytics-toolbar label,
+	.admin-detail-label
+) {
+	color: var(--text-muted);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.admin-detail-label {
+	display: block;
+	margin-bottom: 6px;
+	letter-spacing: 0.04em;
+}
+
+/* Modal shell */
+.admin-modal-backdrop {
+	align-items: center;
+	padding: var(--modal-gutter);
+	background: rgba(44, 26, 20, 0.48);
+	backdrop-filter: blur(3px);
+}
+
+.admin-modal {
+	max-height: calc(100dvh - 64px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 24px;
+	border-radius: var(--radius-lg);
+	box-shadow: 0 24px 64px rgba(44, 26, 20, 0.2);
+	scrollbar-gutter: stable;
+}
+
+.admin-modal > .admin-detail-head:first-child {
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--border);
+}
+
+.admin-modal-actions {
+	justify-content: flex-end;
+	padding-top: 20px;
+	margin-top: 8px;
+	border-top: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+	:root {
+		--modal-gutter: 12px;
+	}
+
+	.admin-main {
+		padding: 16px;
+	}
+
+	.admin-modal {
+		width: 100%;
+		max-height: calc(100dvh - 24px);
+		padding: 18px;
+	}
+
+	.admin-modal-actions > button {
+		flex: 1;
+		width: auto;
+		min-width: 0;
 	}
 }

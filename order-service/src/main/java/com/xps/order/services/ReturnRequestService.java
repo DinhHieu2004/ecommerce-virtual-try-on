@@ -289,6 +289,7 @@ public class ReturnRequestService {
 
             outboxEventRepository.save(OutboxEvent.builder()
                     .aggregateType("RETURN_REQUEST")
+                    .topic("order-issue-topic")
                     .aggregateId(returnRequest.getReturnRequestId())
                     .type(eventType)
                     .payload(objectMapper.writeValueAsString(event))

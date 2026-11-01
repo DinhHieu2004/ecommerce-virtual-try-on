@@ -76,6 +76,10 @@ app:
   internal-api-key: ${INTERNAL_API_KEY}
   checkout:
     compensation-delay-ms: 5000
+    reconciliation-delay-ms: 30000
+    stock-timeout-seconds: 120
+    payment-timeout-seconds: 900
+    compensation-timeout-seconds: 1800
   kafka:
     topic:
       order-stock: order-stock-topic
@@ -87,8 +91,10 @@ app:
       payment-completed: payment-completed-topic
       payment-failed: payment-failed-topic
       payment-refund-completed: payment-refund-completed-topic
+      order-lifecycle: order-lifecycle-topic
     consumer:
       order-group: order-group
       price-sync-group: order-service-group
       promotion-sync-group: order-promotion-sync-group
       workflow-group: order-workflow-group
+

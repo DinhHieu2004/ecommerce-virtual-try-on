@@ -24,6 +24,7 @@ public class OrderDiscountQuoteResponse {
     String discountSource;
     String discountType;
     BigDecimal discountValue;
+    Boolean stackableWithShopPromotions;
     BigDecimal maxDiscountAmount;
     BigDecimal minOrderValue;
     String status;

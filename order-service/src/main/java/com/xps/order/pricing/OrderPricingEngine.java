@@ -14,6 +14,8 @@ import com.xps.order.exception.ErrorCode;
 import com.xps.order.pricing.strategy.DiscountStrategy;
 import com.xps.order.pricing.strategy.DiscountStrategyFactory;
 
+import feign.FeignException;
+import feign.RetryableException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -28,6 +30,11 @@ public class OrderPricingEngine {
     DiscountStrategyFactory discountStrategyFactory;
 
     public OrderPricingResult calculate(BigDecimal currentPrice, String userId, String voucherCode) {
+        return calculate(currentPrice, currentPrice, userId, voucherCode);
+    }
+
+    public OrderPricingResult calculate(
+            BigDecimal currentPrice, BigDecimal siteWideEligibleAmount, String userId, String voucherCode) {
         BigDecimal basePrice = normalize(currentPrice);
         OrderPricingComponent component = new BaseOrderPricing(basePrice);
 
@@ -37,7 +44,10 @@ public class OrderPricingEngine {
         OrderDiscountQuoteResponse siteWideQuote = fetchSiteWideQuote();
         if (siteWideQuote != null && siteWideQuote.isApplicable()) {
             DiscountStrategy strategy = discountStrategyFactory.fromQuote(siteWideQuote);
-            component = new SiteWideDiscountDecorator(component, strategy);
+            BigDecimal eligibleAmount = Boolean.FALSE.equals(siteWideQuote.getStackableWithShopPromotions())
+                    ? normalize(siteWideEligibleAmount).min(basePrice)
+                    : basePrice;
+            component = new SiteWideDiscountDecorator(component, strategy, eligibleAmount);
             BigDecimal afterSiteWide = component.getTotalPrice();
             siteWideDiscountAmount =
                     basePrice.subtract(afterSiteWide).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
@@ -46,16 +56,18 @@ public class OrderPricingEngine {
 
         if (StringUtils.hasText(voucherCode)) {
             OrderDiscountQuoteResponse voucherQuote = validateVoucher(userId, voucherCode, basePrice);
-            if (voucherQuote == null || !voucherQuote.isApplicable()) {
+            if (voucherQuote != null && !voucherQuote.isApplicable()) {
                 throw new AppException(ErrorCode.VOUCHER_NOT_APPLICABLE);
             }
 
-            DiscountStrategy strategy = discountStrategyFactory.fromQuote(voucherQuote);
-            component = new VoucherDecorator(component, strategy);
-            BigDecimal afterVoucher = component.getTotalPrice();
-            voucherDiscountAmount =
-                    basePrice.subtract(afterVoucher).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-            basePrice = afterVoucher;
+            if (voucherQuote != null) {
+                DiscountStrategy strategy = discountStrategyFactory.fromQuote(voucherQuote);
+                component = new VoucherDecorator(component, strategy);
+                BigDecimal afterVoucher = component.getTotalPrice();
+                voucherDiscountAmount =
+                        basePrice.subtract(afterVoucher).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+                basePrice = afterVoucher;
+            }
         }
 
         BigDecimal finalPrice = component.getTotalPrice();
@@ -81,6 +93,20 @@ public class OrderPricingEngine {
                 return null;
             }
             return response.getResult();
+        } catch (RetryableException exception) {
+            log.warn(
+                    "Marketing service is unavailable; continuing without a site-wide discount: {}",
+                    exception.getMessage());
+            return null;
+        } catch (FeignException exception) {
+            if (isMarketingUnavailable(exception)) {
+                log.warn(
+                        "Marketing service returned status {}; continuing without a site-wide discount",
+                        exception.status());
+                return null;
+            }
+            log.warn("Unable to resolve site-wide discount", exception);
+            throw new AppException(ErrorCode.DISCOUNT_SERVICE_FAILED);
         } catch (Exception exception) {
             log.warn("Unable to resolve site-wide discount", exception);
             throw new AppException(ErrorCode.DISCOUNT_SERVICE_FAILED);
@@ -99,10 +125,30 @@ public class OrderPricingEngine {
                 return null;
             }
             return response.getResult();
+        } catch (RetryableException exception) {
+            log.warn(
+                    "Marketing service is unavailable; continuing without voucher {}: {}",
+                    voucherCode,
+                    exception.getMessage());
+            return null;
+        } catch (FeignException exception) {
+            if (isMarketingUnavailable(exception)) {
+                log.warn(
+                        "Marketing service returned status {}; continuing without voucher {}",
+                        exception.status(),
+                        voucherCode);
+                return null;
+            }
+            log.warn("Unable to validate voucher {}", voucherCode, exception);
+            throw new AppException(ErrorCode.DISCOUNT_SERVICE_FAILED);
         } catch (Exception exception) {
             log.warn("Unable to validate voucher {}", voucherCode, exception);
             throw new AppException(ErrorCode.DISCOUNT_SERVICE_FAILED);
         }
+    }
+
+    private boolean isMarketingUnavailable(FeignException exception) {
+        return exception.status() < 0 || exception.status() >= 500;
     }
 
     private BigDecimal normalize(BigDecimal value) {

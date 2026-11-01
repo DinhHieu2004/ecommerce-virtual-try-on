@@ -126,7 +126,11 @@ select {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   letter-spacing: 0;
+  text-align: center;
 }
 
 /* Interactive focus states */

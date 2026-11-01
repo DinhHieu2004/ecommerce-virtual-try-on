@@ -32,6 +32,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PACKAGE, makeFinal = true)
 public class AuthenticationFilter implements GlobalFilter, Ordered {
+    public static final String AUTHENTICATED_USER_ID = "gateway.authenticatedUserId";
     IdentityService identityService;
     ObjectMapper objectMapper;
 
@@ -45,10 +46,15 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             "/file/media/upload",
             "/file/media/uploads",
             "/file/media/download/.*",
+            // The chat service validates the bearer token itself. Skipping the
+            // gateway introspection here avoids a second network-dependent auth
+            // check for AI messages without making the downstream endpoint public.
+            "/chat/ai/.*",
             "/product/products.*",
             "/product/categories.*",
             "/product/variant.*",
             "/marketing/promotions.*",
+            "/marketing/discounts/active",
             "/marketing/collections.*",
             "/marketing/shops/.*/collections",
             "/search.*",
@@ -79,9 +85,13 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         log.info("Token: {}", token);
 
         return identityService.introspect(token).flatMap(introspectResponse -> {
-            if (introspectResponse.getResult().isValid())
+            if (introspectResponse.getResult().isValid()) {
+                String userId = introspectResponse.getResult().getUserId();
+                if (userId != null && !userId.isBlank()) {
+                    exchange.getAttributes().put(AUTHENTICATED_USER_ID, userId);
+                }
                 return chain.filter(exchange);
-            else
+            } else
                 return unauthenticated(exchange.getResponse());
         }).onErrorResume(throwable -> unauthenticated(exchange.getResponse()));
     }

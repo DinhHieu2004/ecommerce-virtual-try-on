@@ -5,11 +5,11 @@ import java.util.List;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import com.xps.profile.dto.event.FollowEvent;
 import com.xps.profile.dto.response.UserProfileResponse;
 import com.xps.profile.exception.AppException;
 import com.xps.profile.exception.ErrorCode;
-import com.xps.profile.kafka.FollowProducer;
+import com.xps.profile.kafka.dto.FollowEvent;
+import com.xps.profile.kafka.producer.FollowProducer;
 import com.xps.profile.mapper.UserProfileMapper;
 import com.xps.profile.repository.UserProfileRepository;
 

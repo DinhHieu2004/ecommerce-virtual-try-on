@@ -15,6 +15,9 @@ import com.xps.order.dto.vendor.ApiResponse;
         configuration = {AuthenticationRequestInterceptor.class})
 public interface IdentityClient {
 
+    @GetMapping("/users/my-info")
+    ApiResponse<UserResponse> getMyInfo();
+
     @GetMapping("/admin/users")
     ApiResponse<IdentityPageResponse<UserResponse>> getAdminUsers(
             @RequestParam(required = false) String search,

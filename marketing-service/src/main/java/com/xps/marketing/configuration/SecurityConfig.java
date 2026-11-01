@@ -22,6 +22,7 @@ public class SecurityConfig {
         "/promotions/*",
         "/promotions/*/items",
         "/promotions/active/**",
+        "/discounts/active",
         "/collections/**",
         "/shops/*/collections"
     };

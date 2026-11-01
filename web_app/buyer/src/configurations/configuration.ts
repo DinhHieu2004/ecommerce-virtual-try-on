@@ -20,6 +20,7 @@ export const API = {
     MY_INFO: "/profile/users/my-profile",
     USER_PROFILE: "/profile/users",
     MY_ADDRESS: "/profile/users/myAddress",
+    ADD_ADDRESS: "/profile/users/addAddress",
     FOLLOW: (userId: string) => `/profile/follow/${userId}`,
     IS_FOLLOWING: (userId: string) => `/profile/follow/is-following/${userId}`,
   },
@@ -79,5 +80,6 @@ export const API = {
     HOME_COLLECTIONS: "/marketing/collections/home-featured",
     COLLECTION_DETAIL: (collectionId: string) => `/marketing/collections/${collectionId}`,
     SHOP_COLLECTIONS: (shopId: string) => `/marketing/shops/${shopId}/collections`,
+    ACTIVE_SITE_WIDE_DISCOUNT: "/marketing/discounts/active",
   },
 };

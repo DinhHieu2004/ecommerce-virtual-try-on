@@ -43,6 +43,9 @@ public class Order {
     @Column(name = "shop_id", length = 64)
     String shopId;
 
+    @Column(name = "recipient_email", length = 255)
+    String recipientEmail;
+
     @Embedded
     ReceiverInfo receiverInfo;
 

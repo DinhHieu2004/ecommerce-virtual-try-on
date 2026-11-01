@@ -231,6 +231,7 @@ public class ComplaintService {
 
             outboxEventRepository.save(OutboxEvent.builder()
                     .aggregateType("COMPLAINT")
+                    .topic("order-issue-topic")
                     .aggregateId(complaint.getComplaintId())
                     .type(eventType)
                     .payload(objectMapper.writeValueAsString(event))

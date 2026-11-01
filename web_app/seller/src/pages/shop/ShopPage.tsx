@@ -81,7 +81,6 @@ export const ShopPage = () => {
       <div className="page-header">
         <div>
           <h1>{t("shop.title")}</h1>
-          <p>{t("shop.subtitle")}</p>
         </div>
       </div>
 

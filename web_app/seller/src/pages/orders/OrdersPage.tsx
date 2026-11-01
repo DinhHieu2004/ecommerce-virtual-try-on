@@ -303,9 +303,9 @@ export const OrdersPage = () => {
                   </td>
                   <td>{formatDate(order.createdAt)}</td>
                   <td>
-                    <div className="actions">
+                    <div className="actions order-row-actions">
                       <button
-                        className="action-btn"
+                        className="action-btn order-action-button order-action-detail"
                         onClick={() => void handleViewDetail(order.orderId)}
                         disabled={busyOrderId === order.orderId}
                       >
@@ -313,7 +313,7 @@ export const OrdersPage = () => {
                       </button>
 
                       <select
-                        className="status-select"
+                        className="status-select order-action-status"
                         value={order.status}
                         disabled={busyOrderId === order.orderId || NEXT_STATUS_OPTIONS[order.status].length === 0}
                         onChange={(event) =>
@@ -331,7 +331,7 @@ export const OrdersPage = () => {
                       </select>
 
                       <button
-                        className="action-btn danger"
+                        className="action-btn danger order-action-button order-action-delete"
                         onClick={() => void handleDelete(order.orderId)}
                         disabled={busyOrderId === order.orderId}
                       >
