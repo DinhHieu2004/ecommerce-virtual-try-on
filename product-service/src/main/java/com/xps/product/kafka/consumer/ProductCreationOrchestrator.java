@@ -66,7 +66,6 @@ public class ProductCreationOrchestrator {
         // -----------------------------------------------------------------
 
         // 3. Task Attributes và Classifications (Có thể xử lý ngay trong Listener này)
-        // Vì chúng ta cần đảm bảo transaction của Classification commit xong trước khi Variants chạy
 
         // A. Tạo Attributes
         attributeService.createAttributes(productId, request.getAttributes());
@@ -84,7 +83,6 @@ public class ProductCreationOrchestrator {
         productVariantTaskProducer.publishVariantTask(
                 new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
 
-        // Lưu ý: Nếu bạn muốn Phase 2 và Phase 3 chắc chắn chạy trên các transaction khác nhau (để đảm bảo commit),
-        // bạn có thể bắn thêm một Event trung gian sau Phase 2 để trigger Phase 3.
+  
     }
 }
