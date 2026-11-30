@@ -1,7 +1,6 @@
 package com.xps.cart.services;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -70,7 +69,12 @@ public class CartService {
 
     @Transactional
     public CartResponse getCartForCurrentUser() {
-        Cart cart = getOrCreateCartFromDb(getCurrentUserId());
+        String userId = getCurrentUserId();
+        CartResponse cachedCart = getCachedCart(userId);
+        if (cachedCart != null) {
+            return cachedCart;
+        }
+        Cart cart = getOrCreateCartFromDb(userId);
         cart.getItems().size();
         refreshCacheAfterCommit(cart);
         return cartMapper.toCartResponse(cart);
@@ -173,21 +177,23 @@ public class CartService {
     }
 
     private void refreshCacheAfterCommit(Cart cart) {
-        var data = new HashMap<String, String>();
-        cart.getItems()
-                .forEach(item -> data.put(
-                        getItemKey(item.getProductId(), item.getVariantId()), String.valueOf(item.getQuantity())));
+        CartResponse response = cartMapper.toCartResponse(cart);
         afterCommit(() -> {
             try {
-                if (data.isEmpty()) {
-                    cartRedisCacheService.deleteCart(cart.getUserId());
-                } else {
-                    cartRedisCacheService.replaceCart(cart.getUserId(), data);
-                }
+                cartRedisCacheService.replaceCart(cart.getUserId(), response);
             } catch (RuntimeException exception) {
                 log.warn("Cart cache refresh failed for user {}", cart.getUserId(), exception);
             }
         });
+    }
+
+    private CartResponse getCachedCart(String userId) {
+        try {
+            return cartRedisCacheService.getCart(userId);
+        } catch (RuntimeException exception) {
+            log.warn("Cart cache read failed for user {}; falling back to database", userId, exception);
+            return null;
+        }
     }
 
     private void safeDeleteCache(String userId) {

@@ -1,4 +1,4 @@
-package com.xps.order.services;
+package com.xps.order.services.checkout;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,7 +22,8 @@ import com.xps.order.entity.Order;
 import com.xps.order.entity.OrderStatus;
 import com.xps.order.entity.PaymentMethod;
 import com.xps.order.repositories.CheckoutCompensationTaskRepository;
-import com.xps.order.services.CheckoutSagaService.StockDecision;
+import com.xps.order.services.OrderLifecycleService;
+import com.xps.order.services.checkout.CheckoutSagaService.StockDecision;
 
 import lombok.extern.slf4j.Slf4j;
 

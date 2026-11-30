@@ -1,4 +1,4 @@
-package com.xps.order.services;
+package com.xps.order.services.checkout;
 
 import java.time.Instant;
 import java.util.ArrayList;

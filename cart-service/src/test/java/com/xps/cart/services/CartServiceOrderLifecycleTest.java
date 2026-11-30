@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +19,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.xps.cart.dto.response.CartResponse;
 import com.xps.cart.entity.Cart;
 import com.xps.cart.entity.CartItem;
 import com.xps.cart.entity.CartStatus;
@@ -49,6 +51,8 @@ class CartServiceOrderLifecycleTest {
     @BeforeEach
     void setUp() {
         cartService = new CartService(cartRepository, cartMapper, cartRedisCacheService, processedEventRepository);
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken("user-1", "password"));
     }
 
     @Test
@@ -78,16 +82,17 @@ class CartServiceOrderLifecycleTest {
                 .extracting(CartItem::getQuantity)
                 .isEqualTo(3);
         verify(cartRepository).save(cart);
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, String>> cacheCaptor = ArgumentCaptor.forClass(Map.class);
+        ArgumentCaptor<CartResponse> cacheCaptor = ArgumentCaptor.forClass(CartResponse.class);
         verify(cartRedisCacheService).replaceCart(eq("user-1"), cacheCaptor.capture());
-        assertThat(cacheCaptor.getValue()).containsEntry("product-1:variant-1", "3");
+        verify(cartMapper).toCartResponse(cart);
     }
 
     @Test
     void confirmedEventRemovesExhaustedItemAndDeletesEmptyCache() {
         OrderLifecycleEvent event = event(2);
         Cart cart = cartWithItem(2);
+        when(cartMapper.toCartResponse(cart))
+                .thenReturn(CartResponse.builder().items(List.of()).build());
         when(processedEventRepository.insertIfAbsent(event.eventId(), event.eventType()))
                 .thenReturn(1);
         when(cartRepository.findByUserIdAndStatusForUpdate("user-1", CartStatus.ACTIVE))
@@ -97,8 +102,7 @@ class CartServiceOrderLifecycleTest {
 
         assertThat(cart.getItems()).isEmpty();
         verify(cartRepository).save(cart);
-        verify(cartRedisCacheService).deleteCart("user-1");
-        verify(cartRedisCacheService, never()).replaceCart(eq("user-1"), org.mockito.ArgumentMatchers.anyMap());
+        verify(cartRedisCacheService).replaceCart(eq("user-1"), org.mockito.ArgumentMatchers.any(CartResponse.class));
     }
 
     @Test
@@ -113,6 +117,17 @@ class CartServiceOrderLifecycleTest {
 
         verify(cartRepository, never()).save(org.mockito.ArgumentMatchers.any(Cart.class));
         verifyNoInteractions(cartRedisCacheService);
+    }
+
+    @Test
+    void getCartReturnsRedisSnapshotWithoutQueryingDatabase() {
+        CartResponse cached =
+                CartResponse.builder().cartId("cart-1").userId("user-1").build();
+        when(cartRedisCacheService.getCart("user-1")).thenReturn(cached);
+
+        assertThat(cartService.getCartForCurrentUser()).isSameAs(cached);
+
+        verifyNoInteractions(cartRepository, cartMapper, processedEventRepository);
     }
 
     private Cart cartWithItem(int quantity) {

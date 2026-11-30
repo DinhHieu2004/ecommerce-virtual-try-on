@@ -15,8 +15,8 @@ import com.xps.order.exception.AppException;
 import com.xps.order.exception.ErrorCode;
 import com.xps.order.kafka.dto.StockResultEvent;
 import com.xps.order.repositories.OrderRepository;
-import com.xps.order.services.CheckoutSagaCoordinator;
 import com.xps.order.services.OrderLifecycleService;
+import com.xps.order.services.checkout.CheckoutSagaCoordinator;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
