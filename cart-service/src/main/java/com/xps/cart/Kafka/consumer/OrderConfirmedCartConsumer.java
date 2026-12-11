@@ -13,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 public class OrderConfirmedCartConsumer {
     private final CartService cartService;
 
+    /**
+     * Khi đơn hàng đã được xác nhận (ORDER_CONFIRMED), tự động xóa các sản phẩm đã mua khỏi giỏ hàng.
+     */
     @KafkaListener(
             topics = "${app.kafka.topic.order-lifecycle}",
             groupId = "${app.kafka.consumer.order-lifecycle-group}")

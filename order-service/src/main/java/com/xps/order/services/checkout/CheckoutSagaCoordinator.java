@@ -61,6 +61,11 @@ public class CheckoutSagaCoordinator {
         this.compensationTimeoutSeconds = compensationTimeoutSeconds;
     }
 
+    /**
+     * Tiếp nhận kết quả giữ kho cho từng đơn trong Saga:
+     * - Nếu có đơn thất bại -> đưa Saga sang bồi hoàn (enqueueForSaga).
+     * - Nếu toàn bộ các đơn trong Saga đã giữ kho xong -> chạy tiếp pha Voucher & Payment.
+     */
     public boolean handleStockResult(String orderId, boolean success, String failureCode) {
         StockDecision decision = sagaService.recordStockResult(orderId, success, failureCode);
         if (decision.compensate()) {
@@ -72,6 +77,12 @@ public class CheckoutSagaCoordinator {
         return decision.handled();
     }
 
+    /**
+     * Chạy các bước tiếp theo sau khi tất cả đơn trong Saga đều giữ kho thành công:
+     * 1. Ghi nhận dùng voucher (nếu có).
+     * 2. Tạo giao dịch thanh toán ở payment-service.
+     * 3. Nếu là COD thì xác nhận đơn ngay; nếu xảy ra lỗi thì kích hoạt bồi hoàn.
+     */
     public void continueAfterStock(String sagaId) {
         CheckoutSaga saga = sagaService.requireSaga(sagaId);
         if (saga.getState() != CheckoutSagaState.STOCK_RESERVED
@@ -92,6 +103,9 @@ public class CheckoutSagaCoordinator {
         }
     }
 
+    /**
+     * Ghi nhận lượt sử dụng voucher sang marketing-service cho từng đơn trong Saga.
+     */
     private void reserveVoucherIfRequired(CheckoutSaga saga) {
         if (saga.isVoucherReserved()) {
             return;
@@ -121,6 +135,9 @@ public class CheckoutSagaCoordinator {
         sagaService.completeVoucherPhase(saga.getSagaId());
     }
 
+    /**
+     * Gọi payment-service tạo bản ghi thanh toán (và link VNPAY nếu là VNPAY) cho từng đơn thuộc Saga.
+     */
     private void createPayments(CheckoutSaga saga) {
         for (CheckoutSagaOrder sagaOrder : sagaService.orders(saga.getSagaId())) {
             if (sagaOrder.isPaymentCreated()) {
@@ -150,6 +167,9 @@ public class CheckoutSagaCoordinator {
         }
     }
 
+    /**
+     * Với đơn COD: không cần chờ cổng thanh toán nên xác nhận ngay sang CONFIRMED và ghi Outbox ORDER_CONFIRMED.
+     */
     private void confirmCodOrders(CheckoutSaga saga) {
         for (CheckoutSagaOrder sagaOrder : sagaService.orders(saga.getSagaId())) {
             Order order = sagaService.requireOrder(sagaOrder.getOrderId());
@@ -161,6 +181,9 @@ public class CheckoutSagaCoordinator {
         sagaService.markConfirmed(saga.getSagaId());
     }
 
+    /**
+     * Job định kỳ xử lý các Saga bị treo/quá hạn (timeout giữ kho, timeout thanh toán hoặc kẹt ở bước trung gian).
+     */
     @Scheduled(fixedDelayString = "${app.checkout.reconciliation-delay-ms:30000}")
     public void reconcileTimedOutSagas() {
         Instant now = Instant.now();

@@ -95,6 +95,10 @@ public class CheckoutCompensationService {
         });
     }
 
+    /**
+     * Tạo các tác vụ bồi hoàn (Compensation) cho từng đơn thuộc Saga dựa trên những bước đã thực hiện:
+     * hủy thanh toán (CANCEL_PAYMENT), thu hồi voucher (REVOKE_VOUCHER) và nhả tồn kho (RELEASE_STOCK).
+     */
     public void enqueueForSaga(String sagaId) {
         transactionTemplate.executeWithoutResult(status -> {
             Instant now = Instant.now();
@@ -128,6 +132,9 @@ public class CheckoutCompensationService {
                 .build());
     }
 
+    /**
+     * Job chạy định kỳ mỗi 5 giây: lấy các task bồi hoàn đến hạn và gọi sang service tương ứng để hoàn tác.
+     */
     @Scheduled(fixedDelayString = "${app.checkout.compensation-delay-ms:5000}")
     public void processDueTasks() {
         List<String> claimedIds = claimDueTasks();

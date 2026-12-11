@@ -62,6 +62,10 @@ public class OrderLifecycleService {
                 Instant.now()));
     }
 
+    /**
+     * Lưu đơn ở trạng thái CONFIRMED và ghi OutboxEvent ORDER_CONFIRMED trong cùng 1 transaction
+     * để cart-service xóa giỏ hàng và notification-service gửi email thông báo.
+     */
     private Order saveConfirmedOrderAndEnqueue(Order order) {
         if (order.getStatus() != OrderStatus.CONFIRMED) {
             throw new IllegalArgumentException("Order must be CONFIRMED before publishing ORDER_CONFIRMED");

@@ -33,6 +33,9 @@ public class StockReservationService {
     private final ProductVariantRepository variantRepository;
     private final StockReservationItemRepository reservationRepository;
 
+    /**
+     * Trả về thông tin chi tiết và giá bán chuẩn từ DB để order-service tính tiền khi checkout.
+     */
     @Transactional(readOnly = true)
     public List<CheckoutVariantDetailsResponse> getCheckoutDetails(List<String> variantIds) {
         if (variantIds == null
@@ -59,6 +62,10 @@ public class StockReservationService {
                 .toList();
     }
 
+    /**
+     * Giữ (trừ) tồn kho cho 1 đơn hàng dưới mức cô lập SERIALIZABLE + khóa bi quan (pessimistic lock).
+     * Hỗ trợ idempotency qua reservationId (= orderId) để tránh trừ kho 2 lần nếu Kafka gửi lại message.
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void reserve(String reservationId, List<OrderEvent.Item> requestedItems) {
         List<OrderEvent.Item> items = normalize(reservationId, requestedItems);
@@ -78,7 +85,7 @@ public class StockReservationService {
             ProductVariant variant = lockedVariants.get(item.variantId());
             if (StringUtils.hasText(item.productId())
                     && (variant.getProduct() == null
-                    || !item.productId().equals(variant.getProduct().getProductId()))) {
+                            || !item.productId().equals(variant.getProduct().getProductId()))) {
                 throw new AppException(ErrorCode.PRODUCT_ID_MISMATCH);
             }
 
@@ -100,6 +107,9 @@ public class StockReservationService {
         reservationRepository.saveAll(reservations);
     }
 
+    /**
+     * Hoàn lại tồn kho (bồi hoàn / hủy đơn) cho các bản ghi đang ở trạng thái RESERVED.
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void release(String reservationId) {
         requireReservationId(reservationId);
@@ -194,5 +204,4 @@ public class StockReservationService {
             throw new AppException(ErrorCode.STOCK_RESERVATION_ID_REQUIRED);
         }
     }
-
 }

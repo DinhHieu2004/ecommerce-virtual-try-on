@@ -38,6 +38,10 @@ public class OutboxWorker {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    /**
+     * Worker chạy định kỳ mỗi 5 giây: lấy các OutboxEvent chưa gửi (như giữ kho hoặc ORDER_CONFIRMED)
+     * và đẩy sang Kafka; nếu lỗi sẽ tăng số lần thử và hẹn lịch retry theo backoff.
+     */
     @Scheduled(fixedDelay = 5000)
     public void processOutbox() {
         for (String eventId : claimDue()) {

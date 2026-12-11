@@ -14,6 +14,9 @@ public class PaymentCompletedConsumer {
 
     private final OrderService orderService;
 
+    /**
+     * Lắng nghe sự kiện thanh toán thành công từ payment-service để xác nhận đơn hàng.
+     */
     @KafkaListener(topics = "${app.kafka.topic.payment-completed}", groupId = "${app.kafka.consumer.workflow-group}")
     public void handlePaymentCompleted(PaymentCompletedEvent event) {
         orderService.markPaymentCompleted(

@@ -14,6 +14,9 @@ public class PaymentFailedConsumer {
 
     private final OrderService orderService;
 
+    /**
+     * Lắng nghe sự kiện thanh toán thất bại từ payment-service để hủy đơn và chạy bồi hoàn Saga.
+     */
     @KafkaListener(topics = "${app.kafka.topic.payment-failed}", groupId = "${app.kafka.consumer.workflow-group}")
     public void handlePaymentFailed(PaymentFailedEvent event) {
         orderService.markPaymentFailed(

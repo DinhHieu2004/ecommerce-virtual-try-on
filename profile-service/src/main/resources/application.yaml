@@ -34,7 +34,16 @@ spring:
         enable.idempotence: true
         delivery.timeout.ms: 15000
         request.timeout.ms: 5000
+    consumer:
+      group-id: profile-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 app:
+  kafka:
+    topic:
+      profile-creation-requested: user-profile-creation-requested
+      profile-creation-result: user-profile-creation-result
+      profile-deletion-requested: user-profile-deletion-requested
   internal-api-key: ${INTERNAL_API_KEY}
   services:
     file: http://localhost:8084

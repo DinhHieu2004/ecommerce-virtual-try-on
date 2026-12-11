@@ -63,6 +63,9 @@ public class OrderController {
                 .build();
     }
 
+    /**
+     * Bước 1 của luồng checkout: tiếp nhận yêu cầu đặt hàng từ client và khởi tạo Checkout Saga.
+     */
     @PostMapping("/checkout")
     public ApiResponse<List<OrderResponse>> checkoutOrder(@RequestBody OrderRequest request) throws Exception {
         List<OrderResponse> response = orderService.checkoutOrder(request);

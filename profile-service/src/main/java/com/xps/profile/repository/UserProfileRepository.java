@@ -34,4 +34,7 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
 
     @Query("RETURN EXISTS((:user_profile {userId: $followerId})-[:FOLLOWS]->(:user_profile {userId: $followedId}))")
     boolean isFollowing(String followerId, String followedId);
+
+    @Query("MATCH (u:user_profile {userId: $userId}) DETACH DELETE u")
+    void deleteByUserId(String userId);
 }

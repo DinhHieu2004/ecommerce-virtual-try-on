@@ -32,6 +32,10 @@ public class StockResultConsumer {
     OrderLifecycleService orderLifecycleService;
     CheckoutSagaCoordinator checkoutSagaCoordinator;
 
+    /**
+     * Nhận kết quả giữ kho (StockResultEvent) từ product-service trả về qua Kafka
+     * và chuyển cho CheckoutSagaCoordinator để gom kết quả và điều phối bước tiếp theo.
+     */
     @KafkaListener(topics = "${app.kafka.topic.stock-result}", groupId = "${app.kafka.consumer.order-group}")
     public void handleStockResult(StockResultEvent event) {
         if (checkoutSagaCoordinator.handleStockResult(

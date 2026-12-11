@@ -1,7 +1,7 @@
 package com.xps.identity.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,20 +17,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import com.xps.identity.dto.request.ApiResponse;
-import com.xps.identity.dto.request.ProfileCreationRequest;
 import com.xps.identity.dto.request.UserCreationRequest;
-import com.xps.identity.dto.response.UserProfileResponse;
 import com.xps.identity.dto.response.UserResponse;
+import com.xps.identity.entity.RegistrationSaga;
+import com.xps.identity.entity.RegistrationStatus;
 import com.xps.identity.entity.User;
 import com.xps.identity.entity.UserStatus;
-import com.xps.identity.exception.AppException;
-import com.xps.identity.kafka.producer.NotificationProducer;
-import com.xps.identity.mapper.ProfileMapper;
 import com.xps.identity.mapper.UserMapper;
+import com.xps.identity.repository.RegistrationSagaRepository;
 import com.xps.identity.repository.RoleRepository;
 import com.xps.identity.repository.UserRepository;
-import com.xps.identity.repository.httpclient.ProfileClient;
 
 @ExtendWith(MockitoExtension.class)
 class UserRegistrationServiceTest {
@@ -45,16 +41,13 @@ class UserRegistrationServiceTest {
     UserMapper userMapper;
 
     @Mock
-    ProfileMapper profileMapper;
-
-    @Mock
     PasswordEncoder passwordEncoder;
 
     @Mock
-    ProfileClient profileClient;
+    RegistrationSagaRepository registrationSagaRepository;
 
     @Mock
-    NotificationProducer notificationProducer;
+    OutboxService outboxService;
 
     @InjectMocks
     UserService userService;
@@ -71,34 +64,34 @@ class UserRegistrationServiceTest {
     }
 
     @Test
-    void profileFailureKeepsNewIdentityInactive() {
+    void registrationPersistsInactiveIdentityAndQueuesProfileCreation() {
         User user = user(UserStatus.ACTIVE);
         when(userRepository.findByUsernameOrEmail("buyer", "buyer@example.com")).thenReturn(Optional.empty());
         when(userMapper.toUser(request)).thenReturn(user);
         when(passwordEncoder.encode("password")).thenReturn("encoded");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(profileMapper.toProfileCreationRequest(request)).thenReturn(new ProfileCreationRequest());
-        when(profileClient.createProfile(any()))
-                .thenReturn(ApiResponse.<UserProfileResponse>builder().code(500).build());
+        when(registrationSagaRepository.findByUserId("user-1")).thenReturn(Optional.empty());
+        when(registrationSagaRepository.save(any(RegistrationSaga.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(userMapper.toUserResponse(user))
+                .thenReturn(UserResponse.builder().id("user-1").build());
 
-        assertThrows(AppException.class, () -> userService.createUser(request));
+        userService.createUser(request);
 
         assertEquals(UserStatus.INACTIVE, user.getStatus());
+        verify(outboxService).saveEvent(any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void retryCompletesPendingProfileAndReturnsIdentityId() {
+    void retryKeepsPendingRegistrationAndQueuesProfileCreation() {
         User pending = user(UserStatus.INACTIVE);
         when(userRepository.findByUsernameOrEmail("buyer", "buyer@example.com")).thenReturn(Optional.of(pending));
-        when(profileMapper.toProfileCreationRequest(request)).thenReturn(new ProfileCreationRequest());
-        when(profileClient.createProfile(any()))
-                .thenReturn(ApiResponse.<UserProfileResponse>builder()
-                        .result(UserProfileResponse.builder()
-                                .id("profile-9")
-                                .userId("user-1")
-                                .build())
-                        .build());
-        when(userRepository.save(pending)).thenReturn(pending);
+        when(registrationSagaRepository.findByUserId("user-1"))
+                .thenReturn(Optional.of(RegistrationSaga.builder()
+                        .registrationId("registration-1")
+                        .userId("user-1")
+                        .status(RegistrationStatus.PENDING_PROFILE)
+                        .build()));
         when(userMapper.toUserResponse(pending))
                 .thenReturn(
                         UserResponse.builder().id("user-1").username("buyer").build());
@@ -106,8 +99,33 @@ class UserRegistrationServiceTest {
         UserResponse response = userService.createUser(request);
 
         assertEquals("user-1", response.getId());
-        assertEquals(UserStatus.ACTIVE, pending.getStatus());
-        verify(notificationProducer).send(any());
+        assertEquals(UserStatus.INACTIVE, pending.getStatus());
+        verify(outboxService).saveEvent(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void retryResetsFailedSagaAndQueuesProfileCreationIfInactiveUserStillExists() {
+        User pending = user(UserStatus.INACTIVE);
+        RegistrationSaga failedSaga = RegistrationSaga.builder()
+                .registrationId("registration-1")
+                .userId("user-1")
+                .status(RegistrationStatus.PROFILE_FAILED)
+                .failureReason("Previous error")
+                .build();
+        when(userRepository.findByUsernameOrEmail("buyer", "buyer@example.com")).thenReturn(Optional.of(pending));
+        when(registrationSagaRepository.findByUserId("user-1")).thenReturn(Optional.of(failedSaga));
+        when(registrationSagaRepository.save(any(RegistrationSaga.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(userMapper.toUserResponse(pending))
+                .thenReturn(
+                        UserResponse.builder().id("user-1").username("buyer").build());
+
+        UserResponse response = userService.createUser(request);
+
+        assertEquals("user-1", response.getId());
+        assertEquals(RegistrationStatus.PENDING_PROFILE, failedSaga.getStatus());
+        assertNull(failedSaga.getFailureReason());
+        verify(outboxService).saveEvent(any(), any(), any(), any(), any(), any());
     }
 
     private User user(UserStatus status) {

@@ -12,4 +12,28 @@ public class KafkaConfig {
     public NewTopic userFollowedTopic() {
         return TopicBuilder.name("user-followed").partitions(3).replicas(1).build();
     }
+
+    @Bean
+    public NewTopic userProfileCreationRequestedTopic() {
+        return TopicBuilder.name("user-profile-creation-requested")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic userProfileCreationResultTopic() {
+        return TopicBuilder.name("user-profile-creation-result")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic userProfileDeletionRequestedTopic() {
+        return TopicBuilder.name("user-profile-deletion-requested")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }

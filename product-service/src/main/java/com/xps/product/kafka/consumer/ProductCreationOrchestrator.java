@@ -82,7 +82,5 @@ public class ProductCreationOrchestrator {
         // 4. Task Variants
         productVariantTaskProducer.publishVariantTask(
                 new VariantTask(productId, request.getVariants(), task.getVariantImagesUrls()));
-
-  
     }
 }

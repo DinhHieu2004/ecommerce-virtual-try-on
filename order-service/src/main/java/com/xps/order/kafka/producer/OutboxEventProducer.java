@@ -21,6 +21,10 @@ public class OutboxEventProducer {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Chuyển đổi payload JSON trong OutboxEvent thành DTO tương ứng (OrderEvent, OrderLifecycleEvent...)
+     * rồi gửi lên Kafka topic với key là aggregateId (orderId) để giữ đúng thứ tự xử lý theo từng đơn.
+     */
     public void publish(OutboxEvent event) {
         try {
             Object message =

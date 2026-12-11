@@ -45,6 +45,10 @@ public class CheckoutSagaPersistenceService {
         this.orderStockTopic = orderStockTopic;
     }
 
+    /**
+     * Lưu đồng thời CheckoutSaga, danh sách Order và OutboxEvent giữ kho trong cùng 1 DB transaction
+     * (Transactional Outbox Pattern) để đảm bảo không bao giờ mất sự kiện gửi sang Kafka.
+     */
     @Transactional
     public List<Order> start(CheckoutSaga saga, List<Order> orderDrafts) {
         Instant now = Instant.now();
@@ -54,6 +58,7 @@ public class CheckoutSagaPersistenceService {
         CheckoutSaga persistedSaga = sagaRepository.save(saga);
         List<Order> savedOrders = new ArrayList<>(orderDrafts.size());
 
+        // Mỗi đơn hàng (theo từng shop) được lưu và tạo 1 OutboxEvent giữ kho riêng
         for (Order draft : orderDrafts) {
             Order order = orderRepository.save(draft);
             savedOrders.add(order);
@@ -68,12 +73,16 @@ public class CheckoutSagaPersistenceService {
             enqueueStockReservation(persistedSaga, order, now);
         }
 
+        // Chuyển trạng thái Saga sang STOCK_PENDING để chờ phản hồi giữ kho từ product-service
         persistedSaga.setState(CheckoutSagaState.STOCK_PENDING);
         persistedSaga.setUpdatedAt(Instant.now());
         sagaRepository.save(persistedSaga);
         return savedOrders;
     }
 
+    /**
+     * Ghi 1 OutboxEvent (type STOCK_RESERVATION_REQUESTED) cho đơn hàng để OutboxWorker đẩy lên Kafka.
+     */
     private void enqueueStockReservation(CheckoutSaga saga, Order order, Instant now) {
         try {
             OrderEvent event = new OrderEvent(

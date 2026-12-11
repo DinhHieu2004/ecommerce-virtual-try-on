@@ -19,8 +19,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xps.order.clients.*;
 import com.xps.order.dto.PurchaseCheckResponse;
 import com.xps.order.dto.identity.UserResponse;
-import com.xps.order.dto.payment.CreatePaymentRequest;
-import com.xps.order.dto.payment.PaymentCheckoutResponse;
 import com.xps.order.dto.payment.PaymentResponse;
 import com.xps.order.dto.request.PromotionPricingRequest;
 import com.xps.order.dto.request.VoucherUsageRequest;
@@ -195,6 +193,12 @@ public class OrderService {
                 .build();
     }
 
+    /**
+     * Điểm khởi đầu của luồng checkout:
+     * 1. Kiểm tra idempotencyKey để tránh tạo trùng đơn khi người dùng bấm đặt hàng nhiều lần.
+     * 2. Xác thực sản phẩm & lấy giá chuẩn từ product-service, sau đó gom nhóm theo từng shop.
+     * 3. Tính giá & khuyến mãi, tạo bản nháp Order (PENDING) và lưu CheckoutSaga + Outbox giữ kho.
+     */
     public List<OrderResponse> checkoutOrder(OrderRequest request) throws Exception {
         if (request == null) {
             throw new AppException(ErrorCode.INVALID_KEY);
@@ -207,9 +211,11 @@ public class OrderService {
             throw new AppException(ErrorCode.CHECKOUT_IDEMPOTENCY_KEY_REQUIRED);
         }
 
+        // Xác thực biến thể, lấy giá chuẩn từ product-service và tách đơn theo từng shop
         List<OrderItemRequest> items = validateAndExtractItems(request);
         Map<String, List<OrderItemRequest>> grouped = groupItemsByShop(items);
         String userId = getMyUserId();
+        // Kiểm tra saga theo checkoutKey: nếu đã tồn tại và còn hợp lệ thì trả về danh sách đơn cũ
         Optional<CheckoutSaga> existingSaga = checkoutSagaService.findByCheckoutId(checkoutKey, userId);
         if (existingSaga.isPresent()) {
             CheckoutSaga saga = existingSaga.get();
@@ -230,6 +236,7 @@ public class OrderService {
         }
         PaymentMethod paymentMethod =
                 request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.COD;
+        // Tạo danh sách Order nháp (mỗi shop tương ứng 1 Order ở trạng thái PENDING)
         List<Order> drafts = buildCheckoutOrderDrafts(
                 grouped,
                 userId,
@@ -239,6 +246,7 @@ public class OrderService {
                 paymentMethod,
                 request.getVoucherCode());
 
+        // Khởi tạo CheckoutSaga để điều phối toàn bộ các bước giữ kho -> voucher -> thanh toán
         CheckoutSaga saga = CheckoutSaga.builder()
                 .checkoutId(checkoutKey)
                 .userId(userId)
@@ -254,11 +262,15 @@ public class OrderService {
                 .voucherReserved(false)
                 .paymentCreated(false)
                 .build();
+        // Lưu Saga, các Order và ghi OutboxEvent (STOCK_RESERVATION_REQUESTED) trong cùng 1 transaction
         return checkoutSagaPersistenceService.start(saga, drafts).stream()
                 .map(orderMapper::toResponse)
                 .toList();
     }
 
+    /**
+     * Dựng các bản nháp Order cho từng shop: tính khuyến mãi từng item, giảm giá toàn sàn và voucher.
+     */
     private List<Order> buildCheckoutOrderDrafts(
             Map<String, List<OrderItemRequest>> grouped,
             String userId,
@@ -321,7 +333,6 @@ public class OrderService {
         }
         return drafts;
     }
-
 
     @Transactional
     public Optional<OrderResponse> updateOrder(String id, OrderRequest request) {
@@ -549,6 +560,10 @@ public class OrderService {
         orderLifecycleService.enqueueLifecycle(order, "ORDER_REFUNDED");
     }
 
+    /**
+     * Xử lý khi nhận sự kiện thanh toán thành công (từ VNPAY callback qua Kafka):
+     * đánh dấu PAID, chuyển đơn sang CONFIRMED, ghi Outbox ORDER_CONFIRMED và cập nhật Saga.
+     */
     @Transactional
     public void markPaymentCompleted(
             String orderId,
@@ -605,6 +620,10 @@ public class OrderService {
         checkoutSagaService.markPaymentCompleted(orderId);
     }
 
+    /**
+     * Xử lý khi nhận sự kiện thanh toán thất bại qua Kafka:
+     * chuyển đơn sang REJECTED / FAILED, ghi Outbox ORDER_REJECTED và kích hoạt bồi hoàn Saga.
+     */
     @Transactional
     public void markPaymentFailed(
             String orderId,
@@ -939,6 +958,10 @@ public class OrderService {
         return promotionPricingMapper.toRequestItem(request, price);
     }
 
+    /**
+     * Gộp số lượng theo variantId, gọi product-service lấy thông tin & giá chuẩn (không tin giá từ client),
+     * đồng thời đồng bộ giá vào ProductPriceMirror.
+     */
     private List<OrderItemRequest> validateAndExtractItems(OrderRequest request) {
         if (request == null) {
             throw new AppException(ErrorCode.INVALID_KEY);

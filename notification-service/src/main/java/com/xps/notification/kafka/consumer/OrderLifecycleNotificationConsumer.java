@@ -22,6 +22,10 @@ public class OrderLifecycleNotificationConsumer {
 
     private final NotificationDeliveryRepository repository;
 
+    /**
+     * Lắng nghe các sự kiện vòng đời đơn hàng (ORDER_CONFIRMED, ORDER_SHIPPING, ORDER_REJECTED...)
+     * để tạo hàng đợi gửi email thông báo cho người mua.
+     */
     @KafkaListener(
             topics = "${app.kafka.topic.order-lifecycle}",
             groupId = "${app.kafka.consumer.order-notification-group}",

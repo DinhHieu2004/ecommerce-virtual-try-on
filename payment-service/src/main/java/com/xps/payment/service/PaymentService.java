@@ -39,6 +39,10 @@ public class PaymentService {
     private final VnpayService vnpayService;
     private final PaymentOutboxService paymentOutboxService;
 
+    /**
+     * Tạo bản ghi thanh toán cho đơn hàng (hỗ trợ idempotency theo orderId);
+     * nếu là VNPAY sẽ sinh thêm URL chuyển hướng sang cổng thanh toán.
+     */
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public PaymentCheckoutResponse createPayment(CreatePaymentRequest request) {
         validateRequest(request);
@@ -100,6 +104,10 @@ public class PaymentService {
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
     }
 
+    /**
+     * Xử lý callback (Return / IPN) từ VNPAY: xác thực chữ ký, cập nhật PAID hoặc FAILED
+     * rồi ghi sự kiện vào PaymentOutboxService để đẩy sang Kafka cho order-service.
+     */
     @Transactional
     public PaymentResponse handleVnpayCallback(String paymentId, Map<String, String> params) {
         Payment payment = findPaymentForUpdate(paymentId);

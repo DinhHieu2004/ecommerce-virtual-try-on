@@ -1,12 +1,6 @@
 package com.xps.identity.service;
 
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import com.xps.identity.constant.PredefinedRole;
@@ -21,18 +16,14 @@ import com.xps.identity.dto.request.UserCreationRequest;
 import com.xps.identity.dto.request.UserUpdateRequest;
 import com.xps.identity.dto.response.PageResponse;
 import com.xps.identity.dto.response.UserResponse;
-import com.xps.identity.entity.Role;
-import com.xps.identity.entity.User;
-import com.xps.identity.entity.UserStatus;
+import com.xps.identity.entity.*;
 import com.xps.identity.exception.AppException;
 import com.xps.identity.exception.ErrorCode;
-import com.xps.identity.kafka.dto.NotificationEvent;
-import com.xps.identity.kafka.producer.NotificationProducer;
-import com.xps.identity.mapper.ProfileMapper;
+import com.xps.identity.kafka.dto.UserProfileCreationRequested;
 import com.xps.identity.mapper.UserMapper;
+import com.xps.identity.repository.RegistrationSagaRepository;
 import com.xps.identity.repository.RoleRepository;
 import com.xps.identity.repository.UserRepository;
-import com.xps.identity.repository.httpclient.ProfileClient;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -47,12 +38,12 @@ public class UserService {
     UserRepository userRepository;
     RoleRepository roleRepository;
     UserMapper userMapper;
-    ProfileMapper profileMapper;
     PasswordEncoder passwordEncoder;
-    ProfileClient profileClient;
-    NotificationProducer notificationProducer;
     AuthorizationCacheService authorizationCacheService;
+    RegistrationSagaRepository registrationSagaRepository;
+    OutboxService outboxService;
 
+    @Transactional
     public UserResponse createUser(UserCreationRequest request) {
         User user = findPendingRegistration(request);
         if (user == null) {
@@ -76,29 +67,37 @@ public class UserService {
                 }
             }
         }
-
-        var profileRequest = profileMapper.toProfileCreationRequest(request);
-        profileRequest.setUserId(user.getId());
-
-        var profile = profileClient.createProfile(profileRequest);
-        if (profile == null
-                || profile.getCode() != 1000
-                || profile.getResult() == null
-                || !user.getId().equals(profile.getResult().getUserId())) {
-            throw new AppException(ErrorCode.PROFILE_CREATION_FAILED);
+        RegistrationSaga saga =
+                registrationSagaRepository.findByUserId(user.getId()).orElse(null);
+        if (saga == null) {
+            saga = registrationSagaRepository.save(RegistrationSaga.builder()
+                    .userId(user.getId())
+                    .status(RegistrationStatus.PENDING_PROFILE)
+                    .build());
+        } else if (saga.getStatus() == RegistrationStatus.PROFILE_FAILED
+                || saga.getStatus() == RegistrationStatus.COMPENSATED) {
+            saga.setStatus(RegistrationStatus.PENDING_PROFILE);
+            saga.setFailureReason(null);
+            saga = registrationSagaRepository.save(saga);
         }
-
-        user.setStatus(UserStatus.ACTIVE);
-        user = userRepository.save(user);
-
-        NotificationEvent notificationEvent = NotificationEvent.builder()
-                .channel("EMAIL")
-                .recipient(request.getEmail())
-                .subject("Welcome to shop")
-                .body("Hello, " + request.getUsername())
-                .build();
-        // send event to notify for user
-        notificationProducer.send(notificationEvent);
+        if (saga.getStatus() == RegistrationStatus.PENDING_PROFILE) {
+            outboxService.saveEvent(
+                    "user-profile-creation-requested",
+                    saga.getRegistrationId(),
+                    "USER",
+                    user.getId(),
+                    "USER_PROFILE_CREATION_REQUESTED",
+                    UserProfileCreationRequested.builder()
+                            .registrationId(saga.getRegistrationId())
+                            .userId(user.getId())
+                            .username(user.getUsername())
+                            .email(user.getEmail())
+                            .firstName(request.getFirstName())
+                            .lastName(request.getLastName())
+                            .dob(request.getDob())
+                            .city(request.getCity())
+                            .build());
+        }
         return normalizeAndMap(user);
     }
 

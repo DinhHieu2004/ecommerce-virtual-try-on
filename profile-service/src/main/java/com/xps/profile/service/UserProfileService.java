@@ -54,6 +54,10 @@ public class UserProfileService {
         return userProfileMapper.toUserProfileResponse(userProfile);
     }
 
+    public void deleteByUserId(String userId) {
+        userProfileRepository.deleteByUserId(userId);
+    }
+
     public UserProfileResponse getByUserId(String userId) {
         UserProfile userProfile = userProfileRepository
                 .findByUserId(userId)

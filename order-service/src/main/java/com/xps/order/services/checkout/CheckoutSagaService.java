@@ -53,6 +53,11 @@ public class CheckoutSagaService {
                 .orElseThrow(() -> new IllegalArgumentException("Checkout order not found"));
     }
 
+    /**
+     * Ghi nhận kết quả giữ kho của 1 đơn trong Saga (cơ chế chốt chặn / barrier):
+     * - Nếu đơn này thất bại -> chuyển toàn bộ Saga sang COMPENSATING và trả về compensate = true.
+     * - Nếu thành công -> đánh dấu đơn đã giữ kho; chỉ khi TẤT CẢ đơn đều xong mới chuyển STOCK_RESERVED (continueSaga = true).
+     */
     @Transactional
     public StockDecision recordStockResult(String orderId, boolean success, String failureCode) {
         CheckoutSagaOrder sagaOrder = sagaOrderRepository.findByOrderId(orderId).orElse(null);
@@ -141,6 +146,9 @@ public class CheckoutSagaService {
         }
     }
 
+    /**
+     * Đánh dấu 1 đơn đã hoàn tất thanh toán online; nếu tất cả đơn trong Saga đều đã trả tiền thì chốt Saga CONFIRMED.
+     */
     @Transactional
     public void markPaymentCompleted(String orderId) {
         CheckoutSagaOrder sagaOrder = sagaOrderRepository.findByOrderId(orderId).orElse(null);
@@ -189,6 +197,10 @@ public class CheckoutSagaService {
         fail(requireSaga(sagaId), code, error);
     }
 
+    /**
+     * Đưa Saga sang trạng thái lỗi/bồi hoàn: nếu có đơn đã thu tiền (PAID) thì chuyển MANUAL_REVIEW để xử lý tay,
+     * ngược lại chuyển COMPENSATING và đánh dấu các đơn PENDING/CREATED thành REJECTED.
+     */
     private void fail(CheckoutSaga saga, String code, String error) {
         if (isTerminal(saga.getState())) {
             return;

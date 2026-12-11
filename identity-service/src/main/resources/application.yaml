@@ -42,6 +42,10 @@ spring:
         enable.idempotence: true
         delivery.timeout.ms: 15000
         request.timeout.ms: 5000
+    consumer:
+      group-id: identity-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   data:
     redis:
       host: localhost
@@ -57,5 +61,14 @@ app:
   kafka:
     topic:
       notification-delivery: notification-delivery
+      profile-creation-requested: user-profile-creation-requested
+      profile-creation-result: user-profile-creation-result
+      profile-deletion-requested: user-profile-deletion-requested
   services:
     profile: http://localhost:8081/profile
+  outbox:
+    poll-interval: 5000
+    cleanup-cron: "0 15 3 * * *"
+  registration:
+    profile-timeout-seconds: 300
+    compensation-poll-interval: 60000

@@ -23,6 +23,10 @@ public class StockConsumer {
     StockReservationService stockReservationService;
     StockResultProducer stockResultProducer;
 
+    /**
+     * Nhận yêu cầu giữ tồn kho cho từng đơn hàng từ order-service qua Kafka,
+     * thực hiện trừ kho an toàn và gửi StockResultEvent (SUCCESS / OUT_OF_STOCK / ...) trả về.
+     */
     @KafkaListener(topics = "${app.kafka.topic.order-stock}", groupId = "${app.kafka.consumer.stock-group}")
     public void handleOrderCreate(OrderEvent event) {
         try {
